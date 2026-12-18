@@ -119,7 +119,22 @@ html[data-lots-theme="dark"]:has(.lots-gamepage) {
 }
 .lots-scene h1 { margin: 0; font: 400 clamp(2.35rem, 5vw, 4rem)/1 var(--lots-heading); letter-spacing: .015em; }
 .lots-scene-body { padding: clamp(1rem, 3vw, 2rem); }
-.lots-scene-body .lotgd-stage-paragraph { margin-bottom: 1rem; }
+.lots-scene-body .lotgd-stage-paragraph {
+    /* The original scene colours assume a dark background. */
+    --stage-color: var(--lots-ink);
+    --stage-highlight-color: var(--lots-accent);
+    --stage-voice-color: var(--lots-muted);
+    --stage-playerVoice-color: var(--lots-accent);
+    --stage-alert-color: var(--lots-ink);
+    margin-bottom: 1rem;
+}
+.lots-scene-body .alert-paragraph {
+    background: var(--lots-soft);
+    border-color: var(--lots-rule);
+    color: var(--lots-ink);
+    box-shadow: none;
+    text-shadow: none;
+}
 .lots-scene-body .paragraph { max-width: 68ch; font-size: 1rem; line-height: 1.7; text-align: start; }
 .lots-scene-body .paragraph p + p { margin-top: .8rem; }
 .lots-scene-body .paragraph [class*="color-"] { color: var(--lots-muted); }
