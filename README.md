@@ -66,3 +66,15 @@ symfony server:start
 And access the webserver on `localhost:8000`.
 
 Either build
+
+## Applying Legend of the Strategists content
+
+Run the content import after updating the game checkout. For the existing Compose setup, run this from the deployment directory.
+
+```sh
+docker compose exec web php bin/console lots:content:import
+```
+
+The command expects an installed game with the standard LotGD scenes, races and specialties. It updates their existing records, adds the new scenes and events, and can be run again on the same database. It leaves account, character and Discord-link records in place. The campaign catalogue and opponent, equipment and mentor tables are read directly from `lots-content-pack/`.
+
+Docker Compose installations can use `./game/discord/lots up -d --build discord` to pick up changes to the Discord presentation.

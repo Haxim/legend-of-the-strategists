@@ -54,7 +54,7 @@ class CharmHandler
     {
         $event->stage->addParagraph(new Paragraph(
             id: self::DragonCharmRewardParagraph,
-            text: "You gain FIVE charm points for having defeated the dragon!",
+            text: "The campaign victory earns you five points of Professional Rapport.",
         ));
 
         $this->addCharm($event->character, 5);

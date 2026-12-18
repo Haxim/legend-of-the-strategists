@@ -5,6 +5,7 @@ namespace LotGD2\Game\Scene\SceneTemplate;
 
 use LotGD2\Attribute\TemplateType;
 use LotGD2\Entity\Action;
+use LotGD2\Entity\ActionGroup;
 use LotGD2\Entity\AlertParagraph;
 use LotGD2\Entity\Mapped\Character;
 use LotGD2\Entity\Mapped\Stage;
@@ -71,7 +72,7 @@ class BankTemplate implements SceneTemplateInterface
         $sceneText?->addContext("goldInBank", $this->getGoldInBank($this->stage->owner, $this->scene->templateConfig));
 
         match ($op) {
-            "depositOrWithdraw" => $this->depositOrWithdrawAction(),
+            "depositOrWithdraw", "depositAll", "withdrawAll" => $this->depositOrWithdrawAction(),
             default => $this->defaultAction(),
         };
     }
@@ -82,6 +83,9 @@ class BankTemplate implements SceneTemplateInterface
 
         $character = $this->stage->owner;
         $actionData = $this->action->getParameters()[SimpleFormAttachment::ActionParameterName] ?? [];
+        if ($this->action->getParameter("op") === "withdrawAll") {
+            $actionData = ["withdraw" => true];
+        }
         $amount = (int)abs($actionData["amount"] ?? 0);
 
         if (isset($actionData["withdraw"]) and $actionData["withdraw"] === true) {
@@ -129,12 +133,19 @@ class BankTemplate implements SceneTemplateInterface
         ];
 
         $this->stage->paragraphs = [$paragraph];
+        $this->defaultAction();
     }
 
     public function defaultAction(): void
     {
         $this->logger->debug("Called BankTemplate::defaultAction");
 
+        if (isset($this->scene->properties["lots.location"])) {
+            $this->stage->addParagraph(new Paragraph(id: "lots.bank.balance", text: "Account balance: {{ balance }}.",
+                context: ["balance" => $this->getGoldInBank($this->character, $this->scene->templateConfig)]));
+            $this->stage->addAction(ActionGroup::EMPTY, new Action($this->scene, "Deposit all", ["op" => "depositAll"]));
+            $this->stage->addAction(ActionGroup::EMPTY, new Action($this->scene, "Withdraw all", ["op" => "withdrawAll"]));
+        }
         $attachment = $this->attachmentRepository->findOneByAttachmentClass(SimpleFormAttachment::class);
 
         if ($attachment) {

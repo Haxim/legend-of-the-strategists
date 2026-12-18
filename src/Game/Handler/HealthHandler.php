@@ -170,7 +170,8 @@ readonly class HealthHandler
     public function getMaxTurns(Character $character): int
     {
         return (int)($this->gameStateService->getSetting(self::DefaultTurnsGameSetting)
-            ?? 30);
+            ?? 30) + count(array_filter($character->getProperty(DragonCounterHandler::ChoicePropertyName, []) ?? [],
+                static fn (array $choice): bool => ($choice["choice"] ?? null) === "ff"));
     }
 
     #[AsEventListener(event: NewDay::OnNewDayAfter)]
@@ -184,6 +185,9 @@ readonly class HealthHandler
             text: "You open your eyes to discover that a new day has been bestowed upon you. It is day number <l:highlight>{{ age }}</l:highlight>.",
             context: ["age" => $this->getAge($event->character)]
         ));
+
+        $event->character->setProperty("lots.exileTurns", 10);
+        $event->character->setProperty("lots.exileHealth", null);
 
         // Reset turns
         $this->setTurns(character: $event->character);
@@ -200,7 +204,7 @@ readonly class HealthHandler
 
             $event->stage->addParagraph(new AlertParagraph(
                 id: "lotgd.paragraph.Health.newDay.resurrection",
-                text: "You are resurrected! This is resurrection number <l:highlight>{{ resurrections }}</l:highlight>",
+                text: "You have made a political comeback. Comeback number <l:highlight>{{ resurrections }}</l:highlight>",
                 context: ["resurrections" => $this->getResurrections($event->character)],
                 color: "light-yellow",
             ));
@@ -211,7 +215,7 @@ readonly class HealthHandler
 
         $event->stage->addParagraph(new AlertParagraph(
             id: "lotgd.paragraph.Health.newDay.heal",
-            text: "Your health was restored to {{ maxHealth }}.",
+            text: "Your credibility was restored to {{ maxHealth }}.",
             context: ["maxHealth" => $this->getMaxHealth($event->character)],
             color: "dark-green",
         ));

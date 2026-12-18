@@ -7,6 +7,22 @@ const clip = (text, limit) => text.length <= limit ? text : text.slice(0, limit 
 const readable = (text, limit) => clip(escapeMarkdown(String(text ?? '').trim()), limit);
 
 const locations = {
+  'the political district': ['Political District', '🏙️'],
+  'the political wilderness': ['Political Wilderness', '🗳️'],
+  'the backroom': ['The Backroom', '🎙️'],
+  "carter's war room": ["Carter’s War Room", '📋'],
+  'communications office': ['Communications Office', '📣'],
+  'party headquarters': ['Party Headquarters', '🏦'],
+  "chester's": ["Chester’s", '☕'],
+  'crisis management': ['Crisis Management', '🩹'],
+  'face the final campaign challenge': ['Final Challenge', '🏁'],
+  'look for a political encounter': ['Look for an encounter', '⚔️'],
+  'pick an easy argument': ['Pick an easy argument', '💬'],
+  'take on a tougher opponent': ['Take on a tougher opponent', '⚔️'],
+  'political purgatory': ['Political Purgatory', '🌘'],
+  'the comeback': ['The Comeback', '🌅'],
+  'the morning briefing': ['The Morning Briefing', '📰'],
+  'hall of political legends': ['Hall of Political Legends', '🏆'],
   'the forest': ['Forest', '🌲'],
   "bluspring's warrior training": ['Training', '🎯'],
   "mightye's weapons": ['Weapons', '⚔️'],
@@ -86,14 +102,14 @@ export function view(stage, requestedPage, characterId, gameUrl) {
 
   const notes = [
     readable(stage.text, battle ? 1100 : 2700),
-    battle && '🎯 **' + readable(battle.name, 110) + '** · Lv ' + battle.level + ' · ' + battle.hp + '/' + battle.max + ' HP',
+    battle && '🎯 **' + readable(battle.name, 110) + '** · Lv ' + battle.level + ' · ' + battle.hp + '/' + battle.max + ' credibility',
     stage.stale && 'That choice expired. The current scene is shown.',
     stage.web && 'Some controls are available in the web game.',
   ].filter(Boolean);
   const title = stage.title || 'Legend of the Strategists';
   const embed = new EmbedBuilder().setColor(brandOrange)
     .setTitle(clip(sceneIcon(title, battle) + ' ' + title, 256))
-    .setFooter({text: clip(stage.name + ' · Level ' + stage.level + (pages > 1 ? ' · Actions ' + (page + 1) + '/' + pages : ''), 240)});
+    .setFooter({text: clip(stage.name + ' · Level ' + stage.level + (stage.career ? ' · ' + stage.career : '') + (pages > 1 ? ' · Actions ' + (page + 1) + '/' + pages : ''), 240)});
   if (notes.length) embed.setDescription(notes.join('\n\n'));
 
   const latest = battle?.messages?.filter(Boolean).join('\n');
@@ -101,9 +117,9 @@ export function view(stage, requestedPage, characterId, gameUrl) {
     embed.addFields({name: battle.round ? '📜 Round ' + battle.round : '📜 Latest exchange', value: readable(latest, 1024)});
   }
   embed.addFields(
-    {name: '❤️ Health', value: '**' + stage.hp + '/' + stage.max + '**', inline: true},
+    {name: '❤️ Credibility', value: '**' + stage.hp + '/' + stage.max + '**', inline: true},
     {name: '⏳ Turns', value: '**' + stage.turns + '**', inline: true},
-    {name: '🪙 Gold', value: '**' + stage.gold + '**', inline: true},
+    {name: '🪙 Money', value: '**' + stage.gold + '**', inline: true},
   );
 
   return {content: null, embeds: [embed], components: rows, allowedMentions: {parse: []}};

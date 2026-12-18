@@ -1,0 +1,32 @@
+1|3|The Parent Delegation|Public Comment|The delegation leaves satisfied that its concerns are on the record.
+2|5|The Long-serving Town Reeve|Local Knowledge|You have finally learned where the old town hall used to be.
+3|7|Hazel McCallion|Municipal Know-how|In this fictional municipal contest, your campaign earns a grudging nod.
+4|8|Naheed Nenshi|Community Engagement|The fictional ward debate concludes with your proposal still standing.
+5|12|Olivia Chow|Citywide Organizing|Your fictional citywide campaign has survived a formidable organizing challenge.
+6|12|Don Iveson|City-building Pitch|The fictional municipal policy discussion ends with a workable plan.
+7|6|The Nomination Meeting Chair|Credential Check|Every eligible member has had a chance to vote.
+8|9|Rachel Notley|Campaign Debate|In this fictional provincial contest, your campaign holds its own in the debate.
+9|10|Ralph Klein|Plain Talk|Your fictional campaign survives a direct political exchange.
+10|13|Peter Lougheed|Party Building|Your fictional leadership campaign has out-organized a formidable opponent.
+11|11|Tommy Douglas|Social Policy Argument|Your fictional policy argument survives a demanding public debate.
+12|12|David Eby|Confidence Negotiation|The fictional caucus negotiation produces a working agreement.
+13|14|Bill Davis|Political Pragmatism|Your fictional majority campaign withstands a veteran's pragmatic approach.
+14|14|Danielle Smith|Media Argument|The fictional media exchange ends with your campaign's message intact.
+15|8|The Federal Nomination Scrutineer|Membership Eligibility|The ballots are counted without a successful challenge.
+16|10|Elizabeth May|Riding Organizing|Your fictional by-election campaign holds its own in the local debate.
+17|12|Jack Layton|Optimistic Campaign Pitch|The fictional national campaign concludes with your riding still in contention.
+18|14|Joe Clark|Leadership Convention|Your fictional leadership team survives the convention floor.
+19|13|Preston Manning|Reform Agenda|The fictional opposition debate returns to the substance of your platform.
+20|14|Lester B. Pearson|Parliamentary Compromise|Your fictional negotiation reaches a workable parliamentary agreement.
+21|14|Peter Milliken|Procedural Ruling|The fictional parliamentary challenge has been resolved under the rules.
+22|15|Jean Chrétien|Retail Politics|Your fictional national campaign survives a formidable political challenge.
+23|15|Stephen Harper|Message Discipline|The fictional national campaign survives the competing message.
+24|14|Brian Mulroney|Coalition Building|Your fictional party reconciliation reaches a common platform.
+25|15|Peter MacKay|Merger Negotiation|Your fictional merger negotiations produce a mutually acceptable agreement.
+26|15|John Diefenbaker|Campaign Oratory|Your fictional comeback campaign survives the grand rhetorical challenge.
+27|15|Pierre Trudeau|National Campaign Presence|Your fictional electoral breakthrough is recorded on the national map.
+28|15|René Lévesque|Referendum Argument|The fictional referendum debate concludes and the voters decide.
+29|16|Robert Bourassa|Federalism Negotiation|The fictional constitutional negotiation has produced common wording.
+30|16|Wilfrid Laurier|National Coalition|Your fictional coalition finds a path through every province.
+31|16|John Turner|National Debate|Your fictional landslide campaign survives the final national debate.
+32|16|The Strategists Alumni Panel|Collective Strategic Analysis|The fictional panel acknowledges the campaign result, while reserving the right to argue about how it happened.

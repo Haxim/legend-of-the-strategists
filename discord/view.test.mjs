@@ -50,13 +50,13 @@ test('combat keeps attack and flee in their own row and gives skills and auto-fi
   assert.deepEqual(other.map(button => button.label), ['Use Riposte','5 rounds']);
   assert.deepEqual(other.map(button => button.emoji.name), ['✨','⏩']);
   const embed = message.embeds[0].toJSON();
-  assert.match(embed.description,/Goblin.*5\/10 HP/);
+  assert.match(embed.description,/Goblin.*5\/10 credibility/);
   assert.equal(embed.fields[0].name,'📜 Round 3');
   assert.ok(embed.fields[0].value.length <= 1024);
   assert.deepEqual(embed.fields.slice(1), [
-    {name:'❤️ Health',value:'**18/20**',inline:true},
+    {name:'❤️ Credibility',value:'**18/20**',inline:true},
     {name:'⏳ Turns',value:'**7**',inline:true},
-    {name:'🪙 Gold',value:'**125**',inline:true},
+    {name:'🪙 Money',value:'**125**',inline:true},
   ]);
 });
 

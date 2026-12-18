@@ -98,7 +98,8 @@ class DragonCounterHandler
         $this->stopWatch?->start("lotgd2.DragonCounter.onNewDay");
 
         // Check if a dragon point was picked
-        if (isset($event->action->parameters["dk"])) {
+        if (isset($event->action->parameters["dk"])
+            && count($this->getChoices($character)) < $this->getDragonCounter($character)) {
             $success = false;
 
             switch ($event->action->parameters["dk"]) {
@@ -107,13 +108,12 @@ class DragonCounterHandler
                     $success = true;
                     break;
 
-                case "strength":
-                    $this->stats->setAttack($character, $this->stats->getAttack($character) + 1);
-                    $success = true;
-                    break;
-
-                case "defense":
-                    $this->stats->setDefense($character, $this->stats->getDefense($character) + 1);
+                case "ff":
+                case "str":
+                case "dex":
+                case "con":
+                case "int":
+                case "wis":
                     $success = true;
                     break;
             }
@@ -132,16 +132,15 @@ class DragonCounterHandler
             // Not enough dragon points - we stop and give choices.
             $stage = $event->stage;
 
-            $stage->title ="Dragon points";
+            $stage->title = "Legacy Points";
 
             $stage->paragraphs = [
                 new Paragraph(
                     id: "lotgd.paragraph.DragonCounter.dragonPointsLeft",
                     text: <<<TXT
-                        You earn one dragon point each time you slay the dragon. 
-                        Advancements made by dragon points are permanent!
+                        Every campaign victory earns one Legacy Point. Your advancement is permanent.
                         
-                        You currently have {{ dragonPointsLeft }} unspent dragon points.
+                        You currently have {{ dragonPointsLeft }} unspent Legacy Points.
                         How do you wish to spend them?
                         TXT,
                     context: [
@@ -153,27 +152,25 @@ class DragonCounterHandler
             $this->actionService->resetActionGroups($stage);
 
             $event->addAction(ActionGroup::EMPTY, new Action(
-                title: "+5 Health",
+                title: "+5 maximum credibility",
                 parameters: ["dk" => "health"],
                 diceBag: $this->diceBag,
                 reference: "lotgd2.action.DragonCounter.health",
             ));
 
-            // @ToDo: Add options to add turns
-
-            $event->addAction(ActionGroup::EMPTY, new Action(
-                title: "+1 Strength",
-                parameters: ["dk" => "strength"],
-                diceBag: $this->diceBag,
-                reference: "lotgd2.action.DragonCounter.strength",
-            ));
-
-            $event->addAction(ActionGroup::EMPTY, new Action(
-                title: "+1 Defense",
-                parameters: ["dk" => "defense"],
-                diceBag: $this->diceBag,
-                reference: "lotgd2.action.DragonCounter.defense",
-            ));
+            foreach ([
+                "ff" => "+1 turn per news cycle",
+                "str" => "+1 Strength",
+                "dex" => "+1 Dexterity",
+                "con" => "+1 Constitution",
+                "int" => "+1 Intelligence",
+                "wis" => "+1 Wisdom",
+            ] as $choice => $label) {
+                $event->addAction(ActionGroup::EMPTY, new Action(
+                    title: $label, parameters: ["dk" => $choice], diceBag: $this->diceBag,
+                    reference: "lots.legacy." . $choice,
+                ));
+            }
 
             // Do _not_ continue to render the new scene.
             $event->setStopRender();

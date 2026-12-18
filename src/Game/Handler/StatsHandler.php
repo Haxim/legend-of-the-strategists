@@ -69,7 +69,9 @@ readonly class StatsHandler
             43930,
         ];
 
-        return $requiredExperience[$character->level - 1] ?? null;
+        $base = $requiredExperience[$character->level - 1] ?? null;
+        $wins = (int) $character->getProperty(DragonCounterHandler::CounterPropertyName, 0);
+        return $base === null ? null : $base + 25 * $wins * $character->level;
     }
 
     public function getLevel(Character $character): int
@@ -84,7 +86,9 @@ readonly class StatsHandler
 
     public function getTotalAttack(Character $character): int
     {
-        return $this->getAttack($character) + ($this->equipment->getItemInSlot($character, EquipmentHandler::WeaponSlot)?->getStrength() ?? 0);
+        $legacy = $this->legacyAttributes($character);
+        $attackBonus = round($legacy['str'] / 3 + $legacy['dex'] / 6 + $legacy['int'] / 4 + $legacy['wis'] / 6);
+        return (int) $attackBonus + $this->getAttack($character) + ($this->equipment->getItemInSlot($character, EquipmentHandler::WeaponSlot)?->getStrength() ?? 0);
     }
 
     public function setAttack(Character $character, int $attack): static
@@ -120,7 +124,15 @@ readonly class StatsHandler
 
     public function getTotalDefense(Character $character): int
     {
-        return $this->getDefense($character) + ($this->equipment->getItemInSlot($character, EquipmentHandler::ArmorSlot)?->getStrength() ?? 0);
+        $legacy = $this->legacyAttributes($character);
+        $defenceBonus = round($legacy['con'] * .375 + $legacy['dex'] * .1875 + $legacy['int'] * .09375 + $legacy['wis'] * .25);
+        return (int) $defenceBonus + $this->getDefense($character) + ($this->equipment->getItemInSlot($character, EquipmentHandler::ArmorSlot)?->getStrength() ?? 0);
+    }
+
+    private function legacyAttributes(Character $character): array
+    {
+        $choices = $character->getProperty(DragonCounterHandler::ChoicePropertyName, []) ?? [];
+        return array_count_values(array_column($choices, 'choice')) + ['str' => 0, 'dex' => 0, 'con' => 0, 'int' => 0, 'wis' => 0];
     }
 
     #[AsEventListener(event: TrainingTemplate::OnCharacterLevelUp)]

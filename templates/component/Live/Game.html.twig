@@ -58,7 +58,7 @@
                         {% endfor %}
                     </ul>
                 {% endif %}
-                {% for group in stage.actionGroups|filter(g => g.actions is not empty and g.id not in ['lotgd.actionGroup.empty', 'lotgd.actionGroup.hidden'])|sort((a, b) => a.weight <=> b.weight) %}
+                {% for group in stage.actionGroups|filter(g => g.actions is not empty and g.id not in ['lotgd.actionGroup.empty', 'lotgd.actionGroup.hidden', 'lots.shop.discordStock'])|sort((a, b) => a.weight <=> b.weight) %}
                     {% if group.title %}<h3 class="lots-action-group">{{ group.title }}</h3>{% endif %}
                     <ul>
                         {% for action in group.actions %}
@@ -75,7 +75,7 @@
             <h2 class="lots-panel-title" id="lots-stats-title">Character</h2>
             <div class="lots-character">
                 <h3>{{ stats.name[1] }}</h3>
-                <p>Level {{ stats.level[1] }} · {{ stats.race[1] }}</p>
+                <p>Level {{ stats.level[1] }} · {{ stats.career[1] }}{% if stats.race[1] %} · {{ stats.race[1] }}{% endif %}</p>
             </div>
             <div class="lots-meters">
                 {% for stat in ['health', 'turns', 'experience'] %}
@@ -87,7 +87,7 @@
                 {% endfor %}
             </div>
             <dl class="lots-details">
-                {% for stat in ['attack', 'defense', 'gold', 'weapon', 'armor'] %}
+                {% for stat in ['attack', 'defense', 'gold', 'capital', 'weapon', 'armor', 'wins'] %}
                     <div><dt>{{ stats[stat][0] }}</dt><dd>{{ stats[stat][1] }}</dd></div>
                 {% endfor %}
             </dl>

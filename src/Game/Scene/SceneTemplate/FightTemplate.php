@@ -6,6 +6,9 @@ namespace LotGD2\Game\Scene\SceneTemplate;
 use LotGD2\Attribute\TemplateType;
 use LotGD2\Entity\Action;
 use LotGD2\Entity\ActionGroup;
+use LotGD2\Entity\Battle\BattleState;
+use LotGD2\Event\SimpleStageParameterEvent;
+use LotGD2\Repository\SceneRepository;
 use LotGD2\Entity\DataObject\Chance;
 use LotGD2\Entity\Mapped\Character;
 use LotGD2\Entity\Mapped\Scene;
@@ -13,6 +16,7 @@ use LotGD2\Entity\Mapped\Stage;
 use LotGD2\Entity\Paragraph;
 use LotGD2\Form\Scene\SceneTemplate\FightTemplateType;
 use LotGD2\Game\Battle\Battle;
+use LotGD2\Game\Campaign\CampaignContent;
 use LotGD2\Game\Error\SpecialNotFoundError;
 use LotGD2\Game\GameStateService;
 use LotGD2\Game\Handler\HandlerRegistry;
@@ -43,7 +47,7 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 class FightTemplate implements SceneTemplateInterface
 {
     use DefaultSceneTemplate;
-    use DefaultFightTrait;
+    use DefaultFightTrait { onFightWon as private applyFightWin; onFightLost as private applyFightLoss; }
 
     const string ActionGroupSearch = "lotgd2.actionGroup.fightTemplate.search";
 
@@ -58,6 +62,8 @@ class FightTemplate implements SceneTemplateInterface
         private readonly HandlerRegistry          $handlerRegistry,
         private readonly SpecialService           $specialService,
         private readonly GameStateService         $gameStateService,
+        private readonly ?CampaignContent $campaignContent = null,
+        private readonly ?SceneRepository $scenes = null,
     ) {
     }
 
@@ -94,10 +100,15 @@ class FightTemplate implements SceneTemplateInterface
     {
         $this->logger->debug("Called FightTemplate::defaultAction");
 
-        if ($this->handlerRegistry->get(HealthHandler::class)->isAlive($this->character) === false) {
+        if (($this->scene->properties["lots.location"] ?? null) === "graveyard") {
+            $this->stage->addParagraph(new Paragraph(id: "lots.exile.favour",
+                text: "Comeback support: {{ favour }}/{{ required }}.",
+                context: ["favour" => $this->character->getProperty(PoliticalWorldTemplate::FAVOUR, 0),
+                    "required" => PoliticalWorldTemplate::COMEBACK_COST]));
+        } elseif ($this->handlerRegistry->get(HealthHandler::class)->isAlive($this->character) === false) {
             $this->stage->addParagraph(new Paragraph(
                 id: "lotgd2.paragraph.fightTemplate.isDeadMessage",
-                text: "You are dead. You can't fight any more battles today.",
+                text: "Your credibility has run out. You are in political exile.",
             ));
         }
 
@@ -110,12 +121,23 @@ class FightTemplate implements SceneTemplateInterface
      */
     public function searchAction(): void
     {
-        if ($this->handlerRegistry->get(HealthHandler::class)->getTurns($this->character) <= 0) {
+        $area = $this->scene->properties["lots.location"] ?? null;
+        $themed = in_array($area, ["forest", "graveyard"], true);
+        $battleText = $themed ? $this->campaignContent->table("world.json")["battle_text"] : [];
+        $exile = $area === "graveyard";
+        $health = $this->handlerRegistry->get(HealthHandler::class);
+        $exileMax = 50 + 10 * $this->character->level + ($themed ? $this->campaignContent->victories($this->character) * 2 : 0);
+        if ($health->isAlive($this->character) === $exile) {
+            $this->defaultAction();
+            return;
+        }
+        if (($exile ? $this->character->getProperty("lots.exileTurns", 10) : $health->getTurns($this->character)) <= 0
+            || ($exile && $this->character->getProperty("lots.exileHealth", $exileMax) <= 0)) {
             $this->defaultAction();
             $this->stage->paragraphs = [
                 new Paragraph(
                     id: "lotgd2.paragraph.fightTemplate.tooTired",
-                    text: "You are too tired to search the forest any longer today. Perhaps tomorrow you will have more energy.",
+                    text: $battleText["no_turns"] ?? "You are too tired to search the forest any longer today. Perhaps tomorrow you will have more energy.",
                 )
             ];
 
@@ -140,15 +162,11 @@ class FightTemplate implements SceneTemplateInterface
             //  everything is working as expected.
         }
 
-        // Adjust level
-        $level = intval($this->action->getParameter("level", 0));
-        $this->logger->debug("Called FightTemplate::searchAction, with level={$level}");
-        $level += $this->getRandomLevelChange();
-        $level = max(1, $this->handlerRegistry->get(StatsHandler::class)->getLevel($this->character) + $level); // Make sure the level is at least 1
-        $this->logger->debug("FightTemplate::searchAction, level adjusted to {$level}");
-
-        // Find creature
-        $creature = $this->creatureRepository->getRandomCreature($level);
+        $difficulty = (int) $this->action->getParameter("level", 0);
+        $opponents = $themed ? $this->campaignContent->encounter($this->character, $difficulty, $area) : [];
+        $creature = $themed ? array_shift($opponents) : $this->creatureRepository->getRandomCreature(
+            max(1, $this->character->level + $difficulty + $this->getRandomLevelChange())
+        );
 
         if (!$creature) {
             $this->addDefaultActions($this->stage, $this->scene, $this->character);
@@ -168,8 +186,18 @@ class FightTemplate implements SceneTemplateInterface
         $attachment = $this->attachmentRepository->findOneByAttachmentClass(BattleAttachment::class);
 
         if ($attachment) {
-            $this->handlerRegistry->get(HealthHandler::class)->decrementTurns($this->character);
+            if ($exile) {
+                $this->character->setProperty("lots.exileTurns", $this->character->getProperty("lots.exileTurns", 10) - 1);
+            } else {
+                $health->decrementTurns($this->character);
+            }
             $battleState = $this->battle->start($this->character, $creature, $this->gameStateService);
+            $battleState->reserveOpponents = $opponents;
+            if ($exile) {
+                $battleState->exile = true;
+                $battleState->goodGuy->maxHealth = $exileMax;
+                $battleState->goodGuy->health = $this->character->getProperty("lots.exileHealth", $exileMax);
+            }
 
             $this->stage->addAttachment($attachment, data: [
                 "battleState" => $battleState,
@@ -177,38 +205,18 @@ class FightTemplate implements SceneTemplateInterface
 
             $params = ["op" => "fight"];
 
-            if ($this->diceBag->chance(0.25)) {
-                // Player is getting surprised
-                $this->stage->paragraphs = [
-                    new Paragraph(
-                        id: "lotgd2.paragraph.fightTemplate.fightCharacterIsSurprised",
-                        text: <<<HTML
-                            You walk through the forest, looking for a monster to fight against. Suddenly, 
-                            a <l:highlight>{{ badGuy.name }}</l:highlight> appears, ready to fight you with its weapon <l:highlight>{{ badGuy.weapon }}</l:highlight>.    
-                            HTML,
-                        context: [
-                            "badGuy" => $battleState->badGuy,
-                        ]
-                    )
-                ];
-            } else {
-                // Player is getting surprised
-                $this->stage->paragraphs = [
-                    new Paragraph(
-                        id: "lotgd2.paragraph.fightTemplate.fightCreatureIsSurprised",
-                        text: <<<HTML
-                            You walk through the forest, looking for a monster to fight against. After a while, you encounter 
-                            a <l:highlight>{{ badGuy.name }}</l:highlight> wielding its weapon <l:highlight>{{ badGuy.weapon }}</l:highlight>.
-                            
-                            It has not yet spotted you, allowing you a surprise attack  
-                            HTML,
-                        context: [
-                            "badGuy" => $battleState->badGuy,
-                        ]
-                    )
-                ];
-
-                $params["surprise"] = true;
+            $surprised = $this->diceBag->chance(0.25);
+            $params["surprise"] = !$surprised;
+            $this->stage->paragraphs = [
+                new Paragraph(
+                    id: "lotgd2.paragraph.fightTemplate.encounter",
+                    text: $battleText[$surprised ? "surprised" : "intro"] ?? "You encounter {{ badGuy.name }}.",
+                    context: ["badGuy" => $battleState->badGuy],
+                ),
+            ];
+            if ($opponents) {
+                $this->stage->addParagraph(new Paragraph(id: "lots.encounter.group", text: "Also in this encounter: {{ opponents }}.",
+                    context: ["opponents" => implode(", ", array_column($opponents, "name"))]));
             }
 
             $this->stage->clearActionGroups();
@@ -239,7 +247,8 @@ class FightTemplate implements SceneTemplateInterface
         Scene $scene,
         Character $character,
     ): void {
-        if ($this->handlerRegistry->get(HealthHandler::class)->isAlive($character)) {
+        $exile = ($scene->properties["lots.location"] ?? null) === "graveyard";
+        if ($this->handlerRegistry->get(HealthHandler::class)->isAlive($character) !== $exile) {
             $actionGroup = new ActionGroup(self::ActionGroupSearch, $scene->title);
 
             $actionGroup->addAction(
@@ -256,7 +265,7 @@ class FightTemplate implements SceneTemplateInterface
             // Only allow searching for easy battles if the level is larger than 1.
             //  Enemies can only be level 1 or higher, so it wouldn't make sense
             //  to offer this option on level 1.
-            if ($stage->owner->level > 1) {
+            if (!$exile && $stage->owner->level > 1) {
                 $actionGroup->addAction(
                     new Action(
                         scene: $scene,
@@ -327,6 +336,44 @@ class FightTemplate implements SceneTemplateInterface
         //  - 11.71% chance for a negative increase ((1-P(plev) * P(nlev))
         //  - 82.81% chance for no change (1 - P(plev) * (1-P(nlev) - (1-P(plev) * P(nlev))
         return $level;
+    }
+
+    public function onFightWon(SimpleStageParameterEvent $event, BattleState $battleState): void
+    {
+        if (!$battleState->exile) {
+            $this->applyFightWin($event, $battleState);
+            return;
+        }
+        $amount = $this->diceBag->pseudoBell(10, 15) + (int) round($event->character->level / 3);
+        $event->character->setProperty(PoliticalWorldTemplate::FAVOUR,
+            $event->character->getProperty(PoliticalWorldTemplate::FAVOUR, 0) + $amount);
+        $event->stage->paragraphs = [new Paragraph(id: "lots.exile.win",
+            text: "{{ result }} You gain {{ amount }} comeback support.",
+            context: ["result" => $battleState->badGuy->kwargs["textDefeated"], "amount" => $amount])];
+        // The battle renderer built navigation before awarding the support.
+        if ($event->character->getProperty(PoliticalWorldTemplate::FAVOUR, 0) >= PoliticalWorldTemplate::COMEBACK_COST) {
+            $this->addExileDestination($event, "resurrection");
+        }
+    }
+
+    public function onFightLost(SimpleStageParameterEvent $event, BattleState $battleState): void
+    {
+        if ($battleState->exile) {
+            $event->stage->paragraphs = [new Paragraph(id: "lots.exile.loss",
+                text: $battleState->badGuy->kwargs["textLost"])];
+            return;
+        }
+        $this->applyFightLoss($event, $battleState);
+        if (($event->scene->properties["lots.location"] ?? null) === "forest") {
+            $this->addExileDestination($event, "graveyard");
+        }
+    }
+
+    private function addExileDestination(SimpleStageParameterEvent $event, string $key): void
+    {
+        foreach ($this->scenes->findByTag("lots." . $key) as $scene) {
+            $event->stage->addAction(ActionGroup::EMPTY, new Action($scene, $scene->title));
+        }
     }
 
     public function handleCheats(string $cheat): void

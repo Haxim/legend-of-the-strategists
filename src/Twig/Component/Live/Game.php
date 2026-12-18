@@ -14,6 +14,7 @@ use LotGD2\Game\Handler\HealthHandler;
 use LotGD2\Game\Handler\RaceHandler;
 use LotGD2\Game\Handler\StatsHandler;
 use LotGD2\Game\GameLoop;
+use LotGD2\Game\Campaign\CampaignContent;
 use LotGD2\Repository\RaceRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
@@ -36,6 +37,7 @@ class Game extends AbstractController
         private readonly GameLoop $game,
         private readonly CharacterAccess $access,
         private readonly HandlerRegistry $handlerRegistry,
+        private readonly CampaignContent $campaignContent,
     ) {
     }
 
@@ -56,18 +58,21 @@ class Game extends AbstractController
         return [
             ["Character"],
             "name" => ["Name", $this->character->name],
-            "race" => ["Race", $this->handlerRegistry->get(RaceHandler::class)->getRaceName($this->character)],
+            "career" => ["Career Title", $this->campaignContent->careerTitle($this->character)],
+            "wins" => ["Campaign Victories", $this->campaignContent->victories($this->character)],
+            "capital" => ["Political Capital", $this->handlerRegistry->get(WealthHandler::class)->getGems($this->character)],
+            "race" => ["Party Alignment", $this->handlerRegistry->get(RaceHandler::class)->getRaceName($this->character)],
             "level" => ["Level", $this->character->level],
             "experience" => ["Experience", $this->handlerRegistry->get(StatsHandler::class)->getExperience($this->character), $this->handlerRegistry->get(StatsHandler::class)->getRequiredExperience($this->character)],
             "turns" => ["Turns", $this->handlerRegistry->get(HealthHandler::class)->getTurns($this->character), $this->handlerRegistry->get(HealthHandler::class)->getMaxTurns($this->character)],
-            "health" => ["Health", $this->handlerRegistry->get(HealthHandler::class)->getHealth($this->character), $this->handlerRegistry->get(HealthHandler::class)->getMaxHealth($this->character)],
+            "health" => ["Credibility", $this->handlerRegistry->get(HealthHandler::class)->getHealth($this->character), $this->handlerRegistry->get(HealthHandler::class)->getMaxHealth($this->character)],
             ["Stats"],
             "attack" => ["Attack", $this->handlerRegistry->get(StatsHandler::class)->getTotalAttack($this->character)],
-            "defense" => ["Defense", $this->handlerRegistry->get(StatsHandler::class)->getTotalDefense($this->character)],
+            "defense" => ["Defence", $this->handlerRegistry->get(StatsHandler::class)->getTotalDefense($this->character)],
             ["Inventory"],
-            "gold" => ["Gold in Hand", $this->handlerRegistry->get(WealthHandler::class)->getGold($this->character)],
-            "weapon" => ["Weapon", $this->handlerRegistry->get(EquipmentHandler::class)->getItemInSlot($this->character, EquipmentHandler::WeaponSlot)?->getName() ?? "Fists"],
-            "armor" => ["Armor", $this->handlerRegistry->get(EquipmentHandler::class)->getItemInSlot($this->character, EquipmentHandler::ArmorSlot)?->getName() ?? "T-Shirt"],
+            "gold" => ["Money", $this->handlerRegistry->get(WealthHandler::class)->getGold($this->character)],
+            "weapon" => ["Offensive Tactic", $this->handlerRegistry->get(EquipmentHandler::class)->getItemInSlot($this->character, EquipmentHandler::WeaponSlot)?->getName() ?? "None equipped"],
+            "armor" => ["Defensive Tactic", $this->handlerRegistry->get(EquipmentHandler::class)->getItemInSlot($this->character, EquipmentHandler::ArmorSlot)?->getName() ?? "None equipped"],
         ];
     }
 

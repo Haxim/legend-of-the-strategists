@@ -10,6 +10,8 @@ use LotGD2\Entity\Mapped\Stage;
 use LotGD2\Entity\Mapped\User;
 use LotGD2\Game\Battle\Battle;
 use LotGD2\Game\GameLoop;
+use LotGD2\Game\Campaign\CampaignContent;
+use LotGD2\Game\Scene\SceneAttachment\SimpleShopAttachment;
 use LotGD2\Game\Handler\HealthHandler;
 use LotGD2\Game\Handler\WealthHandler;
 use LotGD2\Twig\ParseRuntime;
@@ -28,6 +30,7 @@ final class DiscordStageCommand extends Command
         private readonly ParseRuntime $parser,
         private readonly HealthHandler $health,
         private readonly WealthHandler $wealth,
+        private readonly CampaignContent $campaignContent,
     ) {
         parent::__construct();
     }
@@ -91,7 +94,9 @@ final class DiscordStageCommand extends Command
             foreach ($stage->attachments ?? [] as $attachment) {
                 $state = $attachment['data']['battleState'] ?? null;
                 if (!$state) {
-                    $web = true;
+                    if (($attachment['attachment']->attachmentClass ?? null) !== SimpleShopAttachment::class) {
+                        $web = true;
+                    }
                     continue;
                 }
                 $enemy = $state->badGuy;
@@ -125,6 +130,8 @@ final class DiscordStageCommand extends Command
             return json_encode([
                 'status' => 'stage', 'name' => $character->name, 'level' => $character->level,
                 'hp' => $this->health->getHealth($character), 'max' => $this->health->getMaxHealth($character),
+                'career' => $this->campaignContent->careerTitle($character),
+                'wins' => $this->campaignContent->victories($character),
                 'turns' => $this->health->getTurns($character), 'gold' => $this->wealth->getGold($character),
                 'title' => $stage->title, 'text' => implode("\n", $lines), 'battle' => $battle,
                 'web' => $web, 'stale' => $stale, 'actions' => $buttons,

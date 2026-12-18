@@ -17,6 +17,7 @@ use LotGD2\Event\SimpleStageParameterEvent;
 use LotGD2\Event\StageChangeEvent;
 use LotGD2\Form\Scene\SceneTemplate\TrainingTemplateType;
 use LotGD2\Game\Battle\Battle;
+use LotGD2\Game\Campaign\CampaignContent;
 use LotGD2\Game\GameStateService;
 use LotGD2\Game\GameTime\NewDay;
 use LotGD2\Game\Handler\EquipmentHandler;
@@ -71,6 +72,7 @@ class TrainingTemplate implements SceneTemplateInterface
         private readonly Battle                   $battle,
         private readonly HandlerRegistry          $handlerRegistry,
         private readonly GameStateService         $gameStateService,
+        private readonly ?CampaignContent $campaignContent = null,
     ) {
     }
 
@@ -113,6 +115,13 @@ class TrainingTemplate implements SceneTemplateInterface
         };
     }
 
+    private function mentor(Character $character): ?\LotGD2\Entity\Battle\BasicFighterInterface
+    {
+        return isset($this->scene->properties["lots.location"])
+            ? $this->campaignContent->mentor($character)
+            : $this->masterRepository->getByLevel($character->level);
+    }
+
     public function defaultAction(): void
     {
         if ($this->handlerRegistry->get(HealthHandler::class)->isAlive($this->character) === false) {
@@ -127,7 +136,7 @@ class TrainingTemplate implements SceneTemplateInterface
             return;
         }
 
-        $master = $this->masterRepository->getByLevel($this->character->level);
+        $master = $this->mentor($this->character);
 
         // If there is no master left, the max level has been reached. Or we just assume so.
         //  to actually increase the max level, it requires more effort than just adding another master though.
@@ -157,7 +166,7 @@ class TrainingTemplate implements SceneTemplateInterface
 
     public function askAction(): void
     {
-        $master = $this->masterRepository->getByLevel($this->character->level);
+        $master = $this->mentor($this->character);
 
         $this->stage->paragraphs = [
             new Paragraph(
@@ -177,7 +186,7 @@ class TrainingTemplate implements SceneTemplateInterface
     public function challengeAction(): void
     {
         $character = $this->character;
-        $master = $this->masterRepository->getByLevel($character->level);
+        $master = $this->mentor($character);
 
         if ($this->getSeenMaster($character)) {
             $this->stage->paragraphs = [
@@ -210,7 +219,6 @@ class TrainingTemplate implements SceneTemplateInterface
             $attachment = $this->attachmentRepository->findOneBy(["attachmentClass" => BattleAttachment::class]);
 
             if ($attachment) {
-                $battleState = $this->battle->start($this->character, $master, $this->gameStateService, allowFlee: false);
                 $params = ["op" => "fight"];
 
                 $healed = false;
@@ -220,10 +228,14 @@ class TrainingTemplate implements SceneTemplateInterface
                     $healed = true;
                 }
 
+                $battleState = $this->battle->start($this->character, $master, $this->gameStateService, allowFlee: false);
+                $this->stage->addAttachment($attachment, data: ["battleState" => $battleState]);
                 $this->stage->paragraphs = [
                     new Paragraph(
                         id: "lotgd2.paragraph.trainingTemplate.fightStarted",
-                        text: <<<TEXT
+                        text: isset($this->scene->properties["lots.location"])
+                            ? "{% if healed %}Your credibility has been restored. {% endif %}{{ master.name }} opens with {{ master.weapon }}."
+                            : <<<TEXT
                             {% if healed %} {{ master.name }} offers you a healing potion before the fight. You are back to 
                             full health. {% endif %}
                             
@@ -280,7 +292,7 @@ class TrainingTemplate implements SceneTemplateInterface
         $event->stage->paragraphs = [
             new Paragraph(
                 id: "lotgd2.paragraph.trainingTemplate.onFightWon",
-                text: /* @lang Twig */ <<<Twig
+                text: $battleState->badGuy->kwargs["textDefeated"] ?? /* @lang Twig */ <<<Twig
                     You have defeated your master, <l:highlight>{{ badGuy.name }}</l:highlight>. {% if textDefeated %}<l:voice>{{ textDefeated }}</l:voice>{% endif %}
                     
                     {% if character.level < 15 %}
@@ -320,7 +332,7 @@ class TrainingTemplate implements SceneTemplateInterface
         $event->stage->paragraphs = [
             new Paragraph(
                 id: "lotgd2.paragraph.trainingTemplate.onFightLost",
-                text: <<<TEXT
+                text: $battleState->badGuy->kwargs["textLost"] ?? <<<TEXT
                     You have been defeated by <.{{ badGuy.name }}.>. They halt just before delivering the final blow, and instead 
                     extend a hand to help you to your feet, and hand you a complementary healing potion.
                     
@@ -355,13 +367,13 @@ class TrainingTemplate implements SceneTemplateInterface
         $actionGroup = new ActionGroup(self::ActionGroupTraining, "Training");
         $actionGroup->addAction(new Action(
             $scene,
-            title: "Question Master",
+            title: "Ask your mentor",
             parameters: ["op" => "ask"],
             reference: self::ActionQuestion,
         ));
         $actionGroup->addAction(new Action(
             $scene,
-            title: "Challenge Master",
+            title: "Challenge your mentor",
             parameters: ["op" => "challenge"],
             reference: self::ActionChallenge,
         ));

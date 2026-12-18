@@ -44,6 +44,16 @@ class BattleState
     public BattleStateStatusEnum $result = BattleStateStatusEnum::Undecided;
 
 
+    /** @var list<Fighter> */
+    public array $reserveOpponents = [];
+
+    /** @var array<string, int> */
+    public array $defeatedRewards = [];
+
+    public bool $tookDamage = false;
+
+    public bool $exile = false;
+
     /**
      * @param FighterInterface $goodGuy The good guy
      * @param FighterInterface $badGuy The bad guy
@@ -53,7 +63,7 @@ class BattleState
      */
     public function __construct(
         readonly private(set) FighterInterface $goodGuy,
-        readonly private(set) FighterInterface $badGuy,
+        public FighterInterface $badGuy,
         readonly private(set) bool $isLevelAdjustmentEnabled = true,
         readonly private(set) bool $isCriticalHitEnabled = true,
         readonly private(set) bool $isRiposteEnabled = true,
@@ -91,7 +101,11 @@ class BattleState
 
         if ($this->goodGuy instanceof CurrentCharacterFighter) {
             $health = $handlerRegistry->get(HealthHandler::class);
-            $health->setHealth($this->character, $this->goodGuy->health);
+            if ($this->exile) {
+                $this->character->setProperty("lots.exileHealth", $this->goodGuy->health);
+            } else {
+                $health->setHealth($this->character, $this->goodGuy->health);
+            }
 
             $expressionService = new ExpressionService($logger, $handlerRegistry);
 

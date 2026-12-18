@@ -1,0 +1,47 @@
+[
+  {
+    "id": "liberal",
+    "name": "Liberal",
+    "colour": "#D71920",
+    "description": "Fundraising is a political skill in its own right.",
+    "configuration": {
+      "goldFactor": 1.2
+    }
+  },
+  {
+    "id": "conservative",
+    "name": "Conservative",
+    "colour": "#1856A0",
+    "description": "A sharp argument can set the agenda.",
+    "configuration": {
+      "attack": 1
+    }
+  },
+  {
+    "id": "ndp",
+    "name": "NDP",
+    "colour": "#F58220",
+    "description": "Grassroots work means there is always one more door to knock on.",
+    "configuration": {
+      "turns": 1
+    }
+  },
+  {
+    "id": "bloc",
+    "name": "Bloc Québécois",
+    "colour": "#42A4DC",
+    "description": "A clear political identity is a formidable defence.",
+    "configuration": {
+      "defense": 1
+    }
+  },
+  {
+    "id": "green",
+    "name": "Green",
+    "colour": "#3D9B35",
+    "description": "Political survival requires resilience.",
+    "configuration": {
+      "health": 2
+    }
+  }
+]

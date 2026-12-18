@@ -67,7 +67,7 @@ trait DefaultFightTrait
         $event->stage->paragraphs = [
             new Paragraph(
                 id: "lotgd.paragraph.DefaultFightTrait.onFlightFlee",
-                text: "You have successfully fled your opponent!",
+                text: "You withdrew from the encounter.",
             ),
             new Paragraph(
                 id: Stage::SceneText,
@@ -133,7 +133,7 @@ trait DefaultFightTrait
             new Paragraph(
                 id: "lotgd.paragraph.DefaultFightTrait.onFightWon",
                 text:<<<HTML
-                    You have slain <l:highlight>{{ badGuy.name }}</l:highlight>. {% if textDefeated %}<l:voice>{{ textDefeated }}</l:voice>{% endif %}
+                    You have won the political encounter. {% if textDefeated %}<l:voice>{{ textDefeated }}</l:voice>{% endif %}
                     HTML,
                 context: [
                     "badGuy" => $battleState->badGuy,
@@ -173,9 +173,9 @@ trait DefaultFightTrait
             new Paragraph(
                 id: "lotgd.paragraph.DefaultFightTrait.onFightLost",
                 text: <<<TEXT
-                    You have been slain by <.{{ badGuy.name }}.>. {% if textLost %}<<{{ textLost }}>>{% endif %}
+                    Your credibility has run out. You are in political exile. {% if textLost %}{{ textLost }}{% endif %}
                     
-                    You lost all your {{ goldLost}} gold, and {{ experienceLost }} experience points. Try better next time.
+                    You lost {{ goldLost }} money and {{ experienceLost }} experience.
                     TEXT,
                 context: [
                     "badGuy" => $battleState->badGuy,

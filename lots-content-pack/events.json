@@ -1,0 +1,704 @@
+[
+  {
+    "id": "carter-call",
+    "title": "The Carter Call",
+    "description": "Your phone rings. Carter has a campaign idea. You have enough time to hear it, but probably not enough money to implement it.",
+    "minimum_victories": 0,
+    "choices": [
+      {
+        "id": "1",
+        "label": "Hear him out",
+        "effects": {
+          "money": -100,
+          "xp": 40
+        },
+        "result": "You spend a little money and leave with a surprisingly useful idea."
+      },
+      {
+        "id": "2",
+        "label": "Ask for the budget first",
+        "effects": {
+          "xp": 15
+        },
+        "result": "The conversation ends with a much more modest plan."
+      }
+    ]
+  },
+  {
+    "id": "reply-all",
+    "title": "Accidental Reply All",
+    "description": "A routine campaign email has somehow reached the entire volunteer list.",
+    "minimum_victories": 0,
+    "choices": [
+      {
+        "id": "1",
+        "label": "Send a correction",
+        "effects": {
+          "hp": -3,
+          "xp": 15
+        },
+        "result": "The correction is brief and useful."
+      },
+      {
+        "id": "2",
+        "label": "Do nothing",
+        "effects": {
+          "hp": -8
+        },
+        "result": "The follow-up emails become a new campaign issue."
+      }
+    ]
+  },
+  {
+    "id": "shannon-brief",
+    "title": "The Briefing Binder",
+    "description": "Shannon's fictional policy briefing contains the answer to your problem, somewhere among the appendices.",
+    "minimum_victories": 0,
+    "choices": [
+      {
+        "id": "1",
+        "label": "Read the whole thing",
+        "effects": {
+          "turns": -1,
+          "xp": 50
+        },
+        "result": "The relevant clause is exactly where the index said it was."
+      },
+      {
+        "id": "2",
+        "label": "Read the summary",
+        "effects": {
+          "xp": 15
+        },
+        "result": "You understand enough to avoid a very obvious mistake."
+      }
+    ]
+  },
+  {
+    "id": "zain-chair",
+    "title": "The Panel Invitation",
+    "description": "Zain invites you to join a fictional panel. Your notes cover almost every topic on the agenda.",
+    "minimum_victories": 0,
+    "choices": [
+      {
+        "id": "1",
+        "label": "Join the panel",
+        "effects": {
+          "hp": -4,
+          "xp": 35
+        },
+        "result": "You survive the supplementary question."
+      },
+      {
+        "id": "2",
+        "label": "Listen instead",
+        "effects": {
+          "hp": 5
+        },
+        "result": "You learn a useful way to frame the next discussion."
+      }
+    ]
+  },
+  {
+    "id": "corey-model",
+    "title": "The Seat Model",
+    "description": "A fictional Corey Hogan electoral model has returned a result you did not expect.",
+    "minimum_victories": 0,
+    "choices": [
+      {
+        "id": "1",
+        "label": "Check the assumptions",
+        "effects": {
+          "turns": -1,
+          "xp": 45
+        },
+        "result": "The revised model makes considerably more sense."
+      },
+      {
+        "id": "2",
+        "label": "Keep the headline number",
+        "effects": {
+          "hp": -5
+        },
+        "result": "The first person to read the footnotes asks an awkward question."
+      }
+    ]
+  },
+  {
+    "id": "haxim-export",
+    "title": "The Missing Audio",
+    "description": "Haxim's fictional production desk needs one last recording before the episode can go out.",
+    "minimum_victories": 0,
+    "choices": [
+      {
+        "id": "1",
+        "label": "Record a clean take",
+        "effects": {
+          "xp": 20,
+          "money": 40
+        },
+        "result": "The audio is clean and the production desk is grateful."
+      },
+      {
+        "id": "2",
+        "label": "Send the existing take",
+        "effects": {
+          "hp": -3
+        },
+        "result": "The edit takes considerably longer than expected."
+      }
+    ]
+  },
+  {
+    "id": "bop",
+    "title": "Balance of Power",
+    "description": "A fictional crossover discussion has produced two incompatible seat projections.",
+    "minimum_victories": 0,
+    "choices": [
+      {
+        "id": "1",
+        "label": "Compare the riding totals",
+        "effects": {
+          "xp": 30
+        },
+        "result": "Both models now use the same number of seats."
+      },
+      {
+        "id": "2",
+        "label": "Take the average",
+        "effects": {
+          "xp": 5,
+          "hp": -3
+        },
+        "result": "The arithmetic is easy. The interpretation is not."
+      }
+    ]
+  },
+  {
+    "id": "parent-council",
+    "title": "The School Council Meeting",
+    "description": "The meeting has reached new business. Someone has brought a binder of new business.",
+    "minimum_victories": 0,
+    "choices": [
+      {
+        "id": "1",
+        "label": "Stay for the discussion",
+        "effects": {
+          "turns": -1,
+          "xp": 35
+        },
+        "result": "You learn what the school community actually cares about."
+      },
+      {
+        "id": "2",
+        "label": "Offer a follow-up meeting",
+        "effects": {
+          "hp": 4
+        },
+        "result": "The chair appreciates a practical way to continue."
+      }
+    ]
+  },
+  {
+    "id": "pancakes",
+    "title": "Another Pancake Breakfast",
+    "description": "Your candidate has already attended two pancake breakfasts and there is still one invitation left.",
+    "minimum_victories": 0,
+    "choices": [
+      {
+        "id": "1",
+        "label": "Attend",
+        "effects": {
+          "hp": -3,
+          "money": 50
+        },
+        "result": "You make useful contacts and eat one pancake too many."
+      },
+      {
+        "id": "2",
+        "label": "Send the volunteer lead",
+        "effects": {
+          "xp": 15
+        },
+        "result": "The volunteer lead returns with a full notebook."
+      }
+    ]
+  },
+  {
+    "id": "foip",
+    "title": "Access to Information",
+    "description": "An access-to-information request has reached the office. The relevant records are spread across three folders.",
+    "minimum_victories": 0,
+    "choices": [
+      {
+        "id": "1",
+        "label": "Organize the records",
+        "effects": {
+          "turns": -1,
+          "xp": 40
+        },
+        "result": "The records are provided through the appropriate process."
+      },
+      {
+        "id": "2",
+        "label": "Ask the records officer for help",
+        "effects": {
+          "money": -50,
+          "xp": 15
+        },
+        "result": "The officer gives you a sensible filing plan."
+      }
+    ]
+  },
+  {
+    "id": "wrong-sign",
+    "title": "The Misplaced Lawn Sign",
+    "description": "A lawn sign has appeared where the bylaw does not permit it.",
+    "minimum_victories": 0,
+    "choices": [
+      {
+        "id": "1",
+        "label": "Move the sign",
+        "effects": {
+          "xp": 10
+        },
+        "result": "The sign is now in a lawful location."
+      },
+      {
+        "id": "2",
+        "label": "Replace it with a smaller sign",
+        "effects": {
+          "money": -30,
+          "hp": 3
+        },
+        "result": "The replacement fits the available space."
+      }
+    ]
+  },
+  {
+    "id": "leader-visit",
+    "title": "The Leader's Visit",
+    "description": "The leader is coming to your riding, but the proposed schedule has no travel time.",
+    "minimum_victories": 0,
+    "choices": [
+      {
+        "id": "1",
+        "label": "Rebuild the schedule",
+        "effects": {
+          "turns": -1,
+          "xp": 30
+        },
+        "result": "Everyone arrives at roughly the correct location."
+      },
+      {
+        "id": "2",
+        "label": "Cut one event",
+        "effects": {
+          "hp": -3,
+          "xp": 15
+        },
+        "result": "The visit works, although one organizer is disappointed."
+      }
+    ]
+  },
+  {
+    "id": "nomination",
+    "title": "The Membership Deadline",
+    "description": "A stack of membership forms arrives shortly before the deadline.",
+    "minimum_victories": 0,
+    "choices": [
+      {
+        "id": "1",
+        "label": "Check eligibility",
+        "effects": {
+          "turns": -1,
+          "xp": 40
+        },
+        "result": "The eligible forms are submitted correctly."
+      },
+      {
+        "id": "2",
+        "label": "Refer to the official process",
+        "effects": {
+          "xp": 15
+        },
+        "result": "The party office handles the forms under its rules."
+      }
+    ]
+  },
+  {
+    "id": "phone-bank",
+    "title": "The Empty Phone Bank",
+    "description": "You have forty phones and six volunteers.",
+    "minimum_victories": 0,
+    "choices": [
+      {
+        "id": "1",
+        "label": "Recruit more volunteers",
+        "effects": {
+          "money": -50,
+          "xp": 30
+        },
+        "result": "The room fills up enough to make a difference."
+      },
+      {
+        "id": "2",
+        "label": "Concentrate on priority calls",
+        "effects": {
+          "xp": 20
+        },
+        "result": "The six volunteers complete a manageable list."
+      }
+    ]
+  },
+  {
+    "id": "transit",
+    "title": "The Transit Debate",
+    "description": "A voter asks how your candidate will improve a route that does not exist.",
+    "minimum_victories": 0,
+    "choices": [
+      {
+        "id": "1",
+        "label": "Check the transit map",
+        "effects": {
+          "xp": 20
+        },
+        "result": "You find the actual service issue."
+      },
+      {
+        "id": "2",
+        "label": "Arrange a follow-up",
+        "effects": {
+          "hp": 3
+        },
+        "result": "The voter appreciates not being given an invented answer."
+      }
+    ]
+  },
+  {
+    "id": "press-scrum",
+    "title": "The Surprise Scrum",
+    "description": "A reporter appears just as your candidate is leaving a meeting.",
+    "minimum_victories": 0,
+    "choices": [
+      {
+        "id": "1",
+        "label": "Take the question",
+        "effects": {
+          "hp": -4,
+          "xp": 35
+        },
+        "result": "The exchange is challenging but your message survives."
+      },
+      {
+        "id": "2",
+        "label": "Schedule a briefing",
+        "effects": {
+          "xp": 10
+        },
+        "result": "The reporter gets a useful time for a fuller answer."
+      }
+    ]
+  },
+  {
+    "id": "briefing-note",
+    "title": "The Wrong Briefing Note",
+    "description": "Your candidate has been given the briefing for yesterday's event.",
+    "minimum_victories": 0,
+    "choices": [
+      {
+        "id": "1",
+        "label": "Find the correct copy",
+        "effects": {
+          "turns": -1,
+          "xp": 30
+        },
+        "result": "The correct note arrives before the speech."
+      },
+      {
+        "id": "2",
+        "label": "Give a short verbal briefing",
+        "effects": {
+          "hp": -3,
+          "xp": 15
+        },
+        "result": "The main points make it into the remarks."
+      }
+    ]
+  },
+  {
+    "id": "recount",
+    "title": "The Recount",
+    "description": "A very close race has triggered a recount under the applicable rules.",
+    "minimum_victories": 0,
+    "choices": [
+      {
+        "id": "1",
+        "label": "Observe the process",
+        "effects": {
+          "turns": -1,
+          "xp": 35
+        },
+        "result": "You learn a great deal about counting ballots correctly."
+      },
+      {
+        "id": "2",
+        "label": "Wait for the official result",
+        "effects": {
+          "hp": 4
+        },
+        "result": "The result arrives without your intervention."
+      }
+    ]
+  },
+  {
+    "id": "poll",
+    "title": "The Favourable Poll",
+    "description": "A new poll puts your candidate ahead. The sample for your riding is very small.",
+    "minimum_victories": 0,
+    "choices": [
+      {
+        "id": "1",
+        "label": "Read the methodology",
+        "effects": {
+          "xp": 25
+        },
+        "result": "You temper the headline with the actual uncertainty."
+      },
+      {
+        "id": "2",
+        "label": "Celebrate modestly",
+        "effects": {
+          "hp": 4
+        },
+        "result": "The team enjoys a moment of good news without changing the plan."
+      }
+    ]
+  },
+  {
+    "id": "bus",
+    "title": "The Campaign Bus",
+    "description": "The campaign bus will not start. The next event is in another town.",
+    "minimum_victories": 0,
+    "choices": [
+      {
+        "id": "1",
+        "label": "Arrange alternate transport",
+        "effects": {
+          "money": -100,
+          "xp": 25
+        },
+        "result": "The candidate makes the event."
+      },
+      {
+        "id": "2",
+        "label": "Reschedule the event",
+        "effects": {
+          "hp": -5,
+          "xp": 10
+        },
+        "result": "The local team rearranges the room booking."
+      }
+    ]
+  },
+  {
+    "id": "convention",
+    "title": "The Convention Hospitality Suite",
+    "description": "Three party factions have invited you to three different hospitality suites at the same time.",
+    "minimum_victories": 0,
+    "choices": [
+      {
+        "id": "1",
+        "label": "Visit each briefly",
+        "effects": {
+          "turns": -1,
+          "xp": 35
+        },
+        "result": "You learn something useful from all three conversations."
+      },
+      {
+        "id": "2",
+        "label": "Attend one and send regrets",
+        "effects": {
+          "hp": 4
+        },
+        "result": "You leave with one productive new connection."
+      }
+    ]
+  },
+  {
+    "id": "floor-crossing",
+    "title": "The Floor-crossing Rumour",
+    "description": "An anonymous source says a member may change caucuses. Nobody has confirmed it.",
+    "minimum_victories": 0,
+    "choices": [
+      {
+        "id": "1",
+        "label": "Wait for confirmation",
+        "effects": {
+          "xp": 20
+        },
+        "result": "The facts are clearer when the announcement is made."
+      },
+      {
+        "id": "2",
+        "label": "Prepare contingency lines",
+        "effects": {
+          "money": -40,
+          "xp": 25
+        },
+        "result": "Your team is ready if the situation develops."
+      }
+    ]
+  },
+  {
+    "id": "confidence",
+    "title": "The Division Bells",
+    "description": "A confidence vote is approaching and the caucus attendance sheet is incomplete.",
+    "minimum_victories": 0,
+    "choices": [
+      {
+        "id": "1",
+        "label": "Check with the whip",
+        "effects": {
+          "turns": -1,
+          "xp": 40
+        },
+        "result": "The attendance list is reconciled."
+      },
+      {
+        "id": "2",
+        "label": "Prepare the communications plan",
+        "effects": {
+          "xp": 20
+        },
+        "result": "The team is ready for the official result."
+      }
+    ]
+  },
+  {
+    "id": "ethics",
+    "title": "The Disclosure Form",
+    "description": "An expense entry needs clarification before the filing deadline.",
+    "minimum_victories": 0,
+    "choices": [
+      {
+        "id": "1",
+        "label": "Consult the compliance officer",
+        "effects": {
+          "money": -40,
+          "xp": 25
+        },
+        "result": "The entry is corrected and documented."
+      },
+      {
+        "id": "2",
+        "label": "Review the original receipt",
+        "effects": {
+          "xp": 15
+        },
+        "result": "The necessary information is already on the receipt."
+      }
+    ]
+  },
+  {
+    "id": "chinook",
+    "title": "The Chinook",
+    "description": "A sudden wind has scattered your campaign signs across a Calgary neighbourhood.",
+    "minimum_victories": 0,
+    "choices": [
+      {
+        "id": "1",
+        "label": "Recover the signs",
+        "effects": {
+          "turns": -1,
+          "xp": 25
+        },
+        "result": "The signs are recovered and the sidewalks are clear."
+      },
+      {
+        "id": "2",
+        "label": "Ask the local team for help",
+        "effects": {
+          "money": -40,
+          "hp": 3
+        },
+        "result": "The local team secures the remaining signs."
+      }
+    ]
+  },
+  {
+    "id": "live-show",
+    "title": "The Live Show Question",
+    "description": "A fictional Strategists live show audience member asks a question with a ten-minute introduction.",
+    "minimum_victories": 0,
+    "choices": [
+      {
+        "id": "1",
+        "label": "Answer the core question",
+        "effects": {
+          "xp": 30
+        },
+        "result": "The answer is shorter than the introduction."
+      },
+      {
+        "id": "2",
+        "label": "Ask Zain to summarize",
+        "effects": {
+          "xp": 15
+        },
+        "result": "The question becomes one sentence at last."
+      }
+    ]
+  },
+  {
+    "id": "chester-after-hours",
+    "title": "After Hours at Chester's",
+    "description": "Chester points you towards a table of campaign veterans. They are comparing notes on the last election, and nobody agrees on what actually won it.",
+    "minimum_victories": 0,
+    "choices": [
+      {
+        "id": "1",
+        "label": "Buy a round of coffee and listen",
+        "effects": {
+          "money": -25,
+          "xp": 25
+        },
+        "result": "You pick up a useful lesson about volunteer retention."
+      },
+      {
+        "id": "2",
+        "label": "Ask Chester for the short version",
+        "effects": {
+          "xp": 10
+        },
+        "result": "Chester gives you the condensed version. It is still a pretty good story."
+      }
+    ]
+  },
+  {
+    "id": "annalise-introduction",
+    "title": "A Friend of the Pod",
+    "description": "Chester introduces you to his goddaughter Annalise Klingbeil, who is happy to talk through your campaign’s latest communications problem.",
+    "minimum_victories": 0,
+    "choices": [
+      {
+        "id": "1",
+        "label": "Ask for a second opinion",
+        "effects": {
+          "hp": 5,
+          "xp": 15
+        },
+        "result": "You leave with a better way to explain your position."
+      },
+      {
+        "id": "2",
+        "label": "Ask about meeting other political professionals",
+        "effects": {
+          "xp": 25
+        },
+        "result": "Annalise suggests a few useful connections. You make a note for your next campaign meeting."
+      }
+    ]
+  }
+]

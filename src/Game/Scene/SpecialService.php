@@ -6,6 +6,8 @@ namespace LotGD2\Game\Scene;
 use LotGD2\Entity\Action;
 use LotGD2\Entity\ActionGroup;
 use LotGD2\Entity\Mapped\Scene;
+use LotGD2\Game\Campaign\CampaignContent;
+use LotGD2\Game\Scene\SceneTemplate\PoliticalEventTemplate;
 use LotGD2\Entity\Mapped\Stage;
 use LotGD2\Game\Error\GameError;
 use LotGD2\Game\Error\SpecialNotFoundError;
@@ -23,6 +25,7 @@ class SpecialService
         private readonly DiceBagInterface $diceBag,
         private readonly SceneRenderer $renderer,
         private readonly LoggerInterface $logger,
+        private readonly ?CampaignContent $content = null,
     ) {
 
     }
@@ -49,7 +52,18 @@ class SpecialService
      */
     public function runSpecial(Stage $stage): void
     {
-        $special = $this->getRandomSpecial();
+        $themed = $this->content !== null && isset($stage->scene->properties["lots.location"]);
+        if ($themed) {
+            $wins = $this->content->victories($stage->owner);
+            $eligible = array_filter($this->sceneRepository->findByTag(PoliticalEventTemplate::TAG),
+                static fn (Scene $scene): bool => $scene->templateConfig["minimum_victories"] <= $wins);
+            if (!$eligible) {
+                throw new SpecialNotFoundError("There are no eligible events.");
+            }
+            $special = $this->diceBag->pick($eligible)[0];
+        } else {
+            $special = $this->getRandomSpecial();
+        }
 
         // Set referrer scene
         $stage->setProperty(self::StageReferrerProperty, $stage->scene->id);
@@ -58,7 +72,9 @@ class SpecialService
         $this->renderer->render($stage, $special);
 
         // Overwrite title
-        $stage->title = "Something happened!";
+        if (!$themed) {
+            $stage->title = "Something happened!";
+        }
 
         // Render scene template if one given
         if ($special->templateClass) {

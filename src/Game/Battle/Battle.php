@@ -93,13 +93,13 @@ class Battle
     ): BattleState {
         $this->logger->debug("Starting Battle");
 
-        $normalizedFighter = $this->normalizer->normalize($badGuy, context: ["groups" => ["fighter"]]);
-
-        if (!is_array($normalizedFighter)) {
-            throw new \InvalidArgumentException("Badguy doesn't normalize to an array.");
+        if (!$badGuy instanceof Fighter) {
+            $normalizedFighter = $this->normalizer->normalize($badGuy, context: ["groups" => ["fighter"]]);
+            if (!is_array($normalizedFighter)) {
+                throw new \InvalidArgumentException("Opponent did not normalize to an array.");
+            }
+            $badGuy = new Fighter(...$normalizedFighter);
         }
-
-        $badGuy = new Fighter(... $normalizedFighter);
 
         $battleState = new BattleState(
             CurrentCharacterFighter::fromCharacter($gameStateService, $this->handlerRegistry, $character),
@@ -171,7 +171,16 @@ class Battle
         ];
 
         if ($battleState->allowFlee) {
-            $actionGroups[0]->addAction(new Action($scene, "Flee", [... $actionParams, "how" => "flee", "battleState" => $battleState], reference: self::FightActionFlee));
+            $actionGroups[0]->addAction(new Action($scene, isset($scene->properties["lots.location"]) ? "Withdraw from the encounter" : "Flee", [... $actionParams, "how" => "flee", "battleState" => $battleState], reference: self::FightActionFlee));
+        }
+
+        if ($battleState->reserveOpponents) {
+            $targets = new ActionGroup("lots.encounter.targets", "Opponents", -95);
+            foreach ($battleState->reserveOpponents as $index => $opponent) {
+                $targets->addAction(new Action($scene, "Target " . $opponent->name,
+                    [...$actionParams, "how" => "target", "target" => $index, "battleState" => $battleState]));
+            }
+            $actionGroups[] = $targets;
         }
 
         $battleNavigationEvent = new BattleNavigationChangeEvent($character, $battleState, $actionGroups, $scene, $actionParams);
@@ -244,6 +253,42 @@ class Battle
         // Filters and applies events up until the fight ends. All events after the raised DeathEvent are skipped.
         $eventsToAdd = $this->processBattleEvents($events, $battleState);
 
+        if ($damageRound & BattleTurn::DamageTurnBadGuy) {
+            $activeOpponent = $battleState->badGuy;
+            foreach ($battleState->reserveOpponents as $index => $opponent) {
+                if ($battleState->result === BattleStateStatusEnum::BadGuyWon) {
+                    break;
+                }
+                $battleState->badGuy = $opponent;
+                $counterattack = $this->turn->partialTurn($battleState, $opponent, $battleState->goodGuy,
+                    $this->handlerRegistry->get(BuffHandler::class)->getBuffList($opponent), $goodGuyBuffs);
+                foreach ($this->processBattleEvents($counterattack, $battleState) as $message) {
+                    $eventsToAdd->add($message);
+                }
+                if ($opponent->health <= 0) {
+                    $this->bankOpponentRewards($battleState, $opponent);
+                    unset($battleState->reserveOpponents[$index]);
+                }
+            }
+            $battleState->badGuy = $activeOpponent;
+            $battleState->reserveOpponents = array_values($battleState->reserveOpponents);
+        }
+
+        if ($battleState->result !== BattleStateStatusEnum::BadGuyWon && $battleState->badGuy->health <= 0) {
+            if ($battleState->reserveOpponents) {
+                $this->bankOpponentRewards($battleState, $battleState->badGuy);
+                $battleState->badGuy = array_shift($battleState->reserveOpponents);
+                $battleState->result = BattleStateStatusEnum::Undecided;
+            } else {
+                foreach ($battleState->defeatedRewards as $kind => $amount) {
+                    $battleState->badGuy->kwargs[$kind] = ($battleState->badGuy->kwargs[$kind] ?? 0) + $amount;
+                }
+                $battleState->result = BattleStateStatusEnum::GoodGuyWon;
+            }
+        } elseif ($battleState->result === BattleStateStatusEnum::GoodGuyWon) {
+            $battleState->result = BattleStateStatusEnum::Undecided;
+        }
+
         // Post round clean-up
         $battleState->incrementRound();
         $battleState->addMessages($eventsToAdd->map(fn (BattleEventInterface $event) => $event->decorate()));
@@ -261,13 +306,24 @@ class Battle
      * @param BattleState $battleState
      * @return BattleEventCollection
      */
+    private function bankOpponentRewards(BattleState $battleState, Fighter $opponent): void
+    {
+        foreach (["gold", "experience"] as $kind) {
+            $battleState->defeatedRewards[$kind] = ($battleState->defeatedRewards[$kind] ?? 0) + ($opponent->kwargs[$kind] ?? 0);
+        }
+    }
+
     public function processBattleEvents(ArrayCollection $events, BattleState $battleState): ArrayCollection
     {
         /** @var BattleEventCollection $eventsToAdd */
         $eventsToAdd = new ArrayCollection();
 
         foreach ($events as $event) {
+            $previousHealth = $battleState->goodGuy->health;
             $event->apply();
+            if ($battleState->goodGuy->health < $previousHealth) {
+                $battleState->tookDamage = true;
+            }
 
             $eventsToAdd->add($event);
 
@@ -318,10 +374,20 @@ class Battle
         // What has been selected in the fight?
         $how = $event->action->getParameter(self::FightActionParam);
 
+        if ($how === "target" && isset($battleState->reserveOpponents[$event->action->getParameter("target")])) {
+            $target = $event->action->getParameter("target");
+            [$battleState->badGuy, $battleState->reserveOpponents[$target]] =
+                [$battleState->reserveOpponents[$target], $battleState->badGuy];
+            $event->stage->addAttachment($attachment, data: ["battleState" => $battleState]);
+            $params = ["op" => self::FightOpParamValue, "surprise" => $event->action->getParameter("surprise", false)];
+            $this->addFightActions($event->stage, $event->scene, $battleState, $event->character, $params);
+            return $event;
+        }
+
         $event->stage->paragraphs = [
             new Paragraph(
                 id: "lotgd2.paragraph.DefaultFightTrait.FightMessage",
-                text: "You are in the middle of the fight against <.{{ badGuy.name }}.>.",
+                text: "You are in an encounter with <.{{ badGuy.name }}.>.",
                 context: [
                     "badGuy" => $battleState->badGuy,
                 ]

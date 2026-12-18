@@ -16,6 +16,10 @@ use LotGD2\Event\CharacterChangeEvent;
 use LotGD2\Event\SimpleStageParameterEvent;
 use LotGD2\Form\Scene\SceneTemplate\DragonTemplateType;
 use LotGD2\Game\Battle\Battle;
+use LotGD2\Game\Campaign\CampaignContent;
+use LotGD2\Game\Handler\HealthHandler;
+use LotGD2\Game\Handler\WealthHandler;
+use LotGD2\Game\Handler\BuffHandler;
 use LotGD2\Game\GameStateService;
 use LotGD2\Game\Handler\DragonCounterHandler;
 use LotGD2\Game\Handler\HandlerRegistry;
@@ -44,7 +48,7 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 class DragonTemplate implements SceneTemplateInterface
 {
     use DefaultSceneTemplate;
-    use DefaultFightTrait;
+    use DefaultFightTrait { onFightLost as private applyFightLoss; }
 
     const string OnCharacterReset = 'lotgd2.event.DragonTemplate.characterReset';
     const string OnCharacterResetDragonCounterParameter = 'lotgd2.event.DragonTemplate.characterReset.dk';
@@ -59,6 +63,7 @@ class DragonTemplate implements SceneTemplateInterface
         readonly private HandlerRegistry          $handlerRegistry,
         readonly private ActionService            $actionService,
         readonly private GameStateService         $gameStateService,
+        readonly private ?CampaignContent $campaignContent = null,
     ) {
 
     }
@@ -86,13 +91,20 @@ class DragonTemplate implements SceneTemplateInterface
 
     public function addDefaultActions(Stage $stage, Scene $scene, Character $character): void
     {
+        if (isset($stage->paragraphs["lotgd2.paragraph.dragonTemplate.fightWon"])) {
+            return;
+        }
+        if (isset($scene->properties["lots.location"]) && ($character->level < 15 || !$this->handlerRegistry->get(HealthHandler::class)->isAlive($character))) {
+            return;
+        }
+        $campaign = isset($scene->properties["lots.location"]) ? $this->campaignContent->campaign($character) : null;
         $dragonName = $scene->templateConfig["dragonName"] ?? (new DragonTemplateType()->getDefaultData()["dragonName"]);
 
         $stage->addAction(
             actionGroup: ActionGroup::EMPTY,
             action: new Action(
                 scene: $scene,
-                title: "Seek out {$dragonName}",
+                title: $campaign !== null ? $this->campaignContent->table("world.json")["locations"][1]["actions"]["boss"] : "Seek out {$dragonName}",
                 parameters: [
                     "op" => "start"
                 ],
@@ -102,12 +114,23 @@ class DragonTemplate implements SceneTemplateInterface
 
     public function defaultAction(): void
     {
+        if (isset($this->scene->properties["lots.location"])) {
+            $campaign = $this->campaignContent->campaign($this->character);
+            $this->stage->addParagraph(new Paragraph(id: "lots.campaign", text: $campaign["description"]));
+        }
         $this->addDefaultActions($this->stage, $this->scene, $this->character);
     }
 
     public function startFight(): void
     {
-        $description = $this->scene->templateConfig["text"]["fightIntro"] ?? null;
+        if (isset($this->scene->properties["lots.location"]) && ($this->character->level < 15 || !$this->handlerRegistry->get(HealthHandler::class)->isAlive($this->character))) {
+            $this->defaultAction();
+            return;
+        }
+        $themed = isset($this->scene->properties["lots.location"]);
+        $description = $themed
+            ? $this->campaignContent->campaign($this->character)["boss_intro"]
+            : ($this->scene->templateConfig["text"]["fightIntro"] ?? null);
 
         $attachment = $this->attachmentRepository->findOneBy(["attachmentClass" => BattleAttachment::class]);
 
@@ -131,7 +154,7 @@ class DragonTemplate implements SceneTemplateInterface
 
         $this->stage->clearActionGroups();
 
-        $dragon = new Fighter(
+        $dragon = $themed ? $this->campaignContent->boss($this->character) : new Fighter(
             name: $this->scene->templateConfig["dragonName"] ?? "The Green Dragon",
             level: 18,
             weapon: $this->scene->templateConfig["dragonWeapon"] ?? "Great Flaming Maw",
@@ -169,7 +192,9 @@ class DragonTemplate implements SceneTemplateInterface
             With a mighty final blow, <l:highlight>{{ badGuy.name }}</l:highlight> lets out a tremendous bellow and falls at your feet, dead at last.
             TEXT;
 
-        $this->logger->debug("{$event->character->id}: Victory over the Dragon.");
+        $description = $battleState->badGuy->kwargs["textDefeated"] ?? $description;
+        $themed = isset($event->scene->properties["lots.location"]);
+        $this->logger->debug("{$event->character->id}: Campaign victory.");
 
         $this->actionService->resetActionGroups($event->stage);
         $event->stage->addAction(
@@ -179,6 +204,8 @@ class DragonTemplate implements SceneTemplateInterface
                 title: "Continue",
                 parameters: [
                     "op" => "epilogue",
+                    "victories" => $themed ? $this->campaignContent->victories($event->character) : null,
+                    "flawless" => !$battleState->tookDamage,
                 ]
             )
         );
@@ -194,11 +221,33 @@ class DragonTemplate implements SceneTemplateInterface
         ];
     }
 
+    public function onFightLost(SimpleStageParameterEvent $event, BattleState $battleState): void
+    {
+        $this->applyFightLoss($event, $battleState);
+        if (isset($event->scene->properties["lots.location"])) {
+            $event->stage->paragraphs = [new Paragraph(
+                id: "lots.campaign.defeat",
+                text: $this->campaignContent->campaign($event->character)["defeat_text"],
+            )];
+            foreach ($this->sceneRepository->findByTag("lots.graveyard") as $scene) {
+                $event->stage->addAction(ActionGroup::EMPTY, new Action($scene, $scene->title));
+            }
+        }
+    }
+
     public function epilogueAction(): void
     {
+        $startingVictories = $this->action->getParameter("victories");
+        $themed = isset($this->scene->properties["lots.location"]);
+        if ($startingVictories !== null && $startingVictories !== $this->campaignContent->victories($this->character)) {
+            $this->defaultAction();
+            return;
+        }
         $this->actionService->resetActionGroups($this->stage);
         $this->stage->title = "Victory!";
-        $description = $this->scene->templateConfig["text"]["epilogue"] ?? null;
+        $description = $themed
+            ? $this->campaignContent->campaign($this->character)["victory_text"]
+            : ($this->scene->templateConfig["text"]["epilogue"] ?? null);
 
         $this->stage->addAction(ActionGroup::EMPTY, new Action(
             scene: $this->sceneRepository->getDefaultScene(),
@@ -221,6 +270,22 @@ class DragonTemplate implements SceneTemplateInterface
         }
 
         $this->resetCharacter();
+        if ($themed) {
+            $this->handlerRegistry->get(BuffHandler::class)->setBuffs($this->character, []);
+            $this->character->setProperty(TrainingTemplate::SeenMasterProperty, false);
+            $bank = $this->character->getProperty("bank", []);
+            unset($bank[BankTemplate::DefaultBankAccountName]);
+            $this->character->setProperty("bank", $bank);
+            $wins = $this->campaignContent->victories($this->character);
+            $wealth = $this->handlerRegistry->get(WealthHandler::class);
+            $flawless = $this->action->getParameter("flawless", false);
+            $wealth->setGold($this->character, min(300, ($wins + 1) * 50) + ($flawless ? 150 : 0));
+            $wealth->addGems($this->character, min(10, max(0, $wins - 7)) + ($flawless ? 1 : 0));
+            $health = $this->handlerRegistry->get(HealthHandler::class);
+            $health->heal($this->character);
+            $health->setTurns($this->character);
+            $this->character->setProperty("lots.lastVictory", (new \DateTimeImmutable())->format(DATE_ATOM));
+        }
     }
 
     public function resetCharacter(): void

@@ -1,0 +1,162 @@
+<?php
+declare(strict_types=1);
+
+namespace LotGD2\Game\Campaign;
+
+use LotGD2\Entity\Battle\Fighter;
+use LotGD2\Entity\Mapped\Character;
+use LotGD2\Game\Handler\DragonCounterHandler;
+use LotGD2\Game\Handler\HandlerRegistry;
+use LotGD2\Game\Handler\HealthHandler;
+use LotGD2\Game\Random\DiceBagInterface;
+
+final class CampaignContent
+{
+    private array $tables = [];
+
+    public function __construct(
+        private readonly HandlerRegistry $handlers,
+        private readonly DiceBagInterface $dice,
+    ) {
+    }
+
+    public function table(string $name): array
+    {
+        if (isset($this->tables[$name])) {
+            return $this->tables[$name];
+        }
+
+        $path = dirname(__DIR__, 3) . '/lots-content-pack/' . $name;
+        if (str_ends_with($name, '.json')) {
+            return $this->tables[$name] = json_decode(file_get_contents($path), true, flags: JSON_THROW_ON_ERROR);
+        }
+
+        $file = new \SplFileObject($path);
+        $file->setCsvControl("\t", '"', '');
+        $file->setFlags(\SplFileObject::READ_CSV | \SplFileObject::SKIP_EMPTY | \SplFileObject::DROP_NEW_LINE);
+        $headers = $file->current();
+        $rows = [];
+        foreach ($file as $line => $values) {
+            if ($line > 0 && $values !== false && $values !== [null]) {
+                $rows[] = array_combine($headers, $values);
+            }
+        }
+
+        return $this->tables[$name] = $rows;
+    }
+
+    public function victories(Character $character): int
+    {
+        return max(0, $this->handlers->get(DragonCounterHandler::class)->getDragonCounter($character));
+    }
+
+    public function campaign(Character $character): array
+    {
+        $campaigns = $this->table('campaigns.json');
+        return $campaigns[min($this->victories($character), count($campaigns) - 1)];
+    }
+
+    public function careerTitle(Character $character): string
+    {
+        $titles = $this->table('titles.tsv');
+        return $titles[min($this->victories($character), count($titles) - 1)]['title'];
+    }
+
+    public function stock(Character $character, string $type): array
+    {
+        $set = $this->campaign($character)['equipment_set'];
+        $rows = array_filter($this->table('equipment.tsv'), static fn (array $row): bool =>
+            (int) $row['minimum_victories'] === $set && $row['type'] === $type
+        );
+
+        return array_values(array_map(static fn (array $row): array => [
+            'id' => $row['id'], 'name' => $row['name'], 'strength' => (int) $row['strength'], 'price' => (int) $row['price'],
+        ], $rows));
+    }
+
+    /** @return list<Fighter> */
+    public function encounter(Character $character, int $difficulty, string $area = 'forest'): array
+    {
+        $victories = $this->victories($character);
+        $level = $character->level;
+        $quantity = $area === 'forest' && $victories >= 10 && $level >= 2 && $this->dice->chance(25)
+            ? min($level, $this->dice->pseudoBell(2, 3))
+            : 1;
+        $base = $level + match (true) {
+            $difficulty < 0 => -$this->dice->pseudoBell(0, 3),
+            $difficulty > 0 => $this->dice->pseudoBell(1, 2),
+            default => 0,
+        };
+        $pool = array_filter($this->table('opponents.tsv'), static fn (array $row): bool =>
+            (int) $row[$area] === 1 && (int) $row['minimum_victories'] <= $victories && (int) $row['level'] <= 16
+        );
+        $group = [];
+        for ($index = 0; $index < $quantity && $pool; ++$index) {
+            $target = $base;
+            if ($this->dice->pseudoBell(0, 2) === 1) {
+                $target += (int) ($this->dice->pseudoBell(1, 5) === 1) - (int) ($this->dice->pseudoBell(1, 3) === 1);
+            }
+            if ($quantity > 1) {
+                $target += $this->dice->pseudoBell(-1, $difficulty > 0 ? 1 : 0);
+            }
+            $target = max(1, min(16, $target));
+            $distance = min(array_map(static fn (array $row): int => abs((int) $row['level'] - $target), $pool));
+            $eligible = array_filter($pool, static fn (array $row): bool => abs((int) $row['level'] - $target) === $distance);
+            $row = $this->dice->pick($area === 'graveyard' ? $pool : $eligible)[0];
+            if ($area === 'graveyard') {
+                $stats = $this->handlers->get(\LotGD2\Game\Handler\StatsHandler::class);
+                $range = max(2, (int) ceil($level / 1.5 + 1.5 * sqrt($victories)));
+                $row['attack'] = max(2, $stats->getTotalAttack($character) - $this->dice->pseudoBell(2, $range));
+                $row['defence'] = max(2, $stats->getTotalDefense($character) - $this->dice->pseudoBell(2, $range));
+                $row['credibility'] = $level * 5 + 50 + 2 * $victories;
+                $row['level'] = $level;
+            }
+            $group[] = $this->fighter($row);
+            $pool = array_filter($pool, static fn (array $candidate): bool => $candidate['id'] !== $row['id']);
+        }
+        return $group;
+    }
+
+    public function mentor(Character $character): ?Fighter
+    {
+        $row = $this->table('mentors.tsv')[$character->level - 1] ?? null;
+        if ($row === null) {
+            return null;
+        }
+        return $this->fighter($row, $this->allocate($character, .33));
+    }
+
+    public function boss(Character $character): Fighter
+    {
+        $campaign = $this->campaign($character);
+        return $this->fighter([
+            'name' => $campaign['final_opponent'], 'signature_tactic' => $campaign['signature_tactic'],
+            'level' => 17, 'credibility' => 300, 'attack' => 45, 'defence' => 25,
+            'victory_text' => $campaign['victory_text'], 'defeat_text' => $campaign['defeat_text'],
+        ], $this->allocate($character, .75));
+    }
+
+    private function allocate(Character $character, float $factor): array
+    {
+        $choices = array_count_values(array_column($this->handlers->get(DragonCounterHandler::class)->getChoices($character), 'choice'));
+        $health = $this->handlers->get(HealthHandler::class)->getMaxHealth($character);
+        $modifier = ($choices['strength'] ?? 0) + ($choices['defense'] ?? 0)
+            + .3 * (($choices['str'] ?? 0) + ($choices['dex'] ?? 0) + ($choices['con'] ?? 0) + ($choices['int'] ?? 0))
+            + .2 * ($choices['wis'] ?? 0) + (int) (($health - $character->level * 10) / 5);
+        $points = max(0, (int) round($modifier * $factor));
+        $attack = $this->dice->pseudoBell(0, $points);
+        $defence = $this->dice->pseudoBell(0, $points - $attack);
+        return [$attack, $defence, 5 * ($points - $attack - $defence)];
+    }
+
+    private function fighter(array $row, array $bonus = [0, 0, 0]): Fighter
+    {
+        return new Fighter(
+            name: $row['name'], level: (int) $row['level'], weapon: $row['signature_tactic'],
+            health: (int) $row['credibility'] + $bonus[2], attack: (int) $row['attack'] + $bonus[0],
+            defense: (int) $row['defence'] + $bonus[1],
+            gold: (int) ($row['money'] ?? 0), experience: (int) ($row['experience'] ?? 0),
+            textDefeated: $row['victory_text'], textLost: $row['defeat_text'],
+        );
+    }
+}

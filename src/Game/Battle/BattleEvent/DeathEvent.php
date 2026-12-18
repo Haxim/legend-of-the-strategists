@@ -42,7 +42,7 @@ class DeathEvent extends AbstractBattleEvent
     public function decorate(): ?BattleMessage
     {
         if ($this->context["victim"] instanceof CurrentCharacterFighter) {
-            return new BattleMessage("You died.", []);
+            return new BattleMessage("Your credibility has run out.", []);
         } else {
             return new BattleMessage("You defeated {{ victim }}.", ["victim" => $this->context["victim"]->name]);
         }

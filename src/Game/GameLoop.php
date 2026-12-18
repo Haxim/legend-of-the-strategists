@@ -72,6 +72,10 @@ class GameLoop
         if (!$stage) {
             $stage = $this->renderer->renderDefault($character);
             $this->save($stage);
+        } elseif (($stage->scene?->properties["lots.location"] ?? null) === "inn" && $stage->getProperty("lots.innVersion") !== 1) {
+            $this->renderer->render($stage, $stage->scene);
+            $this->renderer->renderOnSceneChange($stage, $stage->scene, new Action());
+            $this->save($stage);
         }
 
         return $stage;
@@ -81,6 +85,23 @@ class GameLoop
         Character $character,
         string $action,
     ): Stage {
+        $connection = $this->entityManager->getConnection();
+        if ($connection->isTransactionActive()) {
+            // The Discord command already locks this character before loading its stage.
+            return $this->applyAction($character, $action);
+        }
+
+        return $connection->transactional(function () use ($character, $action): Stage {
+            $this->entityManager->refresh($character, \Doctrine\DBAL\LockMode::PESSIMISTIC_WRITE);
+            if ($character->stage !== null) {
+                $this->entityManager->refresh($character->stage, \Doctrine\DBAL\LockMode::PESSIMISTIC_WRITE);
+            }
+            return $this->applyAction($character, $action);
+        });
+    }
+
+    private function applyAction(Character $character, string $action): Stage
+    {
         $this->stopwatch->start("lotgd.GameLoop.takeAction");
         $this->logger->debug("Take action{$action} for character with id={$character->id}");
 

@@ -1,0 +1,961 @@
+id	campaign_number	minimum_victories	type	name	strength	price
+01-o-01	1	0	offensive	Angry Email	1	48
+01-o-02	1	0	offensive	School Council Petition	2	225
+01-o-03	1	0	offensive	Community Facebook Post	3	585
+01-o-04	1	0	offensive	Handwritten Flyer	4	990
+01-o-05	1	0	offensive	Parent Phone Tree	5	1575
+01-o-06	1	0	offensive	School Newsletter Insert	6	2250
+01-o-07	1	0	offensive	Trustee Forum Question	7	2790
+01-o-08	1	0	offensive	Playground Photo Op	8	3420
+01-o-09	1	0	offensive	Budget Comparison	9	4230
+01-o-10	1	0	offensive	School Boundary Map	10	5040
+01-o-11	1	0	offensive	Parent Council Endorsement	11	5850
+01-o-12	1	0	offensive	Delegation to the Board	12	6840
+01-o-13	1	0	offensive	Candidate Forum Performance	13	8010
+01-o-14	1	0	offensive	School Community Coalition	14	9000
+01-o-15	1	0	offensive	Get Out the Parent Vote	15	10350
+01-d-01	1	0	defensive	No Comment	1	48
+01-d-02	1	0	defensive	Printed Agenda	2	225
+01-d-03	1	0	defensive	Meeting Minutes	3	585
+01-d-04	1	0	defensive	School Council Bylaws	4	990
+01-d-05	1	0	defensive	Parent FAQ	5	1575
+01-d-06	1	0	defensive	Budget Footnotes	6	2250
+01-d-07	1	0	defensive	Policy Manual	7	2790
+01-d-08	1	0	defensive	Speaking Notes	8	3420
+01-d-09	1	0	defensive	Attendance Record	9	4230
+01-d-10	1	0	defensive	Conflict Disclosure	10	5040
+01-d-11	1	0	defensive	Board Procedure	11	5850
+01-d-12	1	0	defensive	Prepared Rebuttal	12	6840
+01-d-13	1	0	defensive	Parent Liaison	13	8010
+01-d-14	1	0	defensive	Community Credibility	14	9000
+01-d-15	1	0	defensive	Trustee Accountability Plan	15	10350
+02-o-01	2	1	offensive	Door Hanger	1	48
+02-o-02	2	1	offensive	Hand-painted Lawn Sign	2	225
+02-o-03	2	1	offensive	Coffee Shop Pitch	3	585
+02-o-04	2	1	offensive	Pothole Photograph	4	990
+02-o-05	2	1	offensive	Community Bulletin	5	1575
+02-o-06	2	1	offensive	Town Hall Delegation	6	2250
+02-o-07	2	1	offensive	Farmers' Market Booth	7	2790
+02-o-08	2	1	offensive	Local Paper Letter	8	3420
+02-o-09	2	1	offensive	Neighbourhood Canvass	9	4230
+02-o-10	2	1	offensive	Budget Leaflet	10	5040
+02-o-11	2	1	offensive	Arena Lobby Meet-up	11	5850
+02-o-12	2	1	offensive	Council Record Comparison	12	6840
+02-o-13	2	1	offensive	Volunteer Phone Bank	13	8010
+02-o-14	2	1	offensive	All-Candidates Forum	14	9000
+02-o-15	2	1	offensive	Main Street Ground Game	15	10350
+02-d-01	2	1	defensive	Polite Nod	1	48
+02-d-02	2	1	defensive	Town Map	2	225
+02-d-03	2	1	defensive	Council Agenda	3	585
+02-d-04	2	1	defensive	Parking Bylaw	4	990
+02-d-05	2	1	defensive	Coffee with a Constituent	5	1575
+02-d-06	2	1	defensive	Expense Receipt	6	2250
+02-d-07	2	1	defensive	Local Reference	7	2790
+02-d-08	2	1	defensive	Constituent FAQ	8	3420
+02-d-09	2	1	defensive	Recorded Vote	9	4230
+02-d-10	2	1	defensive	Public Meeting Notes	10	5040
+02-d-11	2	1	defensive	Road Maintenance Schedule	11	5850
+02-d-12	2	1	defensive	Local Media Briefing	12	6840
+02-d-13	2	1	defensive	Neighbourhood Liaison	13	8010
+02-d-14	2	1	defensive	Cross-town Endorsement	14	9000
+02-d-15	2	1	defensive	Small Town Goodwill	15	10350
+03-o-01	3	2	offensive	Business Card	1	48
+03-o-02	3	2	offensive	Main Street Walkabout	2	225
+03-o-03	3	2	offensive	Arena Petition	3	585
+03-o-04	3	2	offensive	Town Parade Float	4	990
+03-o-05	3	2	offensive	Water Bill Comparison	5	1575
+03-o-06	3	2	offensive	Local Radio Spot	6	2250
+03-o-07	3	2	offensive	Service Club Breakfast	7	2790
+03-o-08	3	2	offensive	Council Attendance Chart	8	3420
+03-o-09	3	2	offensive	Taxpayer Mailer	9	4230
+03-o-10	3	2	offensive	Infrastructure Announcement	10	5040
+03-o-11	3	2	offensive	Chamber Lunch Speech	11	5850
+03-o-12	3	2	offensive	Rural Business Coalition	12	6840
+03-o-13	3	2	offensive	Mayoral Forum	13	8010
+03-o-14	3	2	offensive	Town-wide Canvass	14	9000
+03-o-15	3	2	offensive	The Fall Supper Sweep	15	10350
+03-d-01	3	2	defensive	Friendly Wave	1	48
+03-d-02	3	2	defensive	Community Calendar	2	225
+03-d-03	3	2	defensive	Council Rules	3	585
+03-d-04	3	2	defensive	Local Business References	4	990
+03-d-05	3	2	defensive	Infrastructure FAQ	5	1575
+03-d-06	3	2	defensive	Budget Fact Sheet	6	2250
+03-d-07	3	2	defensive	Service Club Goodwill	7	2790
+03-d-08	3	2	defensive	Town Financial Statements	8	3420
+03-d-09	3	2	defensive	Mayoral Speaking Notes	9	4230
+03-d-10	3	2	defensive	Public Works Brief	10	5040
+03-d-11	3	2	defensive	Local Radio Training	11	5850
+03-d-12	3	2	defensive	Costed Platform	12	6840
+03-d-13	3	2	defensive	Community Advisory Group	13	8010
+03-d-14	3	2	defensive	Fiscal Credibility	14	9000
+03-d-15	3	2	defensive	Small Town Consensus	15	10350
+04-o-01	4	3	offensive	Ward Map	1	48
+04-o-02	4	3	offensive	Door Knocking Script	2	225
+04-o-03	4	3	offensive	Transit Stop Survey	3	585
+04-o-04	4	3	offensive	Community League Flyer	4	990
+04-o-05	4	3	offensive	Bike Lane Petition	5	1575
+04-o-06	4	3	offensive	Neighbourhood Newsletter	6	2250
+04-o-07	4	3	offensive	Ward Lawn Sign Team	7	2790
+04-o-08	4	3	offensive	Development Hearing	8	3420
+04-o-09	4	3	offensive	Local Podcast Interview	9	4230
+04-o-10	4	3	offensive	Property Tax Explainer	10	5040
+04-o-11	4	3	offensive	Community Association Endorsement	11	5850
+04-o-12	4	3	offensive	Ward Debate	12	6840
+04-o-13	4	3	offensive	Apartment Canvass	13	8010
+04-o-14	4	3	offensive	Advance Poll Blitz	14	9000
+04-o-15	4	3	offensive	Ward-wide Voter Contact	15	10350
+04-d-01	4	3	defensive	Neighbourhood FAQ	1	48
+04-d-02	4	3	defensive	Ward Boundary Guide	2	225
+04-d-03	4	3	defensive	Public Disclosure	3	585
+04-d-04	4	3	defensive	Land Use Bylaw	4	990
+04-d-05	4	3	defensive	Transit Briefing	5	1575
+04-d-06	4	3	defensive	Community League Liaison	6	2250
+04-d-07	4	3	defensive	Development Appeal Notes	7	2790
+04-d-08	4	3	defensive	Council Voting Record	8	3420
+04-d-09	4	3	defensive	Tax Calculation Sheet	9	4230
+04-d-10	4	3	defensive	Media Training	10	5040
+04-d-11	4	3	defensive	Constituent Service Plan	11	5850
+04-d-12	4	3	defensive	Ward Coalition	12	6840
+04-d-13	4	3	defensive	Planning Staff Brief	13	8010
+04-d-14	4	3	defensive	Costed Ward Priorities	14	9000
+04-d-15	4	3	defensive	Constituent Trust	15	10350
+05-o-01	5	4	offensive	City Slogan	1	48
+05-o-02	5	4	offensive	Transit Platform	2	225
+05-o-03	5	4	offensive	Community Canvass	3	585
+05-o-04	5	4	offensive	Pancake Breakfast Circuit	4	990
+05-o-05	5	4	offensive	Neighbourhood Listening Tour	5	1575
+05-o-06	5	4	offensive	Citywide Lawn Sign Order	6	2250
+05-o-07	5	4	offensive	Local Radio Buy	7	2790
+05-o-08	5	4	offensive	Housing Plan	8	3420
+05-o-09	5	4	offensive	Union Endorsement	9	4230
+05-o-10	5	4	offensive	Business Roundtable	10	5040
+05-o-11	5	4	offensive	Mayoral Debate Prep	11	5850
+05-o-12	5	4	offensive	Advance Voting Push	12	6840
+05-o-13	5	4	offensive	Citywide Media Buy	13	8010
+05-o-14	5	4	offensive	Volunteer Mobilization	14	9000
+05-o-15	5	4	offensive	Metropolitan Ground Game	15	10350
+05-d-01	5	4	defensive	Ward-by-Ward Brief	1	48
+05-d-02	5	4	defensive	City Budget FAQ	2	225
+05-d-03	5	4	defensive	Housing Fact Sheet	3	585
+05-d-04	5	4	defensive	Transit Costing	4	990
+05-d-05	5	4	defensive	Community Advisory Board	5	1575
+05-d-06	5	4	defensive	Debate Binder	6	2250
+05-d-07	5	4	defensive	City Hall Media Training	7	2790
+05-d-08	5	4	defensive	Expense Disclosure	8	3420
+05-d-09	5	4	defensive	Coalition Management	9	4230
+05-d-10	5	4	defensive	Rapid Rebuttal	10	5040
+05-d-11	5	4	defensive	Infrastructure Costing	11	5850
+05-d-12	5	4	defensive	Municipal Finance Team	12	6840
+05-d-13	5	4	defensive	Cross-city Communications	13	8010
+05-d-14	5	4	defensive	Endorsement Shield	14	9000
+05-d-15	5	4	defensive	Citywide Credibility	15	10350
+06-o-01	6	5	offensive	Promise Tracker	1	48
+06-o-02	6	5	offensive	Ribbon Cutting	2	225
+06-o-03	6	5	offensive	Constituent Success Story	3	585
+06-o-04	6	5	offensive	Annual Report	4	990
+06-o-05	6	5	offensive	Neighbourhood Thank-you Tour	5	1575
+06-o-06	6	5	offensive	Capital Project Map	6	2250
+06-o-07	6	5	offensive	Council Record Mailer	7	2790
+06-o-08	6	5	offensive	Transit Opening	8	3420
+06-o-09	6	5	offensive	Incumbent Debate	9	4230
+06-o-10	6	5	offensive	Budget Results Campaign	10	5040
+06-o-11	6	5	offensive	Community Leader Network	11	5850
+06-o-12	6	5	offensive	Voter Retention Plan	12	6840
+06-o-13	6	5	offensive	Citywide Results Tour	13	8010
+06-o-14	6	5	offensive	Re-election War Room	14	9000
+06-o-15	6	5	offensive	Mandate Renewal	15	10350
+06-d-01	6	5	defensive	Record of Service	1	48
+06-d-02	6	5	defensive	Completed Projects List	2	225
+06-d-03	6	5	defensive	Audited Budget	3	585
+06-d-04	6	5	defensive	Public Schedule	4	990
+06-d-05	6	5	defensive	Council Vote Explanation	5	1575
+06-d-06	6	5	defensive	Independent Costing	6	2250
+06-d-07	6	5	defensive	Service Delivery Report	7	2790
+06-d-08	6	5	defensive	Incumbent Media Prep	8	3420
+06-d-09	6	5	defensive	Complaint Resolution Team	9	4230
+06-d-10	6	5	defensive	Community Partners	10	5040
+06-d-11	6	5	defensive	Crisis Response Plan	11	5850
+06-d-12	6	5	defensive	Capital Budget Defence	12	6840
+06-d-13	6	5	defensive	Accountability Report	13	8010
+06-d-14	6	5	defensive	Citywide Volunteer Network	14	9000
+06-d-15	6	5	defensive	Proven Track Record	15	10350
+07-o-01	7	6	offensive	Membership Form	1	48
+07-o-02	7	6	offensive	Kitchen Table Pitch	2	225
+07-o-03	7	6	offensive	Riding Association Email	3	585
+07-o-04	7	6	offensive	Candidate Biography	4	990
+07-o-05	7	6	offensive	Membership Phone Tree	5	1575
+07-o-06	7	6	offensive	Volunteer Clipboard	6	2250
+07-o-07	7	6	offensive	Local Endorsement	7	2790
+07-o-08	7	6	offensive	Nomination Flyer	8	3420
+07-o-09	7	6	offensive	Member Recruitment Drive	9	4230
+07-o-10	7	6	offensive	Candidate Forum	10	5040
+07-o-11	7	6	offensive	Supporter List	11	5850
+07-o-12	7	6	offensive	Delegate Outreach	12	6840
+07-o-13	7	6	offensive	Membership Cut-off Blitz	13	8010
+07-o-14	7	6	offensive	Nomination Day Scrutineers	14	9000
+07-o-15	7	6	offensive	Riding Membership Machine	15	10350
+07-d-01	7	6	defensive	Party Constitution	1	48
+07-d-02	7	6	defensive	Nomination Rules	2	225
+07-d-03	7	6	defensive	Membership Receipts	3	585
+07-d-04	7	6	defensive	Eligibility Checklist	4	990
+07-d-05	7	6	defensive	Candidate Vetting File	5	1575
+07-d-06	7	6	defensive	Riding Executive Liaison	6	2250
+07-d-07	7	6	defensive	Campaign Finance Ledger	7	2790
+07-d-08	7	6	defensive	Endorsement Records	8	3420
+07-d-09	7	6	defensive	Member FAQ	9	4230
+07-d-10	7	6	defensive	Nomination Appeal Plan	10	5040
+07-d-11	7	6	defensive	Scrutineer Training	11	5850
+07-d-12	7	6	defensive	Neutral Chair Request	12	6840
+07-d-13	7	6	defensive	Volunteer Conduct Code	13	8010
+07-d-14	7	6	defensive	Rules Compliance Team	14	9000
+07-d-15	7	6	defensive	Clean Membership Audit	15	10350
+08-o-01	8	7	offensive	Writ Day Release	1	48
+08-o-02	8	7	offensive	Local Issue Survey	2	225
+08-o-03	8	7	offensive	Riding Door Hanger	3	585
+08-o-04	8	7	offensive	Community Coffee Tour	4	990
+08-o-05	8	7	offensive	Candidate Introduction Mailer	5	1575
+08-o-06	8	7	offensive	Volunteer Deployment	6	2250
+08-o-07	8	7	offensive	Local Radio Buy	7	2790
+08-o-08	8	7	offensive	Advance Poll Plan	8	3420
+08-o-09	8	7	offensive	Riding Contrast Ad	9	4230
+08-o-10	8	7	offensive	Regional Leader Visit	10	5040
+08-o-11	8	7	offensive	By-election Debate	11	5850
+08-o-12	8	7	offensive	Voter ID Campaign	12	6840
+08-o-13	8	7	offensive	Regional Media Blitz	13	8010
+08-o-14	8	7	offensive	Polling Day Phone Bank	14	9000
+08-o-15	8	7	offensive	By-election Ground Game	15	10350
+08-d-01	8	7	defensive	Writ Calendar	1	48
+08-d-02	8	7	defensive	Local Issues Binder	2	225
+08-d-03	8	7	defensive	Candidate Q&A	3	585
+08-d-04	8	7	defensive	Riding Map	4	990
+08-d-05	8	7	defensive	Volunteer Handbook	5	1575
+08-d-06	8	7	defensive	Expense Tracking	6	2250
+08-d-07	8	7	defensive	Local Endorsements	7	2790
+08-d-08	8	7	defensive	Media Scrum Prep	8	3420
+08-d-09	8	7	defensive	Regional Policy Brief	9	4230
+08-d-10	8	7	defensive	Debate Rebuttal File	10	5040
+08-d-11	8	7	defensive	Election Compliance Desk	11	5850
+08-d-12	8	7	defensive	Leader Visit Protocol	12	6840
+08-d-13	8	7	defensive	Poll Agent Network	13	8010
+08-d-14	8	7	defensive	Rapid Response Team	14	9000
+08-d-15	8	7	defensive	Local Reputation	15	10350
+09-o-01	9	8	offensive	Platform Leaflet	1	48
+09-o-02	9	8	offensive	Riding Canvass Plan	2	225
+09-o-03	9	8	offensive	Leader Photo Op	3	585
+09-o-04	9	8	offensive	Constituency Mailer	4	990
+09-o-05	9	8	offensive	Provincial Issue Survey	5	1575
+09-o-06	9	8	offensive	Regional Lawn Sign Network	6	2250
+09-o-07	9	8	offensive	Advance Poll Canvass	7	2790
+09-o-08	9	8	offensive	Candidate Video	8	3420
+09-o-09	9	8	offensive	Contrast Literature	9	4230
+09-o-10	9	8	offensive	Local Debate	10	5040
+09-o-11	9	8	offensive	Targeted Radio Ads	11	5850
+09-o-12	9	8	offensive	Riding Voter File	12	6840
+09-o-13	9	8	offensive	Central Campaign Resources	13	8010
+09-o-14	9	8	offensive	Polling Day Mobilization	14	9000
+09-o-15	9	8	offensive	Seat-winning Ground Game	15	10350
+09-d-01	9	8	defensive	Costed Platform Notes	1	48
+09-d-02	9	8	defensive	Riding Demographics	2	225
+09-d-03	9	8	defensive	Volunteer Briefing	3	585
+09-d-04	9	8	defensive	Candidate Disclosure	4	990
+09-d-05	9	8	defensive	Scrum Lines	5	1575
+09-d-06	9	8	defensive	Provincial Policy Binder	6	2250
+09-d-07	9	8	defensive	Local Media Relationships	7	2790
+09-d-08	9	8	defensive	Campaign Audit File	8	3420
+09-d-09	9	8	defensive	Regional Issues Team	9	4230
+09-d-10	9	8	defensive	Debate Preparation	10	5040
+09-d-11	9	8	defensive	Central Communications	11	5850
+09-d-12	9	8	defensive	Election Day Legal Desk	12	6840
+09-d-13	9	8	defensive	Poll Scrutineer Plan	13	8010
+09-d-14	9	8	defensive	Riding Coalition	14	9000
+09-d-15	9	8	defensive	Constituency Credibility	15	10350
+10-o-01	10	9	offensive	Leadership Launch	1	48
+10-o-02	10	9	offensive	Membership Pitch	2	225
+10-o-03	10	9	offensive	Caucus Coffee	3	585
+10-o-04	10	9	offensive	Regional Endorsement	4	990
+10-o-05	10	9	offensive	Leadership Tour	5	1575
+10-o-06	10	9	offensive	Membership Recruitment	6	2250
+10-o-07	10	9	offensive	Candidate Debate Clip	7	2790
+10-o-08	10	9	offensive	Policy Paper	8	3420
+10-o-09	10	9	offensive	Leadership Phone Bank	9	4230
+10-o-10	10	9	offensive	Rural Outreach	10	5040
+10-o-11	10	9	offensive	Urban Membership Blitz	11	5850
+10-o-12	10	9	offensive	Leadership Convention Speech	12	6840
+10-o-13	10	9	offensive	Ballot Transfer Strategy	13	8010
+10-o-14	10	9	offensive	Final Ballot Organization	14	9000
+10-o-15	10	9	offensive	Leadership Ground Game	15	10350
+10-d-01	10	9	defensive	Party Rules Binder	1	48
+10-d-02	10	9	defensive	Leadership Expense Ledger	2	225
+10-d-03	10	9	defensive	Endorsement Tracker	3	585
+10-d-04	10	9	defensive	Caucus Liaison	4	990
+10-d-05	10	9	defensive	Membership Audit	5	1575
+10-d-06	10	9	defensive	Debate Briefing	6	2250
+10-d-07	10	9	defensive	Regional Advisory Team	7	2790
+10-d-08	10	9	defensive	Convention Logistics	8	3420
+10-d-09	10	9	defensive	Candidate Vetting	9	4230
+10-d-10	10	9	defensive	Unity Message	10	5040
+10-d-11	10	9	defensive	Ballot Scrutiny	11	5850
+10-d-12	10	9	defensive	Leadership Legal Counsel	12	6840
+10-d-13	10	9	defensive	Crisis Communications	13	8010
+10-d-14	10	9	defensive	Second-choice Network	14	9000
+10-d-15	10	9	defensive	Party Unity Coalition	15	10350
+11-o-01	11	10	offensive	Question Period Clip	1	48
+11-o-02	11	10	offensive	Critic Statement	2	225
+11-o-03	11	10	offensive	Order Paper Question	3	585
+11-o-04	11	10	offensive	Committee Motion	4	990
+11-o-05	11	10	offensive	Petition Table	5	1575
+11-o-06	11	10	offensive	Government Record File	6	2250
+11-o-07	11	10	offensive	Regional Tour	7	2790
+11-o-08	11	10	offensive	Alternative Budget	8	3420
+11-o-09	11	10	offensive	Legislative Debate	9	4230
+11-o-10	11	10	offensive	Opposition Day Motion	10	5040
+11-o-11	11	10	offensive	Scrum Campaign	11	5850
+11-o-12	11	10	offensive	Policy Convention	12	6840
+11-o-13	11	10	offensive	Province-wide Contrast	13	8010
+11-o-14	11	10	offensive	Shadow Cabinet Launch	14	9000
+11-o-15	11	10	offensive	Government-in-Waiting Strategy	15	10350
+11-d-01	11	10	defensive	Standing Orders	1	48
+11-d-02	11	10	defensive	Critic Briefing	2	225
+11-d-03	11	10	defensive	Legislative Research	3	585
+11-d-04	11	10	defensive	Hansard Archive	4	990
+11-d-05	11	10	defensive	Policy Costing	5	1575
+11-d-06	11	10	defensive	Committee Preparation	6	2250
+11-d-07	11	10	defensive	Caucus Message Discipline	7	2790
+11-d-08	11	10	defensive	Media Monitoring	8	3420
+11-d-09	11	10	defensive	Shadow Budget Review	9	4230
+11-d-10	11	10	defensive	Research Bureau	10	5040
+11-d-11	11	10	defensive	Opposition Leader Prep	11	5850
+11-d-12	11	10	defensive	Ethics Compliance	12	6840
+11-d-13	11	10	defensive	Caucus Coordination	13	8010
+11-d-14	11	10	defensive	Independent Fiscal Analysis	14	9000
+11-d-15	11	10	defensive	Government-in-Waiting Credibility	15	10350
+12-o-01	12	11	offensive	Seat Projection	1	48
+12-o-02	12	11	offensive	Target Riding List	2	225
+12-o-03	12	11	offensive	Regional Pitch	3	585
+12-o-04	12	11	offensive	Platform Contrast	4	990
+12-o-05	12	11	offensive	Targeted Canvass	5	1575
+12-o-06	12	11	offensive	Minority Mandate Speech	6	2250
+12-o-07	12	11	offensive	Riding Resource Shift	7	2790
+12-o-08	12	11	offensive	Leader Debate	8	3420
+12-o-09	12	11	offensive	Cross-party Outreach	9	4230
+12-o-10	12	11	offensive	Confidence Agenda	10	5040
+12-o-11	12	11	offensive	Election Night Seat Map	11	5850
+12-o-12	12	11	offensive	Negotiating Mandate	12	6840
+12-o-13	12	11	offensive	Legislative Outreach Team	13	8010
+12-o-14	12	11	offensive	Supply Negotiation	14	9000
+12-o-15	12	11	offensive	Minority Government Strategy	15	10350
+12-d-01	12	11	defensive	Seat Count Sheet	1	48
+12-d-02	12	11	defensive	Confidence Convention Brief	2	225
+12-d-03	12	11	defensive	Platform Costing	3	585
+12-d-04	12	11	defensive	Caucus Attendance Plan	4	990
+12-d-05	12	11	defensive	Legislative Calendar	5	1575
+12-d-06	12	11	defensive	Negotiation Notes	6	2250
+12-d-07	12	11	defensive	Supply Vote Tracker	7	2790
+12-d-08	12	11	defensive	Cross-party Liaison	8	3420
+12-d-09	12	11	defensive	Independent Speaker Brief	9	4230
+12-d-10	12	11	defensive	House Management Plan	10	5040
+12-d-11	12	11	defensive	Coalition Communication	11	5850
+12-d-12	12	11	defensive	Fiscal Update	12	6840
+12-d-13	12	11	defensive	Agreement Monitoring	13	8010
+12-d-14	12	11	defensive	Confidence Vote Whip	14	9000
+12-d-15	12	11	defensive	Working Majority Plan	15	10350
+13-o-01	13	12	offensive	Province-wide Slogan	1	48
+13-o-02	13	12	offensive	Targeted Mailer	2	225
+13-o-03	13	12	offensive	Regional Candidate Slate	3	585
+13-o-04	13	12	offensive	Leader Tour Stop	4	990
+13-o-05	13	12	offensive	Provincial Platform	5	1575
+13-o-06	13	12	offensive	Policy Launch	6	2250
+13-o-07	13	12	offensive	Regional Ad Buy	7	2790
+13-o-08	13	12	offensive	Campaign Bus Tour	8	3420
+13-o-09	13	12	offensive	Leader Debate	9	4230
+13-o-10	13	12	offensive	Central Voter Analytics	10	5040
+13-o-11	13	12	offensive	Riding Surge	11	5850
+13-o-12	13	12	offensive	Province-wide Broadcast	12	6840
+13-o-13	13	12	offensive	Advance Poll Mobilization	13	8010
+13-o-14	13	12	offensive	Target Seat Strategy	14	9000
+13-o-15	13	12	offensive	Majority Government Machine	15	10350
+13-d-01	13	12	defensive	Policy Costing Book	1	48
+13-d-02	13	12	defensive	Candidate Vetting Desk	2	225
+13-d-03	13	12	defensive	Regional Communications	3	585
+13-d-04	13	12	defensive	Campaign Finance Controls	4	990
+13-d-05	13	12	defensive	Leader Briefing	5	1575
+13-d-06	13	12	defensive	Local Issue Research	6	2250
+13-d-07	13	12	defensive	Message Discipline Desk	7	2790
+13-d-08	13	12	defensive	Debate War Room	8	3420
+13-d-09	13	12	defensive	Provincial Media Team	9	4230
+13-d-10	13	12	defensive	Polling Audit	10	5040
+13-d-11	13	12	defensive	Legal Rapid Response	11	5850
+13-d-12	13	12	defensive	Regional Coalition	12	6840
+13-d-13	13	12	defensive	Transition Planning	13	8010
+13-d-14	13	12	defensive	Caucus Readiness	14	9000
+13-d-15	13	12	defensive	Province-wide Credibility	15	10350
+14-o-01	14	13	offensive	Mandate Report	1	48
+14-o-02	14	13	offensive	Regional Infrastructure Tour	2	225
+14-o-03	14	13	offensive	Budget Highlights	3	585
+14-o-04	14	13	offensive	Public Service Results	4	990
+14-o-05	14	13	offensive	Premier's Town Hall	5	1575
+14-o-06	14	13	offensive	Promise Tracker	6	2250
+14-o-07	14	13	offensive	Record of Delivery Ads	7	2790
+14-o-08	14	13	offensive	Regional Stakeholder Tour	8	3420
+14-o-09	14	13	offensive	Premier's Debate	9	4230
+14-o-10	14	13	offensive	Riding Retention Plan	10	5040
+14-o-11	14	13	offensive	Government Record Campaign	11	5850
+14-o-12	14	13	offensive	Central Rapid Response	12	6840
+14-o-13	14	13	offensive	Cabinet Outreach	13	8010
+14-o-14	14	13	offensive	Incumbent Ground Game	14	9000
+14-o-15	14	13	offensive	Mandate Defence Strategy	15	10350
+14-d-01	14	13	defensive	Cabinet Briefing	1	48
+14-d-02	14	13	defensive	Audited Accounts	2	225
+14-d-03	14	13	defensive	Mandate Letter Tracker	3	585
+14-d-04	14	13	defensive	Ethics Disclosure	4	990
+14-d-05	14	13	defensive	Public Accounts File	5	1575
+14-d-06	14	13	defensive	Premier's Media Prep	6	2250
+14-d-07	14	13	defensive	Independent Costing	7	2790
+14-d-08	14	13	defensive	Service Performance Data	8	3420
+14-d-09	14	13	defensive	Caucus Liaison	9	4230
+14-d-10	14	13	defensive	Emergency Response Protocol	10	5040
+14-d-11	14	13	defensive	Cabinet Coordination	11	5850
+14-d-12	14	13	defensive	Government Communications	12	6840
+14-d-13	14	13	defensive	Record Verification Team	13	8010
+14-d-14	14	13	defensive	Regional Trust Network	14	9000
+14-d-15	14	13	defensive	Mandate Credibility	15	10350
+15-o-01	15	14	offensive	Membership Card	1	48
+15-o-02	15	14	offensive	Riding Coffee Meeting	2	225
+15-o-03	15	14	offensive	Candidate Introduction	3	585
+15-o-04	15	14	offensive	Association Newsletter	4	990
+15-o-05	15	14	offensive	Member Phone Bank	5	1575
+15-o-06	15	14	offensive	Neighbourhood Membership Drive	6	2250
+15-o-07	15	14	offensive	Community Endorsement	7	2790
+15-o-08	15	14	offensive	Nomination Launch	8	3420
+15-o-09	15	14	offensive	Member Canvass	9	4230
+15-o-10	15	14	offensive	Candidate Forum	10	5040
+15-o-11	15	14	offensive	Association Outreach	11	5850
+15-o-12	15	14	offensive	Regional Organizer Visit	12	6840
+15-o-13	15	14	offensive	Nomination Turnout Plan	13	8010
+15-o-14	15	14	offensive	Membership Cut-off Push	14	9000
+15-o-15	15	14	offensive	Federal Nomination Machine	15	10350
+15-d-01	15	14	defensive	Party Rulebook	1	48
+15-d-02	15	14	defensive	Membership Eligibility	2	225
+15-d-03	15	14	defensive	Candidate Disclosure	3	585
+15-d-04	15	14	defensive	Nomination Finance File	4	990
+15-d-05	15	14	defensive	Association Minutes	5	1575
+15-d-06	15	14	defensive	Member Verification	6	2250
+15-d-07	15	14	defensive	Campaign Compliance	7	2790
+15-d-08	15	14	defensive	Riding Liaison	8	3420
+15-d-09	15	14	defensive	Candidate Media Training	9	4230
+15-d-10	15	14	defensive	Nomination Debate Notes	10	5040
+15-d-11	15	14	defensive	Election Counsel	11	5850
+15-d-12	15	14	defensive	Scrutineer Roster	12	6840
+15-d-13	15	14	defensive	Appeal Documentation	13	8010
+15-d-14	15	14	defensive	Member Support Network	14	9000
+15-d-15	15	14	defensive	Nomination Audit	15	10350
+16-o-01	16	15	offensive	Writ Release	1	48
+16-o-02	16	15	offensive	Candidate Launch	2	225
+16-o-03	16	15	offensive	Neighbourhood Canvass	3	585
+16-o-04	16	15	offensive	Riding Issue Mailer	4	990
+16-o-05	16	15	offensive	Local Endorsements	5	1575
+16-o-06	16	15	offensive	Community Roundtable	6	2250
+16-o-07	16	15	offensive	National Leader Visit	7	2790
+16-o-08	16	15	offensive	Targeted Digital Ads	8	3420
+16-o-09	16	15	offensive	Riding Phone Bank	9	4230
+16-o-10	16	15	offensive	All-Candidates Debate	10	5040
+16-o-11	16	15	offensive	Regional Broadcast	11	5850
+16-o-12	16	15	offensive	Volunteer Surge	12	6840
+16-o-13	16	15	offensive	Advance Poll Blitz	13	8010
+16-o-14	16	15	offensive	Election Day Voter Contact	14	9000
+16-o-15	16	15	offensive	By-election Upset Plan	15	10350
+16-d-01	16	15	defensive	Elections Canada Guide	1	48
+16-d-02	16	15	defensive	Riding Issue Brief	2	225
+16-d-03	16	15	defensive	Candidate FAQ	3	585
+16-d-04	16	15	defensive	Volunteer Compliance	4	990
+16-d-05	16	15	defensive	Expense Ledger	5	1575
+16-d-06	16	15	defensive	Local Media List	6	2250
+16-d-07	16	15	defensive	Leader Visit Protocol	7	2790
+16-d-08	16	15	defensive	Debate Binder	8	3420
+16-d-09	16	15	defensive	National Message Desk	9	4230
+16-d-10	16	15	defensive	Election Counsel	10	5040
+16-d-11	16	15	defensive	Regional Communications	11	5850
+16-d-12	16	15	defensive	Rapid Rebuttal	12	6840
+16-d-13	16	15	defensive	Scrutineer Deployment	13	8010
+16-d-14	16	15	defensive	Turnout Monitoring	14	9000
+16-d-15	16	15	defensive	Local Campaign Trust	15	10350
+17-o-01	17	16	offensive	Riding Lawn Sign	1	48
+17-o-02	17	16	offensive	Candidate Literature	2	225
+17-o-03	17	16	offensive	Neighbourhood Team	3	585
+17-o-04	17	16	offensive	Voter Contact Script	4	990
+17-o-05	17	16	offensive	Advance Poll Plan	5	1575
+17-o-06	17	16	offensive	Local Platform Launch	6	2250
+17-o-07	17	16	offensive	Community Coalition	7	2790
+17-o-08	17	16	offensive	National Leader Stop	8	3420
+17-o-09	17	16	offensive	Riding Digital Campaign	9	4230
+17-o-10	17	16	offensive	Candidate Debate	10	5040
+17-o-11	17	16	offensive	Target Seat Mailer	11	5850
+17-o-12	17	16	offensive	Volunteer Phone Bank	12	6840
+17-o-13	17	16	offensive	Riding Resource Surge	13	8010
+17-o-14	17	16	offensive	Election Day Operations	14	9000
+17-o-15	17	16	offensive	Seat Capture Strategy	15	10350
+17-d-01	17	16	defensive	Riding Profile	1	48
+17-d-02	17	16	defensive	Candidate Disclosure	2	225
+17-d-03	17	16	defensive	Campaign Finance Guide	3	585
+17-d-04	17	16	defensive	Policy FAQ	4	990
+17-d-05	17	16	defensive	Volunteer Training	5	1575
+17-d-06	17	16	defensive	Local Media Prep	6	2250
+17-d-07	17	16	defensive	Regional Issue File	7	2790
+17-d-08	17	16	defensive	Central Message Brief	8	3420
+17-d-09	17	16	defensive	Debate Rebuttals	9	4230
+17-d-10	17	16	defensive	Legal Compliance	10	5040
+17-d-11	17	16	defensive	Voter Contact Records	11	5850
+17-d-12	17	16	defensive	Scrutineer Network	12	6840
+17-d-13	17	16	defensive	National Communications	13	8010
+17-d-14	17	16	defensive	Polling Day Legal Desk	14	9000
+17-d-15	17	16	defensive	Constituency Credibility	15	10350
+18-o-01	18	17	offensive	Leadership Announcement	1	48
+18-o-02	18	17	offensive	Membership Launch	2	225
+18-o-03	18	17	offensive	Regional Endorsement	3	585
+18-o-04	18	17	offensive	Bilingual Campaign Clip	4	990
+18-o-05	18	17	offensive	Leadership Policy Paper	5	1575
+18-o-06	18	17	offensive	National Listening Tour	6	2250
+18-o-07	18	17	offensive	Membership Phone Bank	7	2790
+18-o-08	18	17	offensive	Leadership Debate	8	3420
+18-o-09	18	17	offensive	Regional Organizing Team	9	4230
+18-o-10	18	17	offensive	Preferential Ballot Pitch	10	5040
+18-o-11	18	17	offensive	National Endorsement Network	11	5850
+18-o-12	18	17	offensive	Member Turnout Campaign	12	6840
+18-o-13	18	17	offensive	Ballot Ranking Strategy	13	8010
+18-o-14	18	17	offensive	Convention War Room	14	9000
+18-o-15	18	17	offensive	Leadership Victory Machine	15	10350
+18-d-01	18	17	defensive	Party Constitution	1	48
+18-d-02	18	17	defensive	Eligibility Audit	2	225
+18-d-03	18	17	defensive	Bilingual Briefing	3	585
+18-d-04	18	17	defensive	Regional Liaison	4	990
+18-d-05	18	17	defensive	Leadership Finance Desk	5	1575
+18-d-06	18	17	defensive	Debate Preparation	6	2250
+18-d-07	18	17	defensive	Membership Verification	7	2790
+18-d-08	18	17	defensive	Candidate Vetting	8	3420
+18-d-09	18	17	defensive	Caucus Outreach	9	4230
+18-d-10	18	17	defensive	Preferential Ballot Guide	10	5040
+18-d-11	18	17	defensive	Unity Communications	11	5850
+18-d-12	18	17	defensive	National Legal Team	12	6840
+18-d-13	18	17	defensive	Convention Operations	13	8010
+18-d-14	18	17	defensive	Second-choice Coalition	14	9000
+18-d-15	18	17	defensive	Leadership Credibility	15	10350
+19-o-01	19	18	offensive	Written Question	1	48
+19-o-02	19	18	offensive	Scrum Clip	2	225
+19-o-03	19	18	offensive	Critic Release	3	585
+19-o-04	19	18	offensive	Committee Hearing	4	990
+19-o-05	19	18	offensive	Opposition Motion	5	1575
+19-o-06	19	18	offensive	Question Period Clip	6	2250
+19-o-07	19	18	offensive	Government Record Audit	7	2790
+19-o-08	19	18	offensive	Policy Alternative	8	3420
+19-o-09	19	18	offensive	Regional Tour	9	4230
+19-o-10	19	18	offensive	Shadow Budget	10	5040
+19-o-11	19	18	offensive	National Media Round	11	5850
+19-o-12	19	18	offensive	Opposition Day Strategy	12	6840
+19-o-13	19	18	offensive	Cross-country Contrast	13	8010
+19-o-14	19	18	offensive	Shadow Cabinet Launch	14	9000
+19-o-15	19	18	offensive	Government-in-Waiting Campaign	15	10350
+19-d-01	19	18	defensive	House Standing Orders	1	48
+19-d-02	19	18	defensive	Hansard Research	2	225
+19-d-03	19	18	defensive	Critic Notes	3	585
+19-d-04	19	18	defensive	Committee Brief	4	990
+19-d-05	19	18	defensive	Policy Library	5	1575
+19-d-06	19	18	defensive	Caucus Discipline	6	2250
+19-d-07	19	18	defensive	Parliamentary Research	7	2790
+19-d-08	19	18	defensive	Fiscal Analysis	8	3420
+19-d-09	19	18	defensive	Media Training	9	4230
+19-d-10	19	18	defensive	Opposition Leader Brief	10	5040
+19-d-11	19	18	defensive	Ethics Review	11	5850
+19-d-12	19	18	defensive	National Rapid Response	12	6840
+19-d-13	19	18	defensive	Shadow Cabinet Coordination	13	8010
+19-d-14	19	18	defensive	Independent Budget Analysis	14	9000
+19-d-15	19	18	defensive	Opposition Credibility	15	10350
+20-o-01	20	19	offensive	Target Seat Model	1	48
+20-o-02	20	19	offensive	National Contrast	2	225
+20-o-03	20	19	offensive	Leader's Tour	3	585
+20-o-04	20	19	offensive	Regional Coalition	4	990
+20-o-05	20	19	offensive	Minority Mandate Pitch	5	1575
+20-o-06	20	19	offensive	Target Riding Surge	6	2250
+20-o-07	20	19	offensive	Confidence Agenda	7	2790
+20-o-08	20	19	offensive	Cross-party Outreach	8	3420
+20-o-09	20	19	offensive	Seat Projection War Room	9	4230
+20-o-10	20	19	offensive	National Debate	10	5040
+20-o-11	20	19	offensive	Election Night Negotiators	11	5850
+20-o-12	20	19	offensive	Supply Agreement	12	6840
+20-o-13	20	19	offensive	Legislative Outreach	13	8010
+20-o-14	20	19	offensive	Confidence Vote Strategy	14	9000
+20-o-15	20	19	offensive	Minority Mandate Machine	15	10350
+20-d-01	20	19	defensive	Seat Arithmetic	1	48
+20-d-02	20	19	defensive	Constitutional Convention Notes	2	225
+20-d-03	20	19	defensive	House Calendar	3	585
+20-d-04	20	19	defensive	Caucus Attendance	4	990
+20-d-05	20	19	defensive	Negotiation Protocol	5	1575
+20-d-06	20	19	defensive	Supply Schedule	6	2250
+20-d-07	20	19	defensive	Speaker Briefing	7	2790
+20-d-08	20	19	defensive	Whip's List	8	3420
+20-d-09	20	19	defensive	Fiscal Framework	9	4230
+20-d-10	20	19	defensive	Coalition Liaison	10	5040
+20-d-11	20	19	defensive	Agreement Tracker	11	5850
+20-d-12	20	19	defensive	National Communications	12	6840
+20-d-13	20	19	defensive	Parliamentary Counsel	13	8010
+20-d-14	20	19	defensive	Confidence Readiness	14	9000
+20-d-15	20	19	defensive	Stable Minority Plan	15	10350
+21-o-01	21	20	offensive	Whip's Reminder	1	48
+21-o-02	21	20	offensive	Attendance Check	2	225
+21-o-03	21	20	offensive	Parliamentary Calendar	3	585
+21-o-04	21	20	offensive	Caucus Brief	4	990
+21-o-05	21	20	offensive	Negotiation Offer	5	1575
+21-o-06	21	20	offensive	Committee Concession	6	2250
+21-o-07	21	20	offensive	House Leader Motion	7	2790
+21-o-08	21	20	offensive	Confidence Speech	8	3420
+21-o-09	21	20	offensive	Cross-party Phone Call	9	4230
+21-o-10	21	20	offensive	Supply Debate	10	5040
+21-o-11	21	20	offensive	Caucus Rally	11	5850
+21-o-12	21	20	offensive	Vote Pairing Strategy	12	6840
+21-o-13	21	20	offensive	Last-minute Agreement	13	8010
+21-o-14	21	20	offensive	Confidence Count	14	9000
+21-o-15	21	20	offensive	Floor Management Masterplan	15	10350
+21-d-01	21	20	defensive	Division List	1	48
+21-d-02	21	20	defensive	Standing Orders	2	225
+21-d-03	21	20	defensive	Paired Vote Record	3	585
+21-d-04	21	20	defensive	Whip's Contact Sheet	4	990
+21-d-05	21	20	defensive	Legal Opinion	5	1575
+21-d-06	21	20	defensive	Supply Brief	6	2250
+21-d-07	21	20	defensive	Attendance Logistics	7	2790
+21-d-08	21	20	defensive	Caucus Discipline	8	3420
+21-d-09	21	20	defensive	Agreement Text	9	4230
+21-d-10	21	20	defensive	House Leader Counsel	10	5040
+21-d-11	21	20	defensive	Contingency Plan	11	5850
+21-d-12	21	20	defensive	Procedural Ruling	12	6840
+21-d-13	21	20	defensive	Coalition Communications	13	8010
+21-d-14	21	20	defensive	Confidence Protocol	14	9000
+21-d-15	21	20	defensive	Rock-solid Vote Count	15	10350
+22-o-01	22	21	offensive	National Slogan	1	48
+22-o-02	22	21	offensive	Target Riding Mailer	2	225
+22-o-03	22	21	offensive	Leader's Regional Stop	3	585
+22-o-04	22	21	offensive	Bilingual Platform	4	990
+22-o-05	22	21	offensive	Candidate Recruitment	5	1575
+22-o-06	22	21	offensive	Regional Field Team	6	2250
+22-o-07	22	21	offensive	National Digital Buy	7	2790
+22-o-08	22	21	offensive	Policy Announcement	8	3420
+22-o-09	22	21	offensive	Leader Debate	9	4230
+22-o-10	22	21	offensive	National Broadcast	10	5040
+22-o-11	22	21	offensive	Target Seat Model	11	5850
+22-o-12	22	21	offensive	Campaign Bus Tour	12	6840
+22-o-13	22	21	offensive	Advance Voting Surge	13	8010
+22-o-14	22	21	offensive	Election Day Command	14	9000
+22-o-15	22	21	offensive	Majority Winning Strategy	15	10350
+22-d-01	22	21	defensive	Platform Costing	1	48
+22-d-02	22	21	defensive	Candidate Vetting	2	225
+22-d-03	22	21	defensive	Bilingual Media Desk	3	585
+22-d-04	22	21	defensive	Regional Issue Briefs	4	990
+22-d-05	22	21	defensive	Campaign Finance Audit	5	1575
+22-d-06	22	21	defensive	Leader Prep	6	2250
+22-d-07	22	21	defensive	National Policy Team	7	2790
+22-d-08	22	21	defensive	Debate War Room	8	3420
+22-d-09	22	21	defensive	Rapid Rebuttal	9	4230
+22-d-10	22	21	defensive	Independent Polling Review	10	5040
+22-d-11	22	21	defensive	National Legal Desk	11	5850
+22-d-12	22	21	defensive	Central Message Team	12	6840
+22-d-13	22	21	defensive	Transition Planning	13	8010
+22-d-14	22	21	defensive	Caucus Readiness	14	9000
+22-d-15	22	21	defensive	National Mandate Credibility	15	10350
+23-o-01	23	22	offensive	Mandate Summary	1	48
+23-o-02	23	22	offensive	Regional Results Tour	2	225
+23-o-03	23	22	offensive	Budget Highlights	3	585
+23-o-04	23	22	offensive	Constituency Success Stories	4	990
+23-o-05	23	22	offensive	Prime Minister's Town Hall	5	1575
+23-o-06	23	22	offensive	Government Record Ads	6	2250
+23-o-07	23	22	offensive	National Stakeholder Tour	7	2790
+23-o-08	23	22	offensive	Policy Delivery Tracker	8	3420
+23-o-09	23	22	offensive	Leader Debate	9	4230
+23-o-10	23	22	offensive	Target Seat Retention	10	5040
+23-o-11	23	22	offensive	National Results Campaign	11	5850
+23-o-12	23	22	offensive	Incumbent Media Buy	12	6840
+23-o-13	23	22	offensive	Regional Caucus Network	13	8010
+23-o-14	23	22	offensive	Re-election Ground Game	14	9000
+23-o-15	23	22	offensive	Renewed Mandate Strategy	15	10350
+23-d-01	23	22	defensive	Public Accounts	1	48
+23-d-02	23	22	defensive	Ethics Disclosure	2	225
+23-d-03	23	22	defensive	Independent Costing	3	585
+23-d-04	23	22	defensive	Mandate Letter Tracker	4	990
+23-d-05	23	22	defensive	Cabinet Brief	5	1575
+23-d-06	23	22	defensive	Results Verification	6	2250
+23-d-07	23	22	defensive	Prime Minister's Media Prep	7	2790
+23-d-08	23	22	defensive	Caucus Liaison	8	3420
+23-d-09	23	22	defensive	Regional Communications	9	4230
+23-d-10	23	22	defensive	Emergency Response Plan	10	5040
+23-d-11	23	22	defensive	National Legal Counsel	11	5850
+23-d-12	23	22	defensive	Cabinet Coordination	12	6840
+23-d-13	23	22	defensive	Record Defence Team	13	8010
+23-d-14	23	22	defensive	Regional Coalition	14	9000
+23-d-15	23	22	defensive	Incumbent Credibility	15	10350
+24-o-01	24	23	offensive	Unity Memo	1	48
+24-o-02	24	23	offensive	Coffee with a Rival	2	225
+24-o-03	24	23	offensive	Caucus Roundtable	3	585
+24-o-04	24	23	offensive	Joint Statement	4	990
+24-o-05	24	23	offensive	Regional Outreach	5	1575
+24-o-06	24	23	offensive	Convention Resolution	6	2250
+24-o-07	24	23	offensive	Facilitated Meeting	7	2790
+24-o-08	24	23	offensive	Policy Working Group	8	3420
+24-o-09	24	23	offensive	Leadership Mediation	9	4230
+24-o-10	24	23	offensive	Joint Appearance	10	5040
+24-o-11	24	23	offensive	Faction Negotiation	11	5850
+24-o-12	24	23	offensive	Unity Convention	12	6840
+24-o-13	24	23	offensive	Compromise Platform	13	8010
+24-o-14	24	23	offensive	National Reconciliation Tour	14	9000
+24-o-15	24	23	offensive	Party Unity Agreement	15	10350
+24-d-01	24	23	defensive	Confidentiality Protocol	1	48
+24-d-02	24	23	defensive	Party Rules	2	225
+24-d-03	24	23	defensive	Meeting Minutes	3	585
+24-d-04	24	23	defensive	Neutral Facilitator	4	990
+24-d-05	24	23	defensive	Caucus Liaison	5	1575
+24-d-06	24	23	defensive	Listening Notes	6	2250
+24-d-07	24	23	defensive	Conflict Resolution Plan	7	2790
+24-d-08	24	23	defensive	Regional Advisory Group	8	3420
+24-d-09	24	23	defensive	Shared Principles	9	4230
+24-d-10	24	23	defensive	Negotiation Record	10	5040
+24-d-11	24	23	defensive	Convention Credentials	11	5850
+24-d-12	24	23	defensive	Communications Protocol	12	6840
+24-d-13	24	23	defensive	Joint Governance Plan	13	8010
+24-d-14	24	23	defensive	Faction Representation	14	9000
+24-d-15	24	23	defensive	Unity Accord	15	10350
+25-o-01	25	24	offensive	Exploratory Meeting	1	48
+25-o-02	25	24	offensive	Joint Policy List	2	225
+25-o-03	25	24	offensive	Member Survey	3	585
+25-o-04	25	24	offensive	Merger Pitch	4	990
+25-o-05	25	24	offensive	Shared Event	5	1575
+25-o-06	25	24	offensive	Executive Outreach	6	2250
+25-o-07	25	24	offensive	Constitution Draft	7	2790
+25-o-08	25	24	offensive	Joint Fundraiser	8	3420
+25-o-09	25	24	offensive	Regional Consultation	9	4230
+25-o-10	25	24	offensive	Brand Proposal	10	5040
+25-o-11	25	24	offensive	Merger Convention	11	5850
+25-o-12	25	24	offensive	Ratification Campaign	12	6840
+25-o-13	25	24	offensive	Joint Membership Drive	13	8010
+25-o-14	25	24	offensive	Founding Convention	14	9000
+25-o-15	25	24	offensive	Party Merger Agreement	15	10350
+25-d-01	25	24	defensive	Legal Review	1	48
+25-d-02	25	24	defensive	Financial Disclosure	2	225
+25-d-03	25	24	defensive	Membership Records	3	585
+25-d-04	25	24	defensive	Asset Inventory	4	990
+25-d-05	25	24	defensive	Party Constitution	5	1575
+25-d-06	25	24	defensive	Governance Options	6	2250
+25-d-07	25	24	defensive	Regional Representation	7	2790
+25-d-08	25	24	defensive	Neutral Chair	8	3420
+25-d-09	25	24	defensive	Joint Communications	9	4230
+25-d-10	25	24	defensive	Policy Compatibility Review	10	5040
+25-d-11	25	24	defensive	Transition Committee	11	5850
+25-d-12	25	24	defensive	Ratification Rules	12	6840
+25-d-13	25	24	defensive	Election Registration Plan	13	8010
+25-d-14	25	24	defensive	Founding Bylaws	14	9000
+25-d-15	25	24	defensive	Merged Party Constitution	15	10350
+26-o-01	26	25	offensive	Listening Tour	1	48
+26-o-02	26	25	offensive	Volunteer Reconnect	2	225
+26-o-03	26	25	offensive	Riding Rebuild	3	585
+26-o-04	26	25	offensive	Fresh Candidate Pitch	4	990
+26-o-05	26	25	offensive	New Policy Launch	5	1575
+26-o-06	26	25	offensive	Fundraising Relaunch	6	2250
+26-o-07	26	25	offensive	Local Organizing Plan	7	2790
+26-o-08	26	25	offensive	Regional Rebuild	8	3420
+26-o-09	26	25	offensive	Rebranding Campaign	9	4230
+26-o-10	26	25	offensive	Contrast Ads	10	5040
+26-o-11	26	25	offensive	Leader Tour	11	5850
+26-o-12	26	25	offensive	Target Seat Strategy	12	6840
+26-o-13	26	25	offensive	National Volunteer Surge	13	8010
+26-o-14	26	25	offensive	Comeback Ground Game	14	9000
+26-o-15	26	25	offensive	Return to Power Plan	15	10350
+26-d-01	26	25	defensive	Post-election Review	1	48
+26-d-02	26	25	defensive	Financial Recovery Plan	2	225
+26-d-03	26	25	defensive	Membership Audit	3	585
+26-d-04	26	25	defensive	Candidate Vetting	4	990
+26-d-05	26	25	defensive	Regional Consultation	5	1575
+26-d-06	26	25	defensive	Policy Credibility	6	2250
+26-d-07	26	25	defensive	Volunteer Retention	7	2790
+26-d-08	26	25	defensive	Donor Stewardship	8	3420
+26-d-09	26	25	defensive	Media Reset	9	4230
+26-d-10	26	25	defensive	Leader Preparation	10	5040
+26-d-11	26	25	defensive	Caucus Discipline	11	5850
+26-d-12	26	25	defensive	Independent Costing	12	6840
+26-d-13	26	25	defensive	Rebuilt Field Network	13	8010
+26-d-14	26	25	defensive	Rapid Response Team	14	9000
+26-d-15	26	25	defensive	Rebuilt Party Trust	15	10350
+27-o-01	27	26	offensive	Historical Vote Map	1	48
+27-o-02	27	26	offensive	Fresh Face Pitch	2	225
+27-o-03	27	26	offensive	Local Accountability File	3	585
+27-o-04	27	26	offensive	Generational Change Ad	4	990
+27-o-05	27	26	offensive	Regional Canvass	5	1575
+27-o-06	27	26	offensive	Public Record Campaign	6	2250
+27-o-07	27	26	offensive	New Coalition	7	2790
+27-o-08	27	26	offensive	Target Riding Network	8	3420
+27-o-09	27	26	offensive	Leadership Debate	9	4230
+27-o-10	27	26	offensive	Change Election Tour	10	5040
+27-o-11	27	26	offensive	Incumbent Contrast	11	5850
+27-o-12	27	26	offensive	Regional Breakthrough	12	6840
+27-o-13	27	26	offensive	Province-wide Ground Game	13	8010
+27-o-14	27	26	offensive	Swing Seat Surge	14	9000
+27-o-15	27	26	offensive	Dynasty-ending Strategy	15	10350
+27-d-01	27	26	defensive	Historical Research	1	48
+27-d-02	27	26	defensive	Candidate Credibility	2	225
+27-d-03	27	26	defensive	Policy Costing	3	585
+27-d-04	27	26	defensive	Local Advisory Network	4	990
+27-d-05	27	26	defensive	Independent Review	5	1575
+27-d-06	27	26	defensive	Campaign Finance Controls	6	2250
+27-d-07	27	26	defensive	Media Discipline	7	2790
+27-d-08	27	26	defensive	Coalition Management	8	3420
+27-d-09	27	26	defensive	Debate Preparation	9	4230
+27-d-10	27	26	defensive	Regional Communications	10	5040
+27-d-11	27	26	defensive	Election Counsel	11	5850
+27-d-12	27	26	defensive	Transition Plan	12	6840
+27-d-13	27	26	defensive	National Rapid Response	13	8010
+27-d-14	27	26	defensive	Broad Electoral Coalition	14	9000
+27-d-15	27	26	defensive	Change Mandate Credibility	15	10350
+28-o-01	28	27	offensive	Question Explainer	1	48
+28-o-02	28	27	offensive	Public Information Flyer	2	225
+28-o-03	28	27	offensive	Town Hall	3	585
+28-o-04	28	27	offensive	Regional Listening Tour	4	990
+28-o-05	28	27	offensive	Bilingual FAQ	5	1575
+28-o-06	28	27	offensive	Community Endorsement	6	2250
+28-o-07	28	27	offensive	Referendum Phone Bank	7	2790
+28-o-08	28	27	offensive	National Debate	8	3420
+28-o-09	28	27	offensive	Public Interest Campaign	9	4230
+28-o-10	28	27	offensive	Regional Broadcast	10	5040
+28-o-11	28	27	offensive	Cross-party Coalition	11	5850
+28-o-12	28	27	offensive	National Information Tour	12	6840
+28-o-13	28	27	offensive	Advance Poll Mobilization	13	8010
+28-o-14	28	27	offensive	Referendum Ground Game	14	9000
+28-o-15	28	27	offensive	National Referendum Strategy	15	10350
+28-d-01	28	27	defensive	Official Question Text	1	48
+28-d-02	28	27	defensive	Non-partisan Brief	2	225
+28-d-03	28	27	defensive	Legal Interpretation	3	585
+28-d-04	28	27	defensive	Independent Research	4	990
+28-d-05	28	27	defensive	Bilingual Fact Sheet	5	1575
+28-d-06	28	27	defensive	Regional Advisory Panel	6	2250
+28-d-07	28	27	defensive	Funding Disclosure	7	2790
+28-d-08	28	27	defensive	Public Information Desk	8	3420
+28-d-09	28	27	defensive	Debate Preparation	9	4230
+28-d-10	28	27	defensive	Coalition Protocol	10	5040
+28-d-11	28	27	defensive	Campaign Compliance	11	5850
+28-d-12	28	27	defensive	National Communications	12	6840
+28-d-13	28	27	defensive	Independent Fact Review	13	8010
+28-d-14	28	27	defensive	Regional Trust Network	14	9000
+28-d-15	28	27	defensive	Referendum Credibility	15	10350
+29-o-01	29	28	offensive	Discussion Paper	1	48
+29-o-02	29	28	offensive	Bilateral Meeting	2	225
+29-o-03	29	28	offensive	Regional Proposal	3	585
+29-o-04	29	28	offensive	Joint Communiqué	4	990
+29-o-05	29	28	offensive	Agenda Setting	5	1575
+29-o-06	29	28	offensive	Intergovernmental Tour	6	2250
+29-o-07	29	28	offensive	Constitutional Options	7	2790
+29-o-08	29	28	offensive	Draft Clause	8	3420
+29-o-09	29	28	offensive	Compromise Text	9	4230
+29-o-10	29	28	offensive	First Ministers' Roundtable	10	5040
+29-o-11	29	28	offensive	Regional Side Agreement	11	5850
+29-o-12	29	28	offensive	Legal Drafting Session	12	6840
+29-o-13	29	28	offensive	Ratification Strategy	13	8010
+29-o-14	29	28	offensive	Final Negotiating Package	14	9000
+29-o-15	29	28	offensive	Constitutional Accord	15	10350
+29-d-01	29	28	defensive	Constitutional Text	1	48
+29-d-02	29	28	defensive	Legal Research	2	225
+29-d-03	29	28	defensive	Jurisdiction Chart	3	585
+29-d-04	29	28	defensive	Federalism Brief	4	990
+29-d-05	29	28	defensive	Regional Consultation	5	1575
+29-d-06	29	28	defensive	Translation Team	6	2250
+29-d-07	29	28	defensive	Negotiation Protocol	7	2790
+29-d-08	29	28	defensive	Confidential Draft	8	3420
+29-d-09	29	28	defensive	Provincial Liaison	9	4230
+29-d-10	29	28	defensive	Indigenous Consultation Plan	10	5040
+29-d-11	29	28	defensive	Legal Counsel	11	5850
+29-d-12	29	28	defensive	Ratification Requirements	12	6840
+29-d-13	29	28	defensive	Intergovernmental Secretariat	13	8010
+29-d-14	29	28	defensive	Consensus Framework	14	9000
+29-d-15	29	28	defensive	Constitutional Legitimacy	15	10350
+30-o-01	30	29	offensive	Regional Seat Map	1	48
+30-o-02	30	29	offensive	Local Candidate Pitch	2	225
+30-o-03	30	29	offensive	Provincial Message	3	585
+30-o-04	30	29	offensive	Bilingual Outreach	4	990
+30-o-05	30	29	offensive	Regional Policy Launch	5	1575
+30-o-06	30	29	offensive	Ten-province Tour	6	2250
+30-o-07	30	29	offensive	Regional Field Team	7	2790
+30-o-08	30	29	offensive	Local Endorsement Network	8	3420
+30-o-09	30	29	offensive	Target Seat Model	9	4230
+30-o-10	30	29	offensive	Regional Leader Debate	10	5040
+30-o-11	30	29	offensive	Cross-country Media Buy	11	5850
+30-o-12	30	29	offensive	Province-by-province Coalition	12	6840
+30-o-13	30	29	offensive	National Advance Poll Plan	13	8010
+30-o-14	30	29	offensive	Regional Breakthrough Strategy	14	9000
+30-o-15	30	29	offensive	Ten-province Seat Sweep	15	10350
+30-d-01	30	29	defensive	Regional Research	1	48
+30-d-02	30	29	defensive	Local Candidate Vetting	2	225
+30-d-03	30	29	defensive	Bilingual Policy Desk	3	585
+30-d-04	30	29	defensive	Provincial Issues File	4	990
+30-d-05	30	29	defensive	Regional Autonomy Protocol	5	1575
+30-d-06	30	29	defensive	Campaign Finance Controls	6	2250
+30-d-07	30	29	defensive	Local Media Team	7	2790
+30-d-08	30	29	defensive	Regional Debate Prep	8	3420
+30-d-09	30	29	defensive	National Communications	9	4230
+30-d-10	30	29	defensive	Regional Polling Audit	10	5040
+30-d-11	30	29	defensive	Cross-province Liaison	11	5850
+30-d-12	30	29	defensive	Coalition Management	12	6840
+30-d-13	30	29	defensive	Election Legal Network	13	8010
+30-d-14	30	29	defensive	Regional Trust	14	9000
+30-d-15	30	29	defensive	National Electoral Coalition	15	10350
+31-o-01	31	30	offensive	Momentum Speech	1	48
+31-o-02	31	30	offensive	Target Expansion List	2	225
+31-o-03	31	30	offensive	Volunteer Surge	3	585
+31-o-04	31	30	offensive	Regional Breakthrough	4	990
+31-o-05	31	30	offensive	Leader Tour	5	1575
+31-o-06	31	30	offensive	New Riding Investment	6	2250
+31-o-07	31	30	offensive	National Broadcast	7	2790
+31-o-08	31	30	offensive	Cross-party Endorsements	8	3420
+31-o-09	31	30	offensive	Late Campaign Pitch	9	4230
+31-o-10	31	30	offensive	Advance Poll Mobilization	10	5040
+31-o-11	31	30	offensive	Expanded Seat Model	11	5850
+31-o-12	31	30	offensive	National Field Surge	12	6840
+31-o-13	31	30	offensive	Election Day Blitz	13	8010
+31-o-14	31	30	offensive	Landslide Ground Game	14	9000
+31-o-15	31	30	offensive	Historic Majority Strategy	15	10350
+31-d-01	31	30	defensive	Expectation Management	1	48
+31-d-02	31	30	defensive	Candidate Audit	2	225
+31-d-03	31	30	defensive	Regional Risk Map	3	585
+31-d-04	31	30	defensive	Campaign Finance Controls	4	990
+31-d-05	31	30	defensive	National Polling Review	5	1575
+31-d-06	31	30	defensive	Message Discipline	6	2250
+31-d-07	31	30	defensive	Debate War Room	7	2790
+31-d-08	31	30	defensive	Legal Compliance	8	3420
+31-d-09	31	30	defensive	Field Operations Desk	9	4230
+31-d-10	31	30	defensive	Regional Rapid Response	10	5040
+31-d-11	31	30	defensive	Transition Team	11	5850
+31-d-12	31	30	defensive	National Coalition Management	12	6840
+31-d-13	31	30	defensive	Caucus Readiness	13	8010
+31-d-14	31	30	defensive	Record Verification	14	9000
+31-d-15	31	30	defensive	Landslide Mandate Credibility	15	10350
+32-o-01	32	31	offensive	A Very Strong Opinion	1	48
+32-o-02	32	31	offensive	The Perfect Slogan	2	225
+32-o-03	32	31	offensive	The Ultimate Lawn Sign	3	585
+32-o-04	32	31	offensive	The National Canvass	4	990
+32-o-05	32	31	offensive	The Dream Candidate Slate	5	1575
+32-o-06	32	31	offensive	The Definitive Policy Launch	6	2250
+32-o-07	32	31	offensive	The Unbeatable Debate	7	2790
+32-o-08	32	31	offensive	The Perfect Media Scrum	8	3420
+32-o-09	32	31	offensive	The National Field Network	9	4230
+32-o-10	32	31	offensive	The Historic Ad Buy	10	5040
+32-o-11	32	31	offensive	The Ultimate Coalition	11	5850
+32-o-12	32	31	offensive	The Impossible Seat Map	12	6840
+32-o-13	32	31	offensive	The Entire War Room	13	8010
+32-o-14	32	31	offensive	The Last-minute Masterstroke	14	9000
+32-o-15	32	31	offensive	The Carter Strategy	15	10350
+32-d-01	32	31	defensive	A Very Firm No Comment	1	48
+32-d-02	32	31	defensive	The Perfect Briefing Note	2	225
+32-d-03	32	31	defensive	The Definitive Fact Check	3	585
+32-d-04	32	31	defensive	The Ultimate Media Training	4	990
+32-d-05	32	31	defensive	The Ironclad Disclosure	5	1575
+32-d-06	32	31	defensive	The Immaculate Expense Report	6	2250
+32-d-07	32	31	defensive	The Perfect Policy Costing	7	2790
+32-d-08	32	31	defensive	The Unbreakable Caucus	8	3420
+32-d-09	32	31	defensive	The Ultimate Rapid Response	9	4230
+32-d-10	32	31	defensive	The National Legal Team	10	5040
+32-d-11	32	31	defensive	The Complete Crisis Plan	11	5850
+32-d-12	32	31	defensive	The Perfect Transition	12	6840
+32-d-13	32	31	defensive	The Unshakeable Coalition	13	8010
+32-d-14	32	31	defensive	The Unassailable Mandate	14	9000
+32-d-15	32	31	defensive	The Strategists' Seal of Approval	15	10350

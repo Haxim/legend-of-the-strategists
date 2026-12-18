@@ -6,6 +6,7 @@ namespace LotGD2\Game\Scene\SceneTemplate;
 use Doctrine\ORM\EntityNotFoundException;
 use LotGD2\Attribute\TemplateType;
 use LotGD2\Entity\Action;
+use LotGD2\Game\Campaign\CampaignContent;
 use LotGD2\Entity\ActionGroup;
 use LotGD2\Entity\Character\EquipmentItem;
 use LotGD2\Entity\Mapped\Scene;
@@ -54,6 +55,7 @@ class SimpleShopTemplate implements SceneTemplateInterface
         private readonly LoggerInterface      $logger,
         private readonly ActionService        $actionService,
         private readonly HandlerRegistry      $handlerRegistry,
+        private readonly ?CampaignContent $campaignContent = null,
     ) {
     }
 
@@ -108,7 +110,7 @@ class SimpleShopTemplate implements SceneTemplateInterface
 
         $this->logger->debug("Add SimpleShopAttachment to Scene (id={$attachment->id})");
 
-        $buyAction = new Action($this->scene, parameters: ["op" => "buy"]);
+        $buyAction = new Action($this->scene, parameters: ["op" => "buy", "equipmentSet" => $this->equipmentSet()]);
         $this->actionService->addHiddenAction($this->stage, $buyAction);
 
         $oldItem = $equipment->getItemInSlot($this->character, $slot);
@@ -119,15 +121,29 @@ class SimpleShopTemplate implements SceneTemplateInterface
                 text: $this->scene->templateConfig["text"]["peruse"] ?? "",
                 context: [
                     "amount" => $this->getTradeInValue($oldItem?->getValue() ?? 0),
-                    "item" => $oldItem?->getName() ?? "Fists",
+                    "item" => $oldItem?->getName() ?? "None equipped",
                 ]
             )
         ];
 
+        if ($this->equipmentSet() !== null) {
+            $group = new ActionGroup("lots.shop.discordStock", $this->scene->title);
+            $tradeIn = $this->getTradeInValue($oldItem?->getValue() ?? 0);
+            foreach ($this->inventory() as $index => $item) {
+                $cost = $item["price"] - $tradeIn;
+                if ($wealth->getGold($this->character) < $cost) {
+                    continue;
+                }
+                $group->addAction(new Action($this->scene, $item["name"] . " · " . $cost . " money",
+                    ["op" => "buy", "equipmentSet" => $this->equipmentSet(), SimpleShopAttachment::ActionParameterName => $index]));
+            }
+            $this->stage->addActionGroup($group);
+        }
+
         $this->stage->addAttachment(
             $attachment, [
                 "buyActionId" => $buyAction->id,
-                "inventory" => $this->scene->templateConfig["items"] ?? [],
+                "inventory" => $this->inventory(),
             ]
         );
     }
@@ -140,7 +156,9 @@ class SimpleShopTemplate implements SceneTemplateInterface
         $equipment = $this->handlerRegistry->get(EquipmentHandler::class);
 
         $itemId = (int)($this->action->getParameters()[SimpleShopAttachment::ActionParameterName] ?? -1);
-        $inventory = $this->scene->templateConfig["items"]??[];
+        $inventory = $this->action->getParameter("equipmentSet") === $this->equipmentSet() ? $this->inventory() : [];
+        $slot = $this->scene->templateConfig["type"] === "armor" ? EquipmentHandler::ArmorSlot : EquipmentHandler::WeaponSlot;
+        $oldItem = $equipment->getItemInSlot($this->character, $slot);
         $item = $inventory[$itemId] ?? null;
 
         if (!isset($inventory[$itemId])) {
@@ -153,14 +171,12 @@ class SimpleShopTemplate implements SceneTemplateInterface
         } else {
             $this->logger->debug("Buying item with number {$itemId}.");
 
-            $slot = $this->scene->templateConfig["type"] === "armor" ? EquipmentHandler::ArmorSlot : EquipmentHandler::WeaponSlot;
             $equipmentItem = new EquipmentItem(
                 name: $item["name"],
                 strength: $item["strength"],
                 value: $item["price"],
             );
 
-            $oldItem = $equipment->getItemInSlot($this->character, $slot);
 
             if ($wealth->getGold($this->character) + $this->getTradeInValue($oldItem?->getValue() ?? 0) >= $equipmentItem->getValue()) {
                 $equipment->setItemInSlot($this->character, $slot, $equipmentItem);
@@ -186,7 +202,7 @@ class SimpleShopTemplate implements SceneTemplateInterface
                 text: $this->scene->templateConfig["text"]["peruse"] ?? "",
                 context: [
                     "amount" => $this->getTradeInValue($oldItem?->getValue() ?? 0),
-                    "item" => $oldItem?->getName() ?? "Fists",
+                    "item" => $oldItem?->getName() ?? "None equipped",
                 ]
             )
         ];
@@ -204,6 +220,22 @@ class SimpleShopTemplate implements SceneTemplateInterface
             self::ActionGroupShop,
             new Action($this->scene, "Browse", ["op" => "peruse"])
         );
+    }
+
+    private function equipmentSet(): ?int
+    {
+        return isset($this->scene->properties["lots.location"])
+            ? $this->campaignContent->campaign($this->character)["equipment_set"]
+            : null;
+    }
+
+    private function inventory(): array
+    {
+        if ($this->equipmentSet() === null) {
+            return $this->scene->templateConfig["items"] ?? [];
+        }
+        return $this->campaignContent->stock($this->character,
+            $this->scene->templateConfig["type"] === "armor" ? "defensive" : "offensive");
     }
 
     private function getTradeInValue(int $value): int

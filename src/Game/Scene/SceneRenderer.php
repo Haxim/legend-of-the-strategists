@@ -14,6 +14,8 @@ use LotGD2\Game\ExpressionService;
 use LotGD2\Game\Handler\EquipmentHandler;
 use LotGD2\Game\Handler\WealthHandler;
 use LotGD2\Game\Handler\HealthHandler;
+use LotGD2\Game\Handler\HandlerRegistry;
+use LotGD2\Game\Scene\SceneTemplate\PoliticalWorldTemplate;
 use LotGD2\Game\Handler\StatsHandler;
 use LotGD2\Game\Random\DiceBagInterface;
 use LotGD2\Game\Stage\ActionService;
@@ -33,6 +35,7 @@ readonly class SceneRenderer
         private LoggerInterface $logger,
         private SceneService $sceneService,
         private ExpressionService $expressionService,
+        private ?HandlerRegistry $handlers = null,
     ) {
     }
 
@@ -52,7 +55,11 @@ readonly class SceneRenderer
         );
         $character->stage = $newStage;
 
-        return $this->render($newStage, $defaultScene);
+        $this->render($newStage, $defaultScene);
+        if (isset($defaultScene->properties["lots.opening"])) {
+            $newStage->addParagraph(new Paragraph(id: "lots.opening", text: $defaultScene->properties["lots.opening"]));
+        }
+        return $newStage;
     }
 
     /**
@@ -122,6 +129,17 @@ readonly class SceneRenderer
             $action->title = "#invalidConnection:{$sceneConnection->id}";
         }
 
+        $target = $sceneConnection->sourceScene === $scene ? $sceneConnection->targetScene : $sceneConnection->sourceScene;
+        $key = $target?->properties["lots.location"] ?? null;
+        if ($key === "graveyard" && $this->handlers?->get(HealthHandler::class)->isAlive($character)) {
+            return null;
+        }
+        if ($key === "resurrection" && $character->getProperty(PoliticalWorldTemplate::FAVOUR, 0) < PoliticalWorldTemplate::COMEBACK_COST) {
+            return null;
+        }
+        if ($key !== null) {
+            $action->reference = "lots.location." . $key;
+        }
         return $add ? $action : null;
     }
 

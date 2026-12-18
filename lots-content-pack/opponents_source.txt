@@ -1,0 +1,289 @@
+# level|name|signature tactic|victory message|theme
+1|Overeager Political Intern|Reply All|The intern has discovered the difference between Reply and Reply All.|C
+1|School Council Chair|Agenda Amendment|The meeting finally moves to item two.|C
+1|Angry Parent|Lengthy Email|The email thread is marked resolved, for now.|C
+1|Concerned Taxpayer|Receipt Request|You produce the receipt. Nobody likes the amount.|C
+1|First-time Canvasser|Unrehearsed Script|The next door will go better. Probably.|C
+1|Riding Association Volunteer|Membership Form|The form is returned with all the boxes filled.|C
+1|Neighbourhood Facebook Admin|Comment Moderation|Comments have been turned off.|C
+1|Community League Treasurer|Spreadsheet|The spreadsheet balances. The room applauds politely.|A
+1|Campaign Lawn Sign|Unfortunate Placement|The sign is moved six inches and everyone declares victory.|C
+1|Municipal Budget Enthusiast|Pie Chart|The pie chart has been put away.|C
+1|Strategists First-time Listener|Episode Recommendation|You have been assigned approximately forty hours of homework.|S
+1|The Unmuted Microphone|Background Noise|Someone finally finds the mute button.|S
+1|The Missing Show Notes|Dead Link|The link works. The episode description is still late.|S
+1|Carter's Calendar Reminder|Unscheduled Meeting|You decline the invitation before it becomes a recurring event.|S
+1|The Discord Lurker|Typing Indicator|The typing indicator vanishes without a message.|S
+1|The Polling Crosstab|Tiny Sample|Nobody is allowed to draw conclusions from six respondents again.|S
+1|The Overlong Question|Three-part Question|Zain would have cut this off two clauses ago.|S
+1|Haxim's Test Recording|One Two Check|The levels are finally acceptable.|S
+1|Pancake Breakfast Volunteer|Syrup Shortage|The last pancake is served without a press release.|A
+1|The Episode Title Committee|Alternative Suggestion|A title has been selected. The committee immediately suggests another.|S
+2|Municipal Bylaw Enthusiast|Section Reference|The relevant section is read aloud. The irrelevant sections are spared.|C
+2|Local Newspaper Letter Writer|Dear Editor|The editor has finally imposed a word limit.|C
+2|Perennial Council Candidate|Same Platform|The platform has been returned to its familiar folder.|C
+2|Riding Association Secretary|Minutes Correction|The minutes are approved with only four amendments.|C
+2|The Doorstep Philosopher|Long Anecdote|The canvass has advanced exactly one house.|C
+2|Community Association President|Point of Order|The chair rules the point out of order.|C
+2|Municipal Snow Removal Critic|Windrow Complaint|The plow has become somebody else's political problem.|C
+2|The Recount Enthusiast|Spoiled Ballot|The count remains the same.|C
+2|The Amateur Pollster|Online Survey|The survey is reclassified as a conversation.|C
+2|The Local Editorial Board|Endorsement Interview|The editorial board thanks you for your time.|C
+2|The Carter Tangent|Change of Subject|Against all odds, the conversation returns to the original question.|S
+2|The Zain Follow-up|One More Question|You have answered a question without creating three more.|S
+2|Shannon's Reading List|Required Reading|The reading list is now only two pages longer.|S
+2|The Balance of Power Teaser|Next Episode|You resist the temptation to start another podcast.|S
+2|The Discord Poll|Other Option|The poll closes with a statistically meaningless result.|S
+2|The Podcast Playback Speed|Double Speed|Everyone sounds normal again.|S
+2|The Sponsor Read|Promo Code|The code is finally pronounced correctly.|S
+2|The Unanswered Listener Question|Question Mark|The question has an answer. It raises several more questions.|S
+2|The Producer's Export Queue|Rendering|The progress bar reaches one hundred percent.|S
+2|The Calgary Parking Debate|Meter Rate|The parking debate is adjourned without a solution.|A
+2|The Edmonton Pothole|Spring Thaw|The pothole has been added to a very long list.|A
+2|The Cold Weather Canvass|Frozen Clipboard|Your pen works again, briefly.|A
+3|Municipal Councillor|Procedural Motion|Council moves to the next item, only forty minutes behind schedule.|C
+3|Riding Association President|Executive Meeting|The executive agrees to disagree in the minutes.|C
+3|The NIMBY Delegation|Neighbourhood Character|The hearing is over. The next hearing has been scheduled.|C
+3|Transit Advocate|Route Map|The route map has been folded into something resembling its original shape.|C
+3|Property Developer|Concept Rendering|The concept goes back to the drawing board.|C
+3|School Board Budget Analyst|Enrolment Forecast|The forecast is accepted subject to the usual caveats.|C
+3|Constituency Assistant|Casework Backlog|The oldest file in the stack finally gets a response.|C
+3|The All-candidates Moderator|Thirty-second Warning|The microphone is handed to the next candidate.|C
+3|The Community Newspaper Editor|Deadline|Your statement arrives just in time for print.|C
+3|The Local Radio Caller|Long-time Listener|The host goes to traffic and weather.|C
+3|The Strategic Detour|Entirely Different Topic|The episode has rediscovered its original subject.|S
+3|The Unnecessary Emergency Episode|Breaking News|It turns out the news could have waited until Monday.|S
+3|The Discord Rules Lawyer|Pinned Message|The pinned message has been read at last.|S
+3|The Carter Whiteboard|Mystery Arrow|The arrow now points at something identifiable.|S
+3|The Zain Introduction|Guest Biography|You make it through the introduction before the show ends.|S
+3|The Shannon Footnote|Source Document|The source document has been opened, rather than merely cited.|S
+3|The Corey Spreadsheet|Conditional Formatting|The formula returns something other than an error.|S
+3|The Balance of Power Mailbag|Listener Hypothetical|The hypothetical has exhausted its assumptions.|S
+3|The Broken Chapter Marker|Wrong Timestamp|The chapter starts where the conversation actually begins.|S
+3|The Live Show Soundcheck|Feedback Loop|The speakers stop squealing and the room cheers.|S
+3|The Municipal Pancake Circuit|Second Breakfast|You survive the third pancake breakfast of the morning.|A
+3|The Deerfoot Traffic Report|Lane Closure|You reach the campaign office, eventually.|A
+3|The Alberta Weather Forecast|Sudden Chinook|Your campaign signs remain upright against all expectations.|A
+4|Political Science Undergraduate|Theoretical Framework|Theory has met a real campaign office.|C
+4|Campaign Volunteer Coordinator|Empty Shift|The final shift has been filled by somebody's cousin.|C
+4|Local Union Representative|Endorsement Questionnaire|The questionnaire is returned before the deadline.|C
+4|Chamber of Commerce Director|Business Survey|The business survey produces an actual priority list.|C
+4|The Council Watchdog|Freedom of Information Request|The documents are released with only the required redactions.|C
+4|The Riding Treasurer|Expense Claim|Your claim contains a receipt and an explanation.|C
+4|The Independent Candidate|No Party Machinery|The forum ends with an unusually broad range of views.|C
+4|Municipal Planning Consultant|Traffic Study|The traffic study is referred to administration.|C
+4|The Backbench Enthusiast|Members' Statement|The member has used their allotted time.|C
+4|The Door Knocking Optimist|Everyone Loves Us|The canvass data introduces a little realism.|C
+4|The Carter Scenario|Wild Hypothetical|The hypothetical is returned to the realm of possibility.|S
+4|The Zain Transition|Next Topic|You have successfully completed a segment.|S
+4|The Shannon Briefing Binder|Primary Source|The relevant passage is found before the debate ends.|S
+4|The Corey Probability Model|Confidence Interval|The range is finally acknowledged as a range.|S
+4|The Strategists Listener Survey|Leading Question|The survey question is rewritten without its own answer.|S
+4|The Podcast Guest Booking|Calendar Conflict|A mutually acceptable time is found, against the odds.|S
+4|The Discord Suggestion Box|Feature Request|The suggestion has been moved to a very long backlog.|S
+4|The Balance of Power Debate|Competing Analysis|You have found one point of agreement.|S
+4|The Producer's File Naming Convention|Final Final Version|The correct version is finally identified.|S
+4|The Live Show Q&A|Speech Disguised as Question|The audience member reaches the question mark.|S
+4|Calgary Community Association Delegate|Development Objection|The delegation concludes within the allotted time.|A
+4|The Alberta Municipal Conference|Resolution Book|The resolution is carried to the next session.|A
+5|Political Science Professor|Historical Precedent|The precedent turns out to have a precedent.|C
+5|The Nomination Contestant|Membership List|The nomination contest is settled by the ballots.|C
+5|The Local Party Organizer|Riding Plan|The riding plan now contains a realistic number of volunteers.|C
+5|The Municipal Lobbyist|Stakeholder Meeting|The meeting ends with a transparent record of discussion.|C
+5|The Candidate Vetting Officer|Old Social Post|The candidate is reminded that the internet has a memory.|C
+5|The Editorial Cartoonist|Unflattering Likeness|Your response makes the cartoon marginally less funny.|C
+5|The Regional Radio Host|Leading Question|You survive the interview and the weather update.|C
+5|The Provincial Budget Critic|Fiscal Comparison|The figures have been compared on the same basis.|C
+5|The Public Consultation Facilitator|Sticky Notes|The wall of sticky notes becomes an actual report.|C
+5|The Election Sign Inspector|Setback Rule|The sign complies with the bylaw at last.|C
+5|The Scrutineer|Ballot Challenge|The returning officer makes a ruling.|C
+5|The Party Constitution Enthusiast|Article Nine|The party constitution is closed, but not for long.|C
+5|The Carter Cost Estimate|Back of an Envelope|You ask for a second envelope.|S
+5|The Zain Time Check|We Have Two Minutes|The answer actually takes two minutes.|S
+5|The Shannon Policy Deep Dive|Entire Report|You reach the executive summary without skipping the report.|S
+5|The Corey Seat Projection|Seat Range|The result falls within the stated range, naturally.|S
+5|The Balance of Power Crossover|Competing Framing|The two shows agree to disagree on the framing.|S
+5|The Strategists Theme Music|Unexpected Volume|The volume is adjusted before anybody loses their place.|S
+5|The Listener's Hypothetical|Assume a Minority|The hypothetical has acquired a plausible seat count.|S
+5|The Discord Thread Archaeologist|Six-month-old Message|The thread is returned to the archives.|S
+5|The Haxim Clip Review|One More Revision|The clip is approved. Nobody asks for a different clip.|S
+5|The Podcast Title Pun|Painful Wordplay|The pun is rejected on bipartisan grounds.|S
+5|The Live Show Seating Chart|Obstructed View|The seating chart finally makes sense.|S
+5|The Alberta Riding Boundary|Redistricting Map|The map survives the committee's marker pens.|A
+5|The Stampede Invitation|Breakfast Conflict|You attend the only breakfast your schedule permits.|A
+5|The Rural Alberta Town Hall|Microphone Queue|The microphone reaches the final person.|A
+6|The Provincial Nomination Veteran|Endorsement Network|The endorsements are counted separately from the ballots.|C
+6|The Radio Call-in Host|Loaded Question|The host reluctantly takes the next caller.|C
+6|The Opposition Researcher|Archive Search|The archived document has been read in context.|C
+6|The Political Fundraiser|Donor List|The fundraising target is replaced by a realistic one.|C
+6|The Municipal Finance Director|Operating Budget|The operating and capital budgets are no longer being confused.|C
+6|The Local Campaign Manager|Volunteer Schedule|The campaign has enough volunteers for exactly one more event.|C
+6|The Candidate's Former Rival|Awkward Endorsement|The endorsement photo is taken without incident.|C
+6|The Provincial Press Reporter|Second Question|You answer the second question rather than repeat the first answer.|C
+6|The Lobby Day Organizer|Meeting Request|The meeting is rescheduled to a time the MLA can attend.|C
+6|The Party Policy Chair|Resolution Amendment|The amendment passes and becomes a different amendment next year.|C
+6|The Carter Risk Assessment|It Might Work|The risk has been described in more than three words.|S
+6|The Zain Chairing Challenge|Everybody at Once|One person is speaking at a time, briefly.|S
+6|The Shannon Citation Check|Show Me the Text|You have brought the actual text.|S
+6|The Corey Data Download|Wrong Delimiter|The data imports without treating the entire row as one field.|S
+6|The Balance of Power Panel|Three Perspectives|All three perspectives have survived the discussion.|S
+6|The Strategists Discord Mod|Thread Lock|The thread is locked for a much-needed quiet afternoon.|S
+6|The Haxim Audio Track|Crosstalk|The speakers can finally be distinguished.|S
+6|The Chapter Title Debate|Too Many Words|The chapter title is shorter than the chapter.|S
+6|The Listener's Campaign Story|Anonymized Riding|You successfully resist guessing the riding.|S
+6|The Live Show Green Room|Missing Guest|The guest arrives with coffee and an explanation.|S
+6|The Edmonton Legislative Tour|Wrong Entrance|The tour begins at the correct entrance.|A
+6|The Calgary Stampede Schedule|Conflicting Breakfasts|Two events are moved and one pancake is sacrificed.|A
+7|Rebel Caucus Member|Anonymous Quote|The caucus meeting ends without another anonymous quote.|C
+7|The Parliamentary Page|Order Paper|The correct document reaches the correct desk.|C
+7|The Party Whip's Assistant|Attendance List|Every member on the list is accounted for.|C
+7|The Political Columnist|Scathing Column|The response is shorter than the original column.|C
+7|The Provincial Party President|Executive Authority|The executive agrees to consult the membership.|C
+7|The Leadership Campaign Organizer|Membership Cut-off|The final eligible membership has been entered.|C
+7|The Government Communications Officer|Approved Lines|You get an answer that is not a repeat of the question.|C
+7|The Campaign Pollster|Likely Voter Model|The methodology is released alongside the headline.|C
+7|The Legislative Reporter|Hallway Scrum|The scrum ends when the elevator arrives.|C
+7|The Association of Municipalities Delegate|Resolution|The resolution is passed to the appropriate committee.|C
+7|The Federal Policy Analyst|Discussion Paper|The discussion paper becomes an actual decision.|C
+7|The Corporate Communications Director|Strategic Alignment|The presentation finally contains a verb.|C
+7|The Carter Campaign Postmortem|Alternative Timeline|The postmortem admits that the election is already over.|S
+7|The Zain Audience Question|Pick One|You answer one question rather than all the questions.|S
+7|The Shannon Estimates Binder|Line Item|The line item has been identified and explained.|S
+7|The Corey Margin of Error|Statistical Noise|The difference is no longer being treated as a trend.|S
+7|The Balance of Power Guest Panel|Competing Premises|The panel agrees on the premise before disagreeing on everything else.|S
+7|The Discord Election Watch|Refresh Button|The results have updated by exactly one poll.|S
+7|The Haxim Transcript|Speaker Attribution|Everyone is credited with their own argument.|S
+7|The Strategists Patreon Pitch|Exclusive Segment|The exclusive segment ends up longer than the main episode.|S
+7|The Unpublished Episode Draft|Working Title|The working title has finally stopped working overtime.|S
+7|The Live Show Question Card|Illegible Handwriting|Zain can now read the question.|S
+7|The Alberta Budget Lockup|Embargo|The embargo lifts and the reporters race to publish.|A
+7|The Alberta Municipal Lobby|Infrastructure Ask|The proposal reaches the correct ministry.|A
+7|The Lethbridge Wind Gust|Flying Lawn Sign|The sign is recovered from the next block.|A
+8|Parliamentary Press Reporter|Follow-up Question|The reporter's notebook closes, for the moment.|C
+8|The Party Leadership Delegate|Second-choice Ballot|The delegate has made a decision nobody predicted.|C
+8|The Former Candidate|Tell-all Interview|The interview produces considerably fewer revelations than advertised.|C
+8|The Legislative Committee Chair|Speaking Order|The committee finishes its agenda before the building closes.|C
+8|The National Campaign Researcher|Opposition Binder|The relevant fact survives contact with the full document.|C
+8|The Political Convention Chair|Procedural Ruling|The convention returns to the actual resolution.|C
+8|The Poll-by-poll Analyst|Turnout Map|The map has a legend and the legend makes sense.|C
+8|The Riding Boundary Commissioner|Public Hearing|The submissions are heard and the report proceeds.|C
+8|The Parliamentary Correspondent|Deadline Scrum|The story is filed before the deadline.|C
+8|The National Fundraising Director|Quarterly Target|The fundraising report matches the financial records.|C
+8|The Political Debate Producer|Speaking Clock|The debate ends without anyone claiming extra time.|C
+8|The Provincial Cabinet Staffer|Briefing Note|The briefing note is reduced to the decision that needs making.|C
+8|The Carter Coalition Diagram|One More Arrow|The diagram now contains fewer arrows than people.|S
+8|The Zain Neutral Face|Awkward Silence|The silence is filled with a useful answer.|S
+8|The Shannon Policy Cross-examination|Read the Schedule|The schedule turns out to answer the question.|S
+8|The Corey Electoral Map|Riding Redistribution|The projection uses the correct boundaries.|S
+8|The Balance of Power Roundtable|Different Definitions|The definitions are settled just in time to disagree.|S
+8|The Strategists Post-election Episode|Retrospective Certainty|The original prediction is played back for comparison.|S
+8|The Discord Campaign Simulator|One More Rule|The rule is removed before it becomes a second game.|S
+8|The Haxim Video Export|Missing Frame|The video plays from beginning to end.|S
+8|The Live Show Microphone Runner|Wrong Aisle|The microphone reaches the right audience member.|S
+8|The Strategists Extended Universe Flowchart|Guest Connection|The flowchart now fits on one screen.|S
+8|The Alberta Legislature Scrum|Hallway Echo|The question is heard over the hallway noise.|A
+8|The Calgary-Edmonton Rivalry|Population Comparison|Both cities retain their own municipal boundaries.|A
+9|The Disgruntled Former Staffer|Memoir Excerpt|The excerpt is less definitive in the context of the whole book.|C
+9|The Opposition Critic|Question Period|The answer survives the supplementary question.|C
+9|The National Pundit|Seat Prediction|The prediction is saved for election night.|C
+9|The Campaign Compliance Officer|Missing Receipt|The receipt is located in the one envelope nobody checked.|C
+9|The Party Convention Delegate|Floor Amendment|The floor amendment survives a procedural challenge.|C
+9|The Provincial House Leader|Order Paper Tactics|The House proceeds to the next item.|C
+9|The Party Leadership Insurgent|Membership Blitz|The membership numbers survive an independent check.|C
+9|The Debate Prep Coach|Mock Scrum|The candidate finally stops answering the previous question.|C
+9|The Campaign Data Director|Target Seat List|The target list no longer contains every riding in the country.|C
+9|The Parliamentary Researcher|Hansard Search|The quote is placed back in its original context.|C
+9|The National Editorial Board|Endorsement Meeting|The meeting concludes without a commitment from either side.|C
+9|The Carter Decision Tree|Unexpected Branch|You prune the branch that requires three miracles.|S
+9|The Zain Hypothetical|What Would You Do|You provide an answer with a beginning and an end.|S
+9|The Shannon Legislative Analysis|Clause by Clause|The amendment is finally understood.|S
+9|The Corey Projection Update|New Poll|The model is updated without declaring a new political era.|S
+9|The Balance of Power Scenario|Hung Parliament|The arithmetic leaves an actual path to confidence.|S
+9|The Strategists Live Debate|Audience Applause|The applause fades and the discussion continues.|S
+9|The Discord Prediction Thread|Receipt Screenshot|The original predictions remain on the record.|S
+9|The Haxim Editing Session|Audio Crossfade|The transition is imperceptible, which is the point.|S
+9|The Podcast Emergency Segment|Developing Situation|You distinguish the known facts from the speculation.|S
+9|The Strategists Listener Challenge|Impossible Scenario|The scenario has been made only slightly less impossible.|S
+9|The Alberta Royalty Debate|Revenue Forecast|The forecast now includes its assumptions.|A
+9|The Alberta Equalization Debate|Formula Explanation|The calculation is explained without a map drawn on a napkin.|A
+10|The Veteran Political Columnist|Sunday Column|Your response earns a footnote rather than a follow-up column.|C
+10|The Government House Leader|Procedural Motion|The motion is put to the House.|C
+10|The National Campaign Pollster|Regional Crosstabs|The region's sample size is finally acknowledged.|C
+10|The Party President|Convention Agenda|The convention actually reaches its final resolution.|C
+10|The Senior Opposition Researcher|Full Archive|The evidence survives independent scrutiny.|C
+10|The Parliamentary Budget Analyst|Costing Model|The numbers reconcile with the assumptions.|C
+10|The Carter Strategic Gamble|High-risk Plan|The plan has a contingency for the contingency.|S
+10|The Zain Panel Crossfire|Follow-up Round|The panel completes a round without an interruption.|S
+10|The Shannon Budget Challenge|Fiscal Framework|Your fiscal claim survives the actual tables.|S
+10|The Corey Electoral Model|Regional Adjustment|The regional adjustment is no longer doing all the work.|S
+10|The Balance of Power Confidence Scenario|Seat Arithmetic|The proposed government can actually command confidence.|S
+10|The Strategists Production Deadline|Monday Release|The episode is published before the news changes again.|S
+10|The Alberta Leadership Review|Membership Vote|The ballots are counted and the commentary begins.|A
+11|The National Political Columnist|Front-page Analysis|The front-page analysis now has a competing interpretation.|C
+11|The Chief Government Whip|Vote Count|The count is confirmed before the bells ring.|C
+11|The Federal Campaign Director|National Field Plan|The regional teams receive the plan before the national tour starts.|C
+11|The National Party Treasurer|Financial Return|The financial return is complete and properly documented.|C
+11|The Senior Parliamentary Correspondent|Press Gallery Scrum|You make it through the scrum with a coherent answer.|C
+11|The Carter Campaign Rescue|Emergency Strategy|The campaign lives to fight another news cycle.|S
+11|The Zain Leadership Interview|Direct Question|The answer reaches the point before the next question.|S
+11|The Shannon Estimates Challenge|Supplementary Question|The supplementary question has an actual answer.|S
+11|The Corey Electoral Forecast|Sensitivity Analysis|The forecast survives a reasonable change of assumptions.|S
+11|The Balance of Power Strategic Panel|Competing Paths|The panel identifies a path that is mathematically possible.|S
+11|The Strategists Convention Special|Unscheduled Segment|The segment makes it into the episode without displacing the entire show.|S
+11|The Alberta Fiscal Update|Resource Revenue|The revenue estimate finally has a range.|A
+12|The National Campaign Manager|Target Seat Strategy|The target seat strategy has a credible route to victory.|C
+12|The Senior Party President|National Executive|The national executive approves the plan after several amendments.|C
+12|The Political Debate Moderator|Final Rebuttal|The final rebuttal is delivered within the allotted time.|C
+12|The Senior Legislative Counsel|Procedural Opinion|The opinion resolves the question rather than creating another one.|C
+12|The National Communications Director|Rapid Response|Your response survives the next news cycle.|C
+12|The Carter War Room|Contingency Plan|The war room has located the plan it was supposed to use.|S
+12|The Zain Election Night Desk|Results Update|The results are reported without calling an uncalled riding.|S
+12|The Shannon Policy Audit|Actual Legislation|The legislation supports your argument, for once.|S
+12|The Corey Seat Count|Path to Majority|The path reaches the required number of seats.|S
+12|The Balance of Power Election Special|Alternative Outcome|The alternative outcome is actually possible.|S
+12|The Haxim Live Production Desk|Simultaneous Feeds|Every feed reaches the correct destination.|S
+12|The Alberta Provincial Campaign Veteran|Regional Machine|The rural and urban strategies finally meet in the same document.|A
+13|The Veteran Federal Campaigner|National War Room|The war room concedes that the local teams were right.|C
+13|The Former House Leader|Procedural Mastery|The motion survives its procedural examination.|C
+13|The National Leadership Organizer|Convention Machinery|The convention reaches the final ballot.|C
+13|The Constitutional Scholar|Jurisdictional Argument|The jurisdiction is settled without redrawing the entire federation.|C
+13|The Former Chief of Staff|Institutional Memory|Your plan accounts for what happened last time.|C
+13|The Carter Campaign School|Entire Playbook|You have found a plan that does not require the entire playbook.|S
+13|The Zain National Panel|Final Question|You finish your answer before the credits roll.|S
+13|The Shannon Policy Marathon|Full Briefing Binder|You reach the recommendations with the evidence intact.|S
+13|The Corey National Projection|Regional Seat Model|The total matches the sum of its parts.|S
+13|The Balance of Power War Room|Government Formation|The government can survive its first confidence vote.|S
+13|The Strategists Extended Universe Reunion|Everybody Has a Take|The reunion ends with at least one shared conclusion.|S
+13|The Alberta Leadership Convention|Final Ballot|The count is finished and the unity speeches begin.|A
+14|The Former Premier|Political Comeback|The former premier acknowledges the result and keeps an eye on the next one.|C
+14|The Former Prime Minister|Institutional Legacy|Your campaign earns a place in the history books.|C
+14|The National Party Elder|Convention Speech|The convention applauds and moves to the next speaker.|C
+14|The Federal-Provincial Negotiator|Jurisdictional Leverage|A joint statement is agreed to by all the parties at the table.|C
+14|The Veteran Political Strategist|Decades of Experience|Experience has met a well-prepared challenger.|C
+14|Stephen Carter|The Carter Strategy|In this fictional campaign, even Carter has to acknowledge the result.|S
+14|Shannon Phillips|Policy Briefing|The fictional policy debate ends with your briefing intact.|S
+14|Zain Velji|The Follow-up Question|The fictional panel concludes before another follow-up can begin.|S
+14|Corey Hogan|Electoral Arithmetic|The fictional seat model has no more surprises in store.|S
+14|The Balance of Power Ensemble|Competing Strategies|The fictional crossover ends in a rare agreement.|S
+14|The Alberta Political Establishment|Institutional Network|The old network has been out-organized.|A
+15|The Political Establishment|Incumbency Advantage|The establishment has discovered that incumbency is not a guarantee.|C
+15|The National Campaign Machine|Countrywide Mobilization|The machine is out-organized in its own target ridings.|C
+15|The First Ministers' Conference|Competing Mandates|The communiqué contains an agreed sentence.|C
+15|The National Press Gallery|Coordinated Scrutiny|Your answer survives the entire scrum.|C
+15|The Canadian Political History Textbook|Historical Comparison|A new paragraph will have to be written.|C
+15|The Strategists Panel|Three Incompatible Plans|All three plans are acknowledged. One actually works.|S
+15|The Carter Money Lecture|Currency of Politics|You have learned that even money has to be spent wisely.|S
+15|The Zain Closing Question|One Last Thing|The closing question really is the last thing.|S
+15|The Shannon Policy Library|Every Relevant Report|The final report supports your case.|S
+15|The Corey Electoral Atlas|Every Riding|The atlas has finally run out of uncounted seats.|S
+15|The Balance of Power Finale|Final Confidence Count|The arithmetic survives the finale.|S
+15|The Haxim Master Export|Final Master|The final export is actually final.|S
+15|The Alberta Election Night Map|Regional Sweep|The map is updated without prematurely colouring a riding.|A
+16|The National Unity Debate|Competing Visions|The debate ends without anybody claiming to speak for the entire country.|C
+16|The Constitutional Convention|Ratification Question|The proposal clears another procedural hurdle.|C
+16|The Historic Election|Unexpected Swing|The last riding has reported its result.|C
+16|The Strategists Ultimate Hypothetical|Impossible Premise|The premise turns out to require only two constitutional amendments.|S
+16|The Carter-Zain-Shannon-Corey Roundtable|Entire Episode|The fictional roundtable agrees that your campaign deserves a result.|S
+16|The Balance of Power Ultimate Panel|All Possible Outcomes|The panel has exhausted the plausible outcomes.|S
+17|The Empty Press Gallery|No Questions|For once, nobody has a follow-up.|S
+18|The Procedural Filibuster|Endless Motion|The motion is withdrawn. Nobody can remember why it was introduced.|C

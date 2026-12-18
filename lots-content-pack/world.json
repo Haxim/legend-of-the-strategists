@@ -1,0 +1,211 @@
+{
+  "game_name": "Legend of the Strategists",
+  "opening": "Welcome to the world of Canadian politics. You have no connections, no credibility, no experience and very little money. As Stephen Carter puts it, money is the currency of politics. Fortunately, the bar for entry is remarkably low. Your first campaign awaits.",
+  "terminology": {
+    "gold": "Money",
+    "gems": "Political Capital",
+    "dragonKills": "Campaign Victories",
+    "dragonPoints": "Legacy Points",
+    "race": "Party Alignment",
+    "specialty": "Specialty",
+    "weapon": "Offensive Tactic",
+    "armor": "Defensive Tactic",
+    "health": "Credibility",
+    "attack": "Attack",
+    "defense": "Defence",
+    "experience": "Experience",
+    "turns": "Turns",
+    "death": "Political Exile",
+    "resurrection": "Political Comeback",
+    "newDay": "New Day",
+    "master": "Mentor"
+  },
+  "locations": [
+    {
+      "upstream_key": "village",
+      "name": "The Political District",
+      "description": "Volunteers hurry past with clipboards, staffers stare at their phones and a candidate practises a statement outside the community hall. Nobody appears to have noticed you. Every establishment seems to have a different opinion about the state of the country.",
+      "groups": [
+        "Out and About",
+        "Political Services",
+        "Campaign Resources",
+        "After Hours"
+      ]
+    },
+    {
+      "upstream_key": "forest",
+      "name": "The Political Wilderness",
+      "description": "You venture into the Political Wilderness, where canvassers, columnists, candidates and commentators are all competing for attention. A perfectly ordinary conversation could become the biggest argument of your day.",
+      "groups": [
+        "Political Encounters",
+        "High-stakes Politics"
+      ],
+      "actions": {
+        "normal": "Look for a political encounter",
+        "easy": "Pick an easy argument",
+        "hard": "Take on a tougher opponent",
+        "boss": "Face the final campaign challenge"
+      }
+    },
+    {
+      "upstream_key": "weapons",
+      "name": "Carter's War Room",
+      "proprietor": "Stephen Carter",
+      "description": "The fictional war room is covered in riding maps, notes and competing campaign plans. Carter has a tactic for every occasion and an invoice for most of them. Money is the currency of politics.",
+      "shop_text": "Choose an offensive tactic for your current campaign. Your existing tactic has a trade-in value.",
+      "purchase_text": "The tactic is yours. Now comes the difficult part: making it work."
+    },
+    {
+      "upstream_key": "armors",
+      "name": "Communications Office",
+      "description": "A wall of briefing notes, prepared statements and carefully labelled binders stands between you and your next media scrum. The communications team is ready to help you survive it.",
+      "shop_text": "Choose a defensive tactic. Your existing tactic has a trade-in value.",
+      "purchase_text": "Your communications plan is ready. Try not to create a crisis just to test it.",
+      "proprietor": "Shannon Phillips"
+    },
+    {
+      "upstream_key": "healer",
+      "name": "Crisis Management",
+      "description": "A fictional crisis communications adviser takes one look at your campaign and offers a chair, a coffee and a plan to restore your credibility.",
+      "heal_text": "Your message is clearer and your credibility is restored."
+    },
+    {
+      "upstream_key": "training",
+      "name": "The Backroom",
+      "description": "This is where experienced political operatives teach the skills that do not appear in campaign manuals. Your mentor will not let you advance until you can put those skills into practice.",
+      "proprietor": "Zain Velji"
+    },
+    {
+      "upstream_key": "bank",
+      "name": "Party Headquarters",
+      "description": "The party treasurer watches the accounts with a level of attention normally reserved for election night results. Your money can be deposited or withdrawn here; the ledger is strictly fictional game currency."
+    },
+    {
+      "upstream_key": "inn",
+      "name": "Chester's",
+      "description": "Chester keeps the coffee on, the drinks flowing and the political arguments reasonably civil. Staffers, journalists and campaign veterans swap stories at the tables. His goddaughter Annalise Klingbeil is here to help you make useful connections.",
+      "proprietor": "Chester",
+      "actions": {
+        "talk_chester": "Talk to Chester",
+        "talk_annalise": "Ask Annalise for advice",
+        "socialize": "Talk shop",
+        "room": "Rent a room",
+        "leave": "Return to the Political District"
+      }
+    },
+    {
+      "upstream_key": "dragon",
+      "name": "The Final Challenge",
+      "description": "The campaign has reached its decisive moment. The preparations are complete; all that remains is to face the final challenge. No one in the war room is getting any sleep."
+    },
+    {
+      "upstream_key": "news",
+      "name": "The Morning Briefing",
+      "description": "The latest victories, setbacks and political comebacks are recorded here. Yesterday's biggest story is already competing with today's."
+    },
+    {
+      "upstream_key": "halloffame",
+      "name": "Hall of Political Legends",
+      "description": "The country's most successful fictional strategists have earned their place on the wall. The rankings are based on results, not the length of their biographies."
+    },
+    {
+      "upstream_key": "graveyard",
+      "name": "Political Purgatory",
+      "description": "Your political credibility has collapsed. You are now among the former candidates, retired advisers and aspiring comeback artists of Political Purgatory. There is always another campaign, if you can find your way back.",
+      "actions": {
+        "normal": "Try to rebuild your reputation",
+        "hard": "Take on a difficult comeback challenge"
+      }
+    },
+    {
+      "upstream_key": "resurrection",
+      "name": "The Comeback",
+      "description": "The phone finally rings. Somebody needs a strategist and has decided that your previous setback was valuable experience."
+    }
+  ],
+  "battle_text": {
+    "intro": "You encounter {{ badGuy.name }}, who is relying on {{ badGuy.weapon }}.",
+    "surprised": "{{ badGuy.name }} catches you off guard with {{ badGuy.weapon }}.",
+    "attack": "Attack",
+    "flee": "Withdraw from the encounter",
+    "win": "You have won the political encounter.",
+    "loss": "Your credibility has run out. You are in political exile.",
+    "no_turns": "You have exhausted your turns for today. Tomorrow is another news cycle.",
+    "money_reward": "You earn {{ money }} in money.",
+    "xp_reward": "You gain {{ experience }} experience.",
+    "legacy_intro": "Every campaign victory earns one Legacy Point. Your advancement is permanent. How will you use it?"
+  },
+  "npc_roles": [
+    {
+      "name": "Stephen Carter",
+      "role": "Allied War Room proprietor; sells offensive tactics and offers strategic advice"
+    },
+    {
+      "name": "Shannon Phillips",
+      "role": "Allied policy adviser and defensive tactics shop proprietor"
+    },
+    {
+      "name": "Zain Velji",
+      "role": "Allied Backroom host and media training coordinator"
+    },
+    {
+      "name": "Corey Hogan",
+      "role": "Allied polling and electoral modelling adviser"
+    },
+    {
+      "name": "Producer Haxim",
+      "role": "Allied production desk, announcements and fourth-wall humour"
+    },
+    {
+      "name": "Balance of Power",
+      "role": "Allied guest advisers and crossover discussions"
+    },
+    {
+      "name": "Chester",
+      "role": "Allied proprietor of Chester's, the political watering hole"
+    },
+    {
+      "name": "Annalise Klingbeil",
+      "role": "Chester's goddaughter; friendly networking and media adviser; non-romantic replacement for Violet"
+    }
+  ],
+  "hospitality": {
+    "location_key": "inn",
+    "proprietor": "Chester",
+    "networking_npc": "Annalise Klingbeil",
+    "lore": "Annalise is Chester’s goddaughter, as stated in the episode description supplied by the project owner.",
+    "romance_enabled": false,
+    "legacy_charm_label": "Professional Rapport",
+    "mechanics": "Replace Violet and Seth romance interactions, if present or ported, with one gender-neutral professional networking route. Preserve applicable classic costs, daily limits, success chances and benefits after auditing NB-Core. No flirting, kissing, marriage, sexual rewards, jealousy or gender-based eligibility. If the existing inn lacks these mechanics, implement only the audited equivalent, not a separate relationship simulator. Existing charm may map to Professional Rapport; do not expose romantic history or reset unrelated player progress.",
+    "dialogue": {
+      "greeting": "Annalise sets down her coffee. You look like someone who could use a second opinion on a campaign plan.",
+      "chester_greeting": "Chester waves you over. There’s always room for another campaign story, provided you can keep it shorter than the campaign.",
+      "actions": [
+        {
+          "id": "introduce",
+          "label": "Introduce yourself",
+          "success": "You make a useful professional connection.",
+          "failure": "Annalise is already in the middle of a conversation. Try again another day."
+        },
+        {
+          "id": "talk_strategy",
+          "label": "Talk campaign strategy",
+          "success": "You leave with a clearer plan and a useful perspective.",
+          "failure": "Your plan needs a little more work before it is ready for another opinion."
+        },
+        {
+          "id": "offer_coffee",
+          "label": "Buy a round of coffee",
+          "success": "The conversation continues and your professional rapport improves.",
+          "failure": "Everyone is already well supplied with coffee."
+        },
+        {
+          "id": "ask_introduction",
+          "label": "Ask for a professional introduction",
+          "success": "Annalise introduces you to someone who understands your next campaign challenge.",
+          "failure": "The timing is not right for an introduction today."
+        }
+      ]
+    }
+  }
+}
