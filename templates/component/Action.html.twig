@@ -28,13 +28,32 @@
 {% endif %}
 <li class="nav-item">
     <button type="button" class="nav-link lots-action-button"
-       {% if classicKey %}data-lots-classic-key="{{ classicKey }}"{% endif %}
+       {% if classicKey %}data-lots-classic-key="{{ classicKey }}" aria-keyshortcuts="{{ classicKey|upper }}"{% endif %}
        data-loading="addAttribute(disabled)"
        data-action="live#action"
        data-live-action-param="takeAction"
        data-live-character-param="{{ character.id }}"
        data-live-action-id-param="{{ action.id }}"
-    >{{ action.title }}</button>
+    >
+        {% if classicKey is not null and classicKey in action.title|lower %}
+            {% set marked = false %}
+            <span class="lots-action-label">
+                {%- for letter in action.title|split('') -%}
+                    {%- if not marked and letter|lower == classicKey -%}
+                        <span class="lots-key-letter">{{ letter }}</span>
+                        {%- set marked = true -%}
+                    {%- else -%}
+                        {{- letter -}}
+                    {%- endif -%}
+                {%- endfor -%}
+            </span>
+        {% else %}
+            <span class="lots-action-label">{{ action.title }}</span>
+            {% if classicKey is not null %}
+                <kbd class="lots-key-letter lots-key-prefix" aria-hidden="true">{{ classicKey|upper }}</kbd>
+            {% endif %}
+        {% endif %}
+    </button>
 
     {% if is_granted("ROLE_DEBUG") %}
         {%- set tooltip -%}
