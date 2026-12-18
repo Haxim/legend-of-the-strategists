@@ -78,7 +78,7 @@ class HealerTemplate implements SceneTemplateInterface
             $this->stage->paragraphs = [
                 new Paragraph(
                     "lotgd2.paragraph.healerTemplate.isDeadMessage",
-                    "You are dead and cannot get healing from the Healer's hut. Try waiting for a new day to continue playing."
+                    "You are in political exile. Make a comeback to restore your credibility."
                 ),
             ];
         } elseif ($healthHandler->getHealth($this->character) < $healthHandler->getMaxHealth($this->character)) {
@@ -205,7 +205,7 @@ class HealerTemplate implements SceneTemplateInterface
 
                 $actionGroup->addAction(new Action(
                     scene: $this->scene,
-                    title: "Heal {$partialHeal} points for {$partialPrice} gold",
+                    title: "Recover {$partialHeal} credibility for {$partialPrice} money",
                     parameters: ["op" => "heal", "amount" => $partialHeal, "price" => $partialPrice],
                     reference: self::ActionPartialHealing . ".$i",
                 ));

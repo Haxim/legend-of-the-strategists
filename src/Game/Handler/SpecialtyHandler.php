@@ -219,6 +219,7 @@ class SpecialtyHandler implements DiceBagAwareInterface
 
             // Reset first to 0
             $specialty->uses = 0;
+            $specialty->name = $this->specialtyRepository->find($specialty->id)?->name ?? $specialty->name;
 
             // Add uses-per-level
             $uses = intdiv($specialty->level, $usesPerLevel);
@@ -380,7 +381,7 @@ class SpecialtyHandler implements DiceBagAwareInterface
 
             $specialtyActionGroup = new ActionGroup(
                 id: "lotgd2.actionGroup.Specialty.{$specialty->id}",
-                title: "{$specialty->name} (Uses: {$specialty->uses})",
+                title: "{$specialtyEntity->name} (Uses: {$specialty->uses})",
                 weight: 100,
             );
 

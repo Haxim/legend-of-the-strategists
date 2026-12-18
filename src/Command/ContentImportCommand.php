@@ -133,7 +133,16 @@ final class ContentImportCommand extends Command
                 $config['text']['withdraw'] = 'You withdraw {{ amount }}. Your account balance is {{ goldInBank }}.';
                 break;
             case 'healer':
-                $config['text']['onHealEnoughGold'] = $location['heal_text'];
+                $config['actionGroupPotionTitle'] = 'Credibility';
+                $config['actionCompleteHealingTitle'] = 'Restore credibility';
+                $config['text'] = [
+                    'onEntryAndDamaged' => 'Restore your credibility for {{ price }} money.',
+                    'onEntryAndOverhealed' => 'Your credibility has returned to its usual maximum.',
+                    'onEntryAndHealthy' => 'Your credibility is already at full strength.',
+                    'onHealEnoughGold' => $location['heal_text'],
+                    'onHealAlert' => 'Credibility recovered: {{ amount }}.',
+                    'onHealNotEnoughGold' => 'You need {{ price }} money for that option.',
+                ];
                 break;
             case 'training':
                 $config['campLeader'] = $location['proprietor'];

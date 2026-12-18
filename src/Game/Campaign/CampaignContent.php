@@ -79,40 +79,56 @@ final class CampaignContent
     {
         $victories = $this->victories($character);
         $level = $character->level;
-        $quantity = $area === 'forest' && $victories >= 10 && $level >= 2 && $this->dice->chance(25)
-            ? min($level, $this->dice->pseudoBell(2, 3))
-            : 1;
-        $base = $level + match (true) {
-            $difficulty < 0 => -$this->dice->pseudoBell(0, 3),
-            $difficulty > 0 => $this->dice->pseudoBell(1, 2),
-            default => 0,
-        };
         $pool = array_filter($this->table('opponents.tsv'), static fn (array $row): bool =>
             (int) $row[$area] === 1 && (int) $row['minimum_victories'] <= $victories && (int) $row['level'] <= 16
         );
+        if (!$pool) {
+            return [];
+        }
+        if ($area === 'graveyard') {
+            $row = $this->dice->pick($pool)[0];
+            $stats = $this->handlers->get(\LotGD2\Game\Handler\StatsHandler::class);
+            $range = max(2, (int) ceil($level / 1.5 + 1.5 * sqrt($victories)));
+            $row['attack'] = max(2, $stats->getTotalAttack($character) - $this->dice->pseudoBell(2, $range));
+            $row['defence'] = max(2, $stats->getTotalDefense($character) - $this->dice->pseudoBell(2, $range));
+            $row['credibility'] = $level * 5 + 50 + 2 * $victories;
+            $row['level'] = $level;
+            return [$this->fighter($row)];
+        }
+
+        $high = $level + $difficulty;
+        if ($this->dice->pseudoBell(0, 2) === 1) {
+            $high += (int) ($this->dice->pseudoBell(1, 5) === 1) - (int) ($this->dice->pseudoBell(1, 3) === 1);
+        }
+        $low = $high;
+        $count = 1;
+        if ($victories >= 10 && $level > 1 && $this->dice->pseudoBell(1, 100) <= 25) {
+            $count = $this->dice->pseudoBell(2, 3);
+            if ($difficulty < 0) {
+                $count -= $this->dice->pseudoBell(0, 3);
+                $low -= $this->dice->pseudoBell(1, 2);
+            } elseif ($difficulty > 0) {
+                $count += $this->dice->pseudoBell(1, 2);
+                $high += $this->dice->pseudoBell(0, 1);
+                $low = $high - 1;
+            }
+            $count = max(1, min($level, $count));
+        }
+        $high = min(16, max(1, $high));
+        $low = min($high, max(1, $count > 1 ? $low : $high));
+        $eligible = array_filter($pool, static fn (array $row): bool => (int) $row['level'] >= $low && (int) $row['level'] <= $high);
+        if (!$eligible) {
+            $distance = min(array_map(static fn (array $row): int => abs((int) $row['level'] - $high), $pool));
+            $eligible = array_filter($pool, static fn (array $row): bool => abs((int) $row['level'] - $high) === $distance);
+        }
         $group = [];
-        for ($index = 0; $index < $quantity && $pool; ++$index) {
-            $target = $base;
-            if ($this->dice->pseudoBell(0, 2) === 1) {
-                $target += (int) ($this->dice->pseudoBell(1, 5) === 1) - (int) ($this->dice->pseudoBell(1, 3) === 1);
-            }
-            if ($quantity > 1) {
-                $target += $this->dice->pseudoBell(-1, $difficulty > 0 ? 1 : 0);
-            }
-            $target = max(1, min(16, $target));
-            $distance = min(array_map(static fn (array $row): int => abs((int) $row['level'] - $target), $pool));
-            $eligible = array_filter($pool, static fn (array $row): bool => abs((int) $row['level'] - $target) === $distance);
-            $row = $this->dice->pick($area === 'graveyard' ? $pool : $eligible)[0];
-            if ($area === 'graveyard') {
-                $stats = $this->handlers->get(\LotGD2\Game\Handler\StatsHandler::class);
-                $range = max(2, (int) ceil($level / 1.5 + 1.5 * sqrt($victories)));
-                $row['attack'] = max(2, $stats->getTotalAttack($character) - $this->dice->pseudoBell(2, $range));
-                $row['defence'] = max(2, $stats->getTotalDefense($character) - $this->dice->pseudoBell(2, $range));
-                $row['credibility'] = $level * 5 + 50 + 2 * $victories;
-                $row['level'] = $level;
-            }
-            $group[] = $this->fighter($row);
-            $pool = array_filter($pool, static fn (array $candidate): bool => $candidate['id'] !== $row['id']);
+        foreach ($this->dice->pick($eligible, min($count, count($eligible))) as $row) {
+            $bonus = $this->allocate($character, .25 + $victories / 1000);
+            $premium = 1 + max(.01, (30 - round(sqrt($victories) / 2)) / 1000) * ($bonus[0] + $bonus[1]) + .001 * $bonus[2];
+            $difficultyMultiplier = $difficulty > 0 ? 1.1 : 1;
+            $row['money'] = (int) round((int) $row['money'] * $premium * $difficultyMultiplier);
+            $row['experience'] = (int) round((int) $row['experience'] * $premium * $difficultyMultiplier);
+            $group[] = $this->fighter($row, $bonus);
         }
         return $group;
     }
