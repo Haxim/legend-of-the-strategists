@@ -5,4 +5,28 @@
        data-live-character-param="{{ character.id }}"
        data-live-action-id-param="{{ action.id }}"
     >{{ action.title }}</button>
+
+    {% if is_granted("ROLE_DEBUG") %}
+        {%- set tooltip -%}
+            <div class="tooltip debug">
+                <dl>
+                    <dt>id</dt>
+                    <dd>{{ action.id }}</dd>
+                    <dt>reference</dt>
+                    <dd>{{ action.reference ?? 'null' }}</dd>
+                    <dt>parameters</dt>
+                    <dd class="font-monospace preserve-breaks">{% if action.parameters|length == 0 %}{}{% else %}{
+                            {% for param, value in action.parameters -%}
+                                &nbsp;- {{ param }}: {{ value|stringify }},
+                            {% endfor -%}
+                            }{% endif %}</dd>
+                </dl>
+            </div>
+        {%- endset -%}
+        <button type="button"
+                aria-label="Debug details for {{ action.title }}"
+                class="btn btn-outline-info lots-debug-action"
+                data-bs-toggle="tooltip" data-bs-html="true" data-bs-title="{{ tooltip|escape("html") }}"
+        >!</button>
+    {% endif %}
 </li>

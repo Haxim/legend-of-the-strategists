@@ -138,6 +138,7 @@ html[data-lots-theme="dark"]:has(.lots-gamepage) {
 .lots-action-button::before { content: ""; display: inline-block; width: .42em; height: .42em; border-top: 2px solid var(--lots-accent); border-right: 2px solid var(--lots-accent); transform: rotate(45deg) translateY(-.12em); flex: 0 0 auto; }
 .lots-action-button:hover { background: var(--lots-soft); color: var(--lots-accent); }
 .lots-action-button:disabled { opacity: .6; cursor: wait; }
+.lots-debug-action { color: var(--lots-muted); font-size: .75rem; padding: .15rem .4rem; border: 1px solid var(--lots-rule); border-radius: 3px; cursor: help; }
 .lots-no-actions { margin: .5rem; color: var(--lots-muted); }
 
 .lots-character, .lots-meters, .lots-details { padding: .85rem .9rem; }
