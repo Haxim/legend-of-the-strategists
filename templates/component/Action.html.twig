@@ -1,5 +1,34 @@
+{# Classic bindings verified in NB-Core/lotgd's village.php, Nav/VillageNav.php,
+   Forest.php, healer.php and Battle.php. Fight and Run use their original first letters.
+   There is deliberately no fallback to a letter from an unmatched action's label. #}
+{% set navigationKeys = {
+    'The forest': 'f',
+    "Bluspring's Warrior Training": 'u',
+    "MightyE's weapons": 'w',
+    'Pegasus armors': 'a',
+    'Ye Olde Bank': 'b',
+    "The Boar's Head": 'i',
+    "Healer's Hut": 'h',
+    'Back to the village': 'v',
+    'Back to the forest': 'f'
+} %}
+{% set battleKeys = {
+    'lotgd2.action.attack': 'f',
+    'lotgd2.action.flee': 'r',
+    'lotgd2.action.auto5': '5',
+    'lotgd2.action.auto10': '1',
+    'lotgd2.action.autoAll': 'u'
+} %}
+{% set searchKeys = {'-1': 's', '0': 'l', '1': 't'} %}
+{% set classicKey = battleKeys[action.reference ?? ''] ?? null %}
+{% if classicKey is null and (action.parameters.op ?? null) == 'search' %}
+    {% set classicKey = searchKeys[action.parameters.level ?? ''] ?? null %}
+{% elseif classicKey is null and action.parameters is empty %}
+    {% set classicKey = navigationKeys[action.title] ?? null %}
+{% endif %}
 <li class="nav-item">
     <button type="button" class="nav-link lots-action-button"
+       {% if classicKey %}data-lots-classic-key="{{ classicKey }}"{% endif %}
        data-loading="addAttribute(disabled)"
        data-action="live#action"
        data-live-action-param="takeAction"

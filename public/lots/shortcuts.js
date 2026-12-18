@@ -7,15 +7,10 @@
     try { enabled = localStorage.getItem(preference) !== 'off'; } catch {}
 
     function assignKeys() {
-        const available = new Set('abcdefghijklmnopqrstuvwxyz');
         const bindings = new Map();
         for (const button of document.querySelectorAll(actions)) {
-            const label = button.textContent.trim();
-            const letters = label.toLowerCase().replace(/^(the|a|an)\s+/, '').match(/[a-z]/g) ?? [];
-            // Keep moderator test actions clickable without giving them single-key bindings.
-            const key = enabled && !label.startsWith('#!') && letters.find(letter => available.has(letter));
-            if (key) {
-                available.delete(key);
+            const key = button.dataset.lotsClassicKey;
+            if (enabled && key && !bindings.has(key)) {
                 bindings.set(key, button);
                 button.dataset.lotsKey = key;
                 button.setAttribute('aria-keyshortcuts', key.toUpperCase());
@@ -59,7 +54,7 @@
     });
     document.addEventListener('keydown', event => {
         if (!enabled || event.defaultPrevented || event.repeat || event.isComposing ||
-            event.ctrlKey || event.altKey || event.metaKey || event.shiftKey || !/^[a-z]$/i.test(event.key)) return;
+            event.ctrlKey || event.altKey || event.metaKey || event.shiftKey || !/^[a-z0-9]$/i.test(event.key)) return;
         if (event.target instanceof Element && event.target.closest(typing)) return;
         if (document.querySelector('dialog[open], .modal.show, [aria-modal="true"]')) return;
 
