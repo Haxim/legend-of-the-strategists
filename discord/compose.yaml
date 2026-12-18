@@ -1,0 +1,24 @@
+# Overlay for /opt/lots/compose.yaml. Relative paths use the FIRST file's directory.
+services:
+  discord:
+    build: ./game/discord
+    restart: unless-stopped
+    depends_on:
+      database:
+        condition: service_healthy
+    environment:
+      APP_ENV: dev
+      APP_DEBUG: "0"
+      APP_SECRET: ${APP_SECRET:?missing APP_SECRET}
+      DATABASE_URL: "mysql://${MARIADB_USER}:${MARIADB_PASSWORD}@database:3306/${MARIADB_DATABASE}?charset=utf8mb4"
+      LOTS_GUILD: ${LOTS_GUILD:-}
+      LOTS_USER: ${LOTS_USER:-}
+      LOTS_CHARACTER: ${LOTS_CHARACTER:-}
+      LOTS_BOT_TOKEN: ${LOTS_BOT_TOKEN:-}
+    volumes:
+      - ./game:/var/www/html:ro
+    tmpfs:
+      - /var/www/html/var:uid=33,gid=33,mode=0750
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]

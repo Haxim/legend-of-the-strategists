@@ -1,0 +1,123 @@
+<?php
+declare(strict_types=1);
+
+namespace LotGD2\Command;
+
+use Doctrine\ORM\EntityManagerInterface;
+use LotGD2\Entity\ActionGroup;
+use LotGD2\Entity\Mapped\Character;
+use LotGD2\Entity\Mapped\Stage;
+use LotGD2\Game\GameLoop;
+use LotGD2\Game\Handler\HealthHandler;
+use LotGD2\Game\Handler\WealthHandler;
+use LotGD2\Twig\ParseRuntime;
+use Symfony\Component\Console\Attribute\AsCommand;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Input\InputArgument;
+use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Output\OutputInterface;
+
+#[AsCommand(name: 'lots:discord', description: 'Read a stage or submit a visible choice for the local Discord adapter')]
+final class DiscordStageCommand extends Command
+{
+    public function __construct(
+        private readonly EntityManagerInterface $em,
+        private readonly GameLoop $game,
+        private readonly ParseRuntime $parser,
+        private readonly HealthHandler $health,
+        private readonly WealthHandler $wealth,
+    ) {
+        parent::__construct();
+    }
+
+    protected function configure(): void
+    {
+        $this->addArgument('character', InputArgument::REQUIRED)
+            ->addArgument('choice', InputArgument::OPTIONAL);
+    }
+
+    protected function execute(InputInterface $input, OutputInterface $output): int
+    {
+        $id = (int) $input->getArgument('character');
+        $choice = $input->getArgument('choice');
+        $db = $this->em->getConnection();
+        $json = $db->transactional(function () use ($db, $id, $choice): string {
+            // Serialize Discord requests before Doctrine loads the character or stage.
+            if (!$db->fetchOne('SELECT id FROM `character` WHERE id = ? FOR UPDATE', [$id])) {
+                throw new \RuntimeException('Unknown character ID');
+            }
+            $character = $this->em->find(Character::class, $id);
+            $this->game->setCharacter($character);
+            $stage = $this->game->getStage($character);
+            $choices = $this->choices($stage);
+            $stale = $choice !== null && !isset($choices[$choice]);
+            if ($choice !== null && !$stale) {
+                // Rotate even if the game reuses the same action ID for another round.
+                $stage->properties = [...($stage->properties ?? []), 'lots.discord.turn' => bin2hex(random_bytes(12))];
+                $stage = $this->game->takeAction($character, $choices[$choice]->id);
+                $choices = $this->choices($stage);
+            }
+            $lines = [];
+            foreach ($stage->paragraphs ?? [] as $paragraph) {
+                $lines[] = $this->plain($paragraph->text, ['character' => $character, ...$paragraph->context]);
+            }
+            $battle = [];
+            $web = false;
+            foreach ($stage->attachments ?? [] as $attachment) {
+                $state = $attachment['data']['battleState'] ?? null;
+                if (!$state) {
+                    $web = true;
+                    continue;
+                }
+                $enemy = $state->badGuy;
+                $battle[] = "{$enemy->name} (Lv {$enemy->level})  HP {$enemy->health}/{$enemy->maxHealth}";
+                foreach (array_slice($state->messageRounds, -1) as $round) {
+                    foreach ($round->messages as $message) {
+                        $battle[] = $this->plain($message->message, $message->context);
+                    }
+                }
+            }
+            $buttons = [];
+            foreach ($choices as $key => $action) {
+                $buttons[] = ['key' => (string) $key, 'label' => strip_tags((string) $action->title)];
+            }
+            return json_encode([
+                'name' => $character->name, 'level' => $character->level,
+                'hp' => $this->health->getHealth($character), 'max' => $this->health->getMaxHealth($character),
+                'turns' => $this->health->getTurns($character), 'gold' => $this->wealth->getGold($character),
+                'title' => $stage->title, 'text' => implode("\n", $lines), 'battle' => implode("\n", $battle),
+                'web' => $web, 'stale' => $stale, 'actions' => $buttons,
+            ], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
+        });
+        $output->writeln($json, OutputInterface::OUTPUT_RAW);
+        return Command::SUCCESS;
+    }
+
+    private function plain(string $text, array $context): string
+    {
+        $html = $this->parser->parse($text, $context);
+        return trim(html_entity_decode(strip_tags(str_replace(['</p>', '<br>', '<br/>'], "\n", $html)), ENT_QUOTES | ENT_HTML5));
+    }
+
+    private function choices(Stage $stage): array
+    {
+        $choices = [];
+        $ids = [];
+        foreach ($stage->actionGroups as $group) {
+            if ($group->getId() === ActionGroup::HIDDEN || str_contains(strtolower($group->getId()), 'cheat')) {
+                continue;
+            }
+            foreach ($group->getActions() as $action) {
+                if (($action->parameters['op'] ?? '') === 'cheat' || !trim((string) $action->title)) {
+                    continue;
+                }
+                $ids[$action->id] = $action;
+            }
+        }
+        $revision = json_encode([$stage->owner->id, $stage->scene?->id, $stage->properties['lots.discord.turn'] ?? '', array_keys($ids)], JSON_THROW_ON_ERROR);
+        foreach ($ids as $action) {
+            $choices[substr(hash('sha256', $revision . ':' . $action->id), 0, 32)] = $action;
+        }
+        return $choices;
+    }
+}

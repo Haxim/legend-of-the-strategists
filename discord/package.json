@@ -1,0 +1,7 @@
+{
+  "name": "lots-discord",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {"test": "node --test view.test.mjs"},
+  "dependencies": {"discord.js": "14.28.1"}
+}
