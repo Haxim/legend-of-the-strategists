@@ -24,11 +24,12 @@ const busy = new Set();
 async function handle(i) {
   const start = i.isChatInputCommand() && i.commandName === 'lots';
   const select = i.isStringSelectMenu() && i.customId === 'lots:character' && /^[1-9]\d{0,9}$/.test(i.values[0]);
+  const pick = i.isButton() && /^lots:c:[1-9]\d{0,9}$/.test(i.customId);
   const rosterPage = i.isButton() && /^lots:r\d{1,5}$/.test(i.customId);
   const actionMenu = i.isStringSelectMenu() && /^lots:[1-9]\d{0,9}:actions$/.test(i.customId)
     && /^[a-f0-9]{32}$/.test(i.values[0]);
   const action = i.isButton() && /^lots:[1-9]\d{0,9}:([a-f0-9]{32}|p\d{1,5})$/.test(i.customId);
-  if (!start && !select && !rosterPage && !action && !actionMenu) return;
+  if (!start && !select && !pick && !rosterPage && !action && !actionMenu) return;
 
   const reply = content => i.reply({content,flags:MessageFlags.Ephemeral});
   if (!allowed(i,config)) return reply('This game is available in its configured server.');
@@ -41,7 +42,7 @@ async function handle(i) {
 
     const [, selectedId, buttonKey] = action || actionMenu ? i.customId.split(':') : [];
     const key = actionMenu ? i.values[0] : buttonKey;
-    const characterId = select ? i.values[0] : selectedId;
+    const characterId = pick ? i.customId.slice(7) : select ? i.values[0] : selectedId;
     const args = ['bin/console','lots:discord','--no-interaction','--no-ansi',discordId];
     if (characterId) args.push(characterId);
     if (key && !key.startsWith('p')) args.push(key);

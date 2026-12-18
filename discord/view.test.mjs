@@ -1,73 +1,81 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {view,allowed,roster} from './view.mjs';
-const state = {text:'@everyone '.repeat(600),battle:null,name:'Player',title:'Forest',actions:[]};
-test('only the configured server',()=>{
-  const i={guildId:'123',user:{id:'42'}};
-  assert.ok(allowed(i,{guild:'123',user:'42'}));
-  assert.ok(!allowed(i,{guild:'456',user:'42'}));
-});
-test('long lists paginate through an action menu',()=>{
-  const actions=Array.from({length:45},(_,n)=>({key:String(n).padStart(32,'0'),label:'a'.repeat(112),group:'Places'}));
-  const msg=view({...state,actions},1,42);
-  const menu=msg.components[0].toJSON().components[0];
-  assert.equal(menu.custom_id,'lots:42:actions');
-  assert.equal(menu.options.length,20);
-  assert.equal(menu.options[0].value,actions[25].key);
-  assert.equal(menu.options[0].description,'Places');
-  assert.equal(msg.components[1].toJSON().components.length,3);
-  assert.ok(msg.embeds[0].toJSON().description.length<=4096);
-  assert.deepEqual(msg.allowedMentions.parse,[]);
+import {view, allowed, roster} from './view.mjs';
+
+const state = {text: '@everyone '.repeat(600), battle: null, name: 'Player', title: 'Forest', actions: []};
+const rowsOf = message => message.components.map(row => row.toJSON().components);
+
+test('only the configured server', () => {
+  const interaction = {guildId: '123', user: {id: '42'}};
+  assert.ok(allowed(interaction, {guild: '123'}));
+  assert.ok(!allowed(interaction, {guild: '456'}));
 });
 
-test('combat prioritizes attack and flee, then skills, with compact stats',()=>{
+test('the village uses short icon buttons, two across', () => {
+  const labels = ['The forest', "Bluspring's Warrior Training", "MightyE's weapons", 'Pegasus armors', 'Ye Olde Bank', "The Boar's Head"];
+  const message = view({...state, title:'Village square', actions: labels.map((label, key) => ({label,key}))}, 0, 42);
+  const rows = rowsOf(message);
+  assert.deepEqual(rows.slice(0, 3).map(row => row.map(button => button.label)), [
+    ['Forest', 'Training'], ['Weapons', 'Armour'], ['Bank', 'Inn'],
+  ]);
+  assert.deepEqual(rows[0].map(button => button.emoji.name), ['🌲', '🎯']);
+  assert.match(message.embeds[0].toJSON().title, /^🏘️/);
+});
+
+test('long lists paginate using buttons, with room for utilities and a website link', () => {
+  const actions = Array.from({length:45}, (_, i) => ({key: String(i).padStart(32,'0'), label:'a'.repeat(112)}));
+  const message = view({...state, actions, web:true}, 1, 42, 'https://game.example');
+  const rows = rowsOf(message);
+  assert.deepEqual(rows.map(row => row.length), [2,2,2,2,5]);
+  assert.equal(rows[0][0].custom_id, 'lots:42:' + actions[8].key);
+  assert.equal(rows[0][0].label.length, 80);
+  assert.ok(rows.flat().every(control => control.type === 2));
+  assert.equal(rows.at(-1).at(-1).url, 'https://game.example');
+  assert.ok(message.embeds[0].toJSON().description.length <= 4096);
+  assert.deepEqual(message.allowedMentions.parse, []);
+});
+
+test('combat keeps attack and flee in their own row and gives skills and auto-fight distinct icons', () => {
   const actions = [
     {key:'1'.repeat(32), label:'Flee', kind:'flee'},
-    {key:'2'.repeat(32), label:'Five rounds', kind:'other', group:'Auto'},
+    {key:'2'.repeat(32), label:'for 5 rounds', kind:'other', group:'Auto'},
     {key:'3'.repeat(32), label:'Attack', kind:'attack'},
     {key:'4'.repeat(32), label:'Use Riposte', kind:'skill', group:'Skills'},
   ];
-  const battle={name:'Goblin',level:2,hp:5,max:10,round:3,messages:['Last hit: ' + 'x'.repeat(1100)]};
-  const message=view({...state,actions,battle,hp:18,max:20,turns:7,gold:125,level:2},0,42);
-  const [primary,more]=message.components.map(row=>row.toJSON().components);
-  assert.deepEqual(primary.map(button=>button.label),['Attack','Flee']);
-  assert.equal(more[0].options[0].label,'Use Riposte');
-  assert.equal(more[0].options[0].value,actions[3].key);
-  const embed=message.embeds[0].toJSON();
+  const battle = {name:'Goblin',level:2,hp:5,max:10,round:3,messages:['Last hit: ' + 'x'.repeat(1100)]};
+  const message = view({...state,actions,battle,hp:18,max:20,turns:7,gold:125,level:2},0,42);
+  const [primary, other] = rowsOf(message);
+  assert.deepEqual(primary.map(button => button.label), ['Attack','Flee']);
+  assert.deepEqual(primary.map(button => button.emoji.name), ['⚔️','🏃']);
+  assert.deepEqual(other.map(button => button.label), ['Use Riposte','5 rounds']);
+  assert.deepEqual(other.map(button => button.emoji.name), ['✨','⏩']);
+  const embed = message.embeds[0].toJSON();
   assert.match(embed.description,/Goblin.*5\/10 HP/);
-  assert.equal(embed.fields[0].name,'Round 3');
-  assert.ok(embed.fields[0].value.length<=1024);
-  assert.deepEqual(embed.fields.slice(1),[
-    {name:'Health',value:'18/20',inline:true},
-    {name:'Turns',value:'7',inline:true},
-    {name:'Gold',value:'125',inline:true},
+  assert.equal(embed.fields[0].name,'📜 Round 3');
+  assert.ok(embed.fields[0].value.length <= 1024);
+  assert.deepEqual(embed.fields.slice(1), [
+    {name:'❤️ Health',value:'**18/20**',inline:true},
+    {name:'⏳ Turns',value:'**7**',inline:true},
+    {name:'🪙 Gold',value:'**125**',inline:true},
   ]);
 });
 
-test('web-only controls have a direct website button',()=>{
-  const message=view({...state,web:true},0,1,'https://game.example');
-  assert.equal(message.components[0].toJSON().components.at(-1).url,'https://game.example');
+test('empty scenes retain refresh and stale feedback', () => {
+  const message = view({...state,stale:true},9,42);
+  assert.match(message.embeds[0].toJSON().description,/expired/);
+  assert.equal(rowsOf(message)[0][0].custom_id,'lots:42:p0');
 });
 
-test('empty scene can refresh and explains stale buttons',()=>{
-  const msg=view({...state,stale:true},9,42);
-  assert.match(msg.embeds[0].toJSON().description,/expired/);
-  assert.equal(msg.components[0].toJSON().components[0].custom_id,'lots:42:p0');
+test('all eight character slots are buttons and a larger roster paginates', () => {
+  const characters = Array.from({length: 10}, (_, i) => ({id:String(i+1),name:'Character '+(i+1),level:1}));
+  const first = rowsOf(roster(characters.slice(0, 8),0,'https://game.example'));
+  assert.deepEqual(first.map(row => row.length), [2,2,2,2]);
+  assert.equal(first[0][0].custom_id, 'lots:c:1');
+  const pageTwo = rowsOf(roster(characters,1,'https://game.example'));
+  assert.deepEqual(pageTwo[0].map(button => button.custom_id), ['lots:c:9','lots:c:10']);
+  assert.equal(pageTwo[1][0].custom_id,'lots:r0');
 });
 
-test('all eight slots are selectable and a larger roster paginates', () => {
-  const characters = Array.from({length: 27}, (_, index) => ({
-    id: String(index + 1), name: 'Character ' + (index + 1), level: 1,
-  }));
-  const first = roster(characters.slice(0, 8), 0, 'https://game.example');
-  assert.equal(first.components[0].toJSON().components[0].options.length, 8);
-  const second = roster(characters, 1, 'https://game.example');
-  assert.deepEqual(second.components[0].toJSON().components[0].options.map(option => option.value), ['26', '27']);
-  assert.equal(second.components[1].toJSON().components[0].custom_id, 'lots:r0');
-});
-
-test('an account without characters gets the website link', () => {
-  const message = roster([], 0, 'https://game.example');
-  assert.match(message.content, /https:\/\/game\.example/);
-  assert.deepEqual(message.components, []);
+test('an account without characters gets a direct website button', () => {
+  assert.equal(rowsOf(roster([],0,'https://game.example'))[0][0].url, 'https://game.example');
 });
