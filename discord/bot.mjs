@@ -25,8 +25,10 @@ async function handle(i) {
   const start = i.isChatInputCommand() && i.commandName === 'lots';
   const select = i.isStringSelectMenu() && i.customId === 'lots:character' && /^[1-9]\d{0,9}$/.test(i.values[0]);
   const rosterPage = i.isButton() && /^lots:r\d{1,5}$/.test(i.customId);
+  const actionMenu = i.isStringSelectMenu() && /^lots:[1-9]\d{0,9}:actions$/.test(i.customId)
+    && /^[a-f0-9]{32}$/.test(i.values[0]);
   const action = i.isButton() && /^lots:[1-9]\d{0,9}:([a-f0-9]{32}|p\d{1,5})$/.test(i.customId);
-  if (!start && !select && !rosterPage && !action) return;
+  if (!start && !select && !rosterPage && !action && !actionMenu) return;
 
   const reply = content => i.reply({content,flags:MessageFlags.Ephemeral});
   if (!allowed(i,config)) return reply('This game is available in its configured server.');
@@ -37,7 +39,8 @@ async function handle(i) {
     if (start) await i.deferReply({flags:MessageFlags.Ephemeral});
     else await i.deferUpdate();
 
-    const [, selectedId, key] = action ? i.customId.split(':') : [];
+    const [, selectedId, buttonKey] = action || actionMenu ? i.customId.split(':') : [];
+    const key = actionMenu ? i.values[0] : buttonKey;
     const characterId = select ? i.values[0] : selectedId;
     const args = ['bin/console','lots:discord','--no-interaction','--no-ansi',discordId];
     if (characterId) args.push(characterId);
@@ -52,7 +55,7 @@ async function handle(i) {
     } else if (result.status === 'unavailable') {
       await i.editReply({content:'That character is unavailable. Run /lots to choose one of your characters.', embeds:[], components:[]});
     } else if (result.status === 'stage') {
-      await i.editReply(view(result, key?.startsWith('p') ? Number(key.slice(1)) : 0, characterId));
+      await i.editReply(view(result, key?.startsWith('p') ? Number(key.slice(1)) : 0, characterId, config.gameUrl));
     } else {
       throw new Error('Unexpected game response');
     }

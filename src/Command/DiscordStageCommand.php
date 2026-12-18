@@ -8,6 +8,7 @@ use LotGD2\Entity\ActionGroup;
 use LotGD2\Entity\Mapped\Character;
 use LotGD2\Entity\Mapped\Stage;
 use LotGD2\Entity\Mapped\User;
+use LotGD2\Game\Battle\Battle;
 use LotGD2\Game\GameLoop;
 use LotGD2\Game\Handler\HealthHandler;
 use LotGD2\Game\Handler\WealthHandler;
@@ -78,14 +79,14 @@ final class DiscordStageCommand extends Command
             if ($choice !== null && !$stale) {
                 // Rotate even if the game reuses the same action ID for another round.
                 $stage->properties = [...($stage->properties ?? []), 'lots.discord.turn' => bin2hex(random_bytes(12))];
-                $stage = $this->game->takeAction($character, $choices[$choice]->id);
+                $stage = $this->game->takeAction($character, $choices[$choice]['action']->id);
                 $choices = $this->choices($stage);
             }
             $lines = [];
             foreach ($stage->paragraphs ?? [] as $paragraph) {
                 $lines[] = $this->plain($paragraph->text, ['character' => $character, ...$paragraph->context]);
             }
-            $battle = [];
+            $battle = null;
             $web = false;
             foreach ($stage->attachments ?? [] as $attachment) {
                 $state = $attachment['data']['battleState'] ?? null;
@@ -94,22 +95,38 @@ final class DiscordStageCommand extends Command
                     continue;
                 }
                 $enemy = $state->badGuy;
-                $battle[] = "{$enemy->name} (Lv {$enemy->level})  HP {$enemy->health}/{$enemy->maxHealth}";
-                foreach (array_slice($state->messageRounds, -1) as $round) {
-                    foreach ($round->messages as $message) {
-                        $battle[] = $this->plain($message->message, $message->context);
-                    }
+                $round = array_slice($state->messageRounds, -1)[0] ?? null;
+                $messages = [];
+                foreach ($round?->messages ?? [] as $message) {
+                    $messages[] = $this->plain($message->message, $message->context);
                 }
+                $battle = [
+                    'name' => $enemy->name, 'level' => $enemy->level,
+                    'hp' => $enemy->health, 'max' => $enemy->maxHealth,
+                    'round' => $round?->round, 'messages' => $messages,
+                ];
             }
             $buttons = [];
-            foreach ($choices as $key => $action) {
-                $buttons[] = ['key' => (string) $key, 'label' => strip_tags((string) $action->title)];
+            foreach ($choices as $key => ['action' => $action, 'group' => $group]) {
+                $kind = match ($action->reference) {
+                    Battle::FightActionAttack => 'attack',
+                    Battle::FightActionFlee => 'flee',
+                    default => $action->getParameter(Battle::FightActionParam) === Battle::SkillFightActionParamValue
+                        ? 'skill'
+                        : 'other',
+                };
+                $buttons[] = [
+                    'key' => (string) $key,
+                    'label' => trim(strip_tags((string) $action->title)),
+                    'group' => trim(strip_tags((string) $group)),
+                    'kind' => $kind,
+                ];
             }
             return json_encode([
                 'status' => 'stage', 'name' => $character->name, 'level' => $character->level,
                 'hp' => $this->health->getHealth($character), 'max' => $this->health->getMaxHealth($character),
                 'turns' => $this->health->getTurns($character), 'gold' => $this->wealth->getGold($character),
-                'title' => $stage->title, 'text' => implode("\n", $lines), 'battle' => implode("\n", $battle),
+                'title' => $stage->title, 'text' => implode("\n", $lines), 'battle' => $battle,
                 'web' => $web, 'stale' => $stale, 'actions' => $buttons,
             ], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
         });
@@ -141,12 +158,12 @@ final class DiscordStageCommand extends Command
                 if (($action->parameters['op'] ?? '') === 'cheat' || !trim((string) $action->title)) {
                     continue;
                 }
-                $ids[$action->id] = $action;
+                $ids[$action->id] = ['action' => $action, 'group' => $group->getTitle()];
             }
         }
         $revision = json_encode([$stage->owner->id, $stage->scene?->id, $stage->properties['lots.discord.turn'] ?? '', array_keys($ids)], JSON_THROW_ON_ERROR);
-        foreach ($ids as $action) {
-            $choices[substr(hash('sha256', $revision . ':' . $action->id), 0, 32)] = $action;
+        foreach ($ids as $id => $entry) {
+            $choices[substr(hash('sha256', $revision . ':' . $id), 0, 32)] = $entry;
         }
         return $choices;
     }
