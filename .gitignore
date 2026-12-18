@@ -32,3 +32,6 @@ phpstan.neon
 ###< phpstan/phpstan ###
 
 .phpunit.cache
+### Legend of the Strategists ###
+/deploy/docker/.env
+/deploy/docker/backups/

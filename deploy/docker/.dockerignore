@@ -1,0 +1,7 @@
+.env
+backups/
+game/.git/
+game/.env.local
+game/vendor/
+game/node_modules/
+game/var/
