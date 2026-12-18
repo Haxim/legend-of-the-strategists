@@ -48,7 +48,10 @@
         </main>
 
         <aside class="lots-actions" aria-labelledby="lots-actions-title">
-            <h2 class="lots-panel-title" id="lots-actions-title">Actions</h2>
+            <div class="lots-panel-title lots-actions-heading">
+                <h2 id="lots-actions-title">Actions</h2>
+                <button type="button" hidden data-lots-shortcut-toggle aria-pressed="true" aria-label="Letter shortcuts">Keys</button>
+            </div>
             <nav aria-label="Scene actions">
                 {% set ungrouped = stage.actionGroups['lotgd.actionGroup.empty'].actions ?? [] %}
                 {% if ungrouped is not empty %}

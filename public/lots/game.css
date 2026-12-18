@@ -180,3 +180,31 @@ html[data-lots-theme="dark"]:has(.lots-gamepage) {
     .lots-scene { min-height: 0; }
     .lots-action-button { min-height: 44px; }
 }
+
+.lots-actions-heading { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.lots-actions-heading h2 { margin: 0; font: inherit; }
+.lots-actions-heading button {
+    border: 1px solid #8c7769;
+    border-radius: 3px;
+    padding: .15rem .4rem;
+    color: #fff7ef;
+    font: 600 .72rem/1.5 system-ui, sans-serif;
+    letter-spacing: 0;
+    cursor: pointer;
+}
+.lots-actions-heading button[aria-pressed="false"] { opacity: .65; }
+.lots-actions-heading button:focus-visible { outline-color: #ff9e6c; }
+.lots-action-button[data-lots-key]::after {
+    content: attr(data-lots-key);
+    margin-left: auto;
+    flex: 0 0 auto;
+    align-self: center;
+    min-width: 1.3rem;
+    padding: .05rem .18rem;
+    border: 1px solid var(--lots-rule);
+    border-radius: 3px;
+    color: var(--lots-muted);
+    font: 600 .7rem/1.25 system-ui, sans-serif;
+    text-align: center;
+    text-transform: uppercase;
+}
