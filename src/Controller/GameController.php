@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace LotGD2\Controller;
 
 use LotGD2\Entity\Mapped\Character;
+use LotGD2\Security\CharacterAccess;
 use LotGD2\Game\Error\InvalidActionError;
 use LotGD2\Game\GameLoop;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -17,6 +18,7 @@ class GameController extends AbstractController
     #[IsGranted("ROLE_USER")]
     public function view(
         GameLoop $gameLoop,
+        CharacterAccess $access,
         ?Character $character = null,
     ): Response {
         if (null === $character) {
@@ -24,6 +26,7 @@ class GameController extends AbstractController
             return $this->redirectToRoute("lotgd_main");
         }
 
+        $access->requireOwnership($character);
         $gameLoop->setCharacter($character);
 
         return $this->render("game/view.html.twig", [
@@ -35,9 +38,11 @@ class GameController extends AbstractController
     #[IsGranted("ROLE_USER")]
     public function takeAction(
         GameLoop $gameLoop,
+        CharacterAccess $access,
         Character $character,
         string $action,
     ): Response {
+        $access->requireOwnership($character);
         try {
             $gameLoop->setCharacter($character);
             $stage = $gameLoop->takeAction($character, $action);

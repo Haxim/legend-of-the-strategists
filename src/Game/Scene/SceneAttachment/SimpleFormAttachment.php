@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace LotGD2\Game\Scene\SceneAttachment;
 
 use Doctrine\ORM\EntityManagerInterface;
+use LotGD2\Security\CharacterAccess;
 use LotGD2\Game\Stage\ActionService;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -42,10 +43,12 @@ final class SimpleFormAttachment extends AbstractController implements SceneAtta
 
     #[LiveAction]
     public function save(
+        CharacterAccess $access,
         ActionService $actionService,
         LoggerInterface $logger,
         EntityManagerInterface $entityManager,
     ): void {
+        $access->requireStageOwnership($this->character, $this->stage->owner);
         $this->submitForm();
 
         $actionId = (string)($this->config["actionId"] ?? "");

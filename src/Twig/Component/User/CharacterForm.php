@@ -7,7 +7,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use LotGD2\Entity\Mapped\Character;
 use LotGD2\Form\CharacterType;
 use LotGD2\Game\Character\CharacterService;
-use LotGD2\Game\Character\CharacterTitleService;
+use LotGD2\Security\CharacterAccess;
 use LotGD2\Twig\Component\ComponentWithSaveStatusTrait;
 use LotGD2\Twig\Component\ModalFormInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -31,6 +31,10 @@ class CharacterForm extends AbstractController implements ModalFormInterface
         ComponentWithSaveStatusTrait::__invoke insteadof DefaultActionTrait;
     }
 
+    public function __construct(private readonly CharacterAccess $access)
+    {
+    }
+
     #[LiveProp]
     public ?string $key;
 
@@ -48,25 +52,23 @@ class CharacterForm extends AbstractController implements ModalFormInterface
     public function save(
         EntityManagerInterface $entityManager,
         CharacterService $characterService,
-        CharacterTitleService $titleService,
     ): void {
+        $this->access->account();
+        if ($this->entity !== null) {
+            $this->access->requireOwnership($this->entity);
+        }
         $this->submitForm();
 
         /** @var Character $character */
         $character = $this->getForm()->getData();
 
-        if ($this->new) {
-            $characterService->newCharacter($character);
-        }
-
-        $characterId = $character->id;
-
-        $entityManager->persist($character);
-        $entityManager->flush();
-
-        if (!$characterId) {
+        if ($character->id === null) {
+            $characterService->saveNewCharacter($character, $entityManager);
             $this->resetForm();
             $this->new = false;
+        } else {
+            $this->access->requireOwnership($character);
+            $entityManager->flush();
         }
 
         $this->emitUp("characterAdded", ["character" => $character->id]);
@@ -78,6 +80,10 @@ class CharacterForm extends AbstractController implements ModalFormInterface
      */
     protected function instantiateForm(): FormInterface
     {
+        $this->access->account();
+        if ($this->entity !== null) {
+            $this->access->requireOwnership($this->entity);
+        }
         return $this->createForm(CharacterType::class, $this->entity, options: [
             "new" => $this->new,
         ]);

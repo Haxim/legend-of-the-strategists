@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace LotGD2\Game\Scene\SceneAttachment;
 
 use Doctrine\ORM\EntityManagerInterface;
+use LotGD2\Security\CharacterAccess;
 use LotGD2\Game\Stage\ActionService;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
@@ -28,12 +29,14 @@ final class SimpleShopAttachment implements SceneAttachmentInterface
 
     #[LiveAction]
     public function buyItem(
+        CharacterAccess $access,
         LoggerInterface $logger,
         EntityManagerInterface $entityManager,
         ActionService $actionService,
         #[LiveArg]
         int $itemNumber,
     ): void {
+        $access->requireStageOwnership($this->character, $this->stage->owner);
         $this->checkAttachment();
 
         $actionId = (string)($this->config["buyActionId"] ?? "");

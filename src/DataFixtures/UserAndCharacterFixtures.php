@@ -128,13 +128,15 @@ class UserAndCharacterFixtures extends Fixture
 
     public function load(ObjectManager $manager): void
     {
-        foreach ($this->getCharacters() as $character) {
-            $manager->persist($character);
-        }
-
-        foreach ($this->getUsers() as $user) {
+        $users = $this->getUsers();
+        foreach ($users as $user) {
             $user->setPassword($this->hasher->hashPassword($user, $user->getPlainPassword()));
             $manager->persist($user);
+        }
+
+        foreach ($this->getCharacters() as $character) {
+            $character->account = $users[0];
+            $manager->persist($character);
         }
 
         $manager->flush();

@@ -34,6 +34,20 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     private ?string $password = null;
     private ?string $plainPassword = null;
 
+    #[ORM\Column(length: 20, unique: true, nullable: true)]
+    private ?string $discordId = null;
+
+    public function getDiscordId(): ?string
+    {
+        return $this->discordId;
+    }
+
+    public function setDiscordId(string $discordId): static
+    {
+        $this->discordId = $discordId;
+        return $this;
+    }
+
     /**
      * @var array<int, string>|null
      */

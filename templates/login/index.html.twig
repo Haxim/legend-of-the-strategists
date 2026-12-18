@@ -8,6 +8,16 @@
             <div>{{ error.messageKey|trans(error.messageData, 'security') }}</div>
         {% endif %}
 
+        {% for message in app.flashes('error') %}
+            <p role="alert">{{ message }}</p>
+        {% endfor %}
+        {% if lots_discord_oauth.enabled %}
+            <form method="post" action="{{ path('lots_discord_start') }}" data-turbo="false">
+                <input type="hidden" name="_token" value="{{ csrf_token('lots_discord_start') }}">
+                <button type="submit" class="btn btn-primary">Sign in with Discord</button>
+            </form>
+        {% endif %}
+
         <div id="lotgd-login">
             <form action="{{ path('lotgd_login') }}" method="post">
                 <div class="container @container">

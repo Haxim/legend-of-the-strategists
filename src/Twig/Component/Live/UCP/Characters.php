@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace LotGD2\Twig\Component\Live\UCP;
 
 use LotGD2\Entity\Mapped\Character;
+use LotGD2\Security\CharacterAccess;
 use LotGD2\Entity\Mapped\Scene;
 use LotGD2\Game\Character\CharacterService;
 use LotGD2\Game\GameStateService;
@@ -27,6 +28,7 @@ class Characters
 
     public function __construct(
         private readonly CharacterService $characterService,
+        private readonly CharacterAccess $access,
     ) {
 
     }
@@ -57,6 +59,7 @@ class Characters
         #[LiveArg]
         Character $character,
     ): void {
+        $this->access->requireOwnership($character);
         $this->character = $character;
     }
 }

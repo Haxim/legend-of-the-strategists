@@ -1,65 +1,59 @@
-# Legend of the Strategists • private Discord pilot
+# Legend of the Strategists on Discord
 
-One test guild, one Discord user, one manually assigned character. Run /lots to resume privately.
-Use the buttons to navigate and fight. Refresh after a web move. Shop tables, forms and
-other non-battle attachments still require the website. No new public port or database migration.
-The bot connects to Discord over the outbound Gateway and launches the same Symfony
-GameLoop via a local PHP command per interaction. Its PHP runtime comes from lots-web:dev.
-Only run this on a private development installation. Upstream lists all characters without
-per-user ownership. Do not invite players or expose dev mode or the default admin account.
-Do not play simultaneously in both clients. Discord actions lock the character and rotate
-button keys, but the existing web controllers do not participate in that lock.
+Linked players can use /lots in the configured server and choose any character they own.
+Their character menu and game screen are private to them. Each player's slot count comes
+from the same game setting as the website (eight by default).
 
-## Rackbox setup
+## Update the existing rackbox installation
 
-Start with the existing database and web services running in /opt/lots and the fork in
-/opt/lots/game, with vendor installed and an existing lots-web:dev image. The wrapper
-uses both Compose files so the bot joins lots_default and uses the same MariaDB.
-Use the wrapper for Compose operations while the bot is installed. Avoid --remove-orphans
-on the base file alone.
+1. Back up the game database, pull the branch, and run the migrations from /opt/lots.
 
-1. From /opt/lots, list the characters and pick a test ID. The first stage check may
-   initialize that character's stage. Substitute its actual number for 1.
+       docker compose exec web php bin/console doctrine:migrations:migrate --no-interaction
 
-    docker compose exec web php bin/console dbal:run-sql 'SELECT id, name FROM `character`'
-    ./game/discord/lots build discord
-    ./game/discord/lots run --rm --no-deps discord php bin/console lots:discord 1
+   Do not reload fixtures. This migration assigns the legacy character pool to
+   admin@example.com if that account still has ROLE_ADMIN. If it was renamed or removed,
+   the legacy characters stay in the database without an owner. New characters are
+   assigned to the account that creates them.
 
-Expect a JSON object with name, title, stats and actions. If this fails, stop and inspect
-the error before adding credentials. Do not reload fixtures. The bot mounts the source
-read-only, with a separate writable Symfony cache under var.
+2. On the Discord app's OAuth2 page, add the exact redirect
+   https://game.thestrategists.ca/auth/discord/callback. Leave the bot installed in its
+   current server and keep Interactions Endpoint URL blank for the Gateway connection.
 
-2. Create a dedicated application at https://discord.com/developers/applications .
-   On Bot, create/reset and save its bot token privately. Leave all privileged intents off.
-   Install it to a private test server with bot and applications.commands scopes,
-   View Channels and Send Messages. No Administrator, public interaction endpoint or
-   Message Content intent is needed. Leave Interactions Endpoint URL blank.
-   Enable Discord Developer Mode in Settings > Advanced. Copy the server ID and
-   your user ID from their context menus. Use numeric IDs, not display names.
+3. Set the following environment variables on the Symfony **web service**. If using the
+   existing bind mount, add them to /opt/lots/game/.env.local, including the OAuth client
+   secret from the Discord app. Make the file readable by the web process and restrict
+   access to it on the host. Keep it out of Git. Use the Application ID and client
+   secret here. The bot token is a different credential.
 
-3. Edit /opt/lots/.env (outside Git, chmod 600). Append these values once, replacing
-   all placeholders. Never share the token, the expanded Compose config or .env.
+       LOTS_DISCORD_CLIENT_ID=your_application_id
+       LOTS_DISCORD_CLIENT_SECRET=your_oauth_client_secret
+       LOTS_DISCORD_REDIRECT_URI=https://game.thestrategists.ca/auth/discord/callback
 
-       LOTS_GUILD=your_server_id
-       LOTS_USER=your_discord_user_id
-       LOTS_CHARACTER=the_numeric_character_id
-       LOTS_BOT_TOKEN=your_discord_bot_token
+   Behind Cloudflare, verify that Symfony sees HTTPS for secure session cookies. Keep
+   Access in front of the development instance when testing. Open the game through the
+   same HTTPS hostname for the full login flow.
 
-4. From /opt/lots run
+4. In /opt/lots/.env keep LOTS_GUILD and LOTS_BOT_TOKEN. LOTS_USER and LOTS_CHARACTER
+   are obsolete. Set LOTS_WEB_URL only if your deployment uses a different hostname.
+   Rebuild the bot because its JavaScript is part of its image.
 
-       ./game/discord/lots up -d --no-deps discord
+       ./game/discord/lots up -d --no-deps --build discord
        ./game/discord/lots logs --tail=30 discord
 
-   Wait for Ready. The bot registers only /lots in the specified guild. In a permitted
-   channel, run /lots, choose a location, then refresh the browser with the same
-   character. Navigate in the browser and use Refresh in Discord. A button from a
-   previous turn should show the current scene without executing an obsolete move.
-   The command is discoverable by other members but their requests are denied.
+5. In a signed-out browser, use **Sign in with Discord** to register a player. Create
+   two characters and run /lots to choose either. Use **Link Discord** from a signed-in
+   game account to keep its existing characters instead of registering a separate
+   account. One Discord identity can belong to one game account.
 
-5. Stop and remove only the bot with
+   Test with a second user. Confirm that their roster is separate and that opening a
+   character URL belonging to the first user is denied. Verify that submitting the
+   character form beyond the configured limit fails. Check the browser and Discord
+   against the same owned character in sequence. Web and Discord moves still do not
+   share a lock.
 
-       ./game/discord/lots rm -sf discord
+For a new bot installation, install the Discord application to your test server with the
+bot and applications.commands scopes and View Channels and Send Messages. No privileged
+intents or public bot webhook are required.
 
-   Remove the app from the test server and revoke the token when finished.
-   Rebuild the discord service after changing Node code or its base image.
-   For local UI tests use npm ci --ignore-scripts and npm test in game/discord.
+Stop and remove the bot with `./game/discord/lots rm -sf discord`. Keep using the
+two-file wrapper while the bot is installed. Avoid --remove-orphans on the base file alone.

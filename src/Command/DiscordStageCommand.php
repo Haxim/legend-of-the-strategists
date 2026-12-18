@@ -7,6 +7,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use LotGD2\Entity\ActionGroup;
 use LotGD2\Entity\Mapped\Character;
 use LotGD2\Entity\Mapped\Stage;
+use LotGD2\Entity\Mapped\User;
 use LotGD2\Game\GameLoop;
 use LotGD2\Game\Handler\HealthHandler;
 use LotGD2\Game\Handler\WealthHandler;
@@ -32,19 +33,42 @@ final class DiscordStageCommand extends Command
 
     protected function configure(): void
     {
-        $this->addArgument('character', InputArgument::REQUIRED)
+        $this->addArgument('discord-user', InputArgument::REQUIRED)
+            ->addArgument('character', InputArgument::OPTIONAL)
             ->addArgument('choice', InputArgument::OPTIONAL);
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        $id = (int) $input->getArgument('character');
+        $discordId = (string) $input->getArgument('discord-user');
+        $id = $input->getArgument('character');
+        if (!preg_match('/^[0-9]{17,20}$/D', $discordId)
+            || ($id !== null && !preg_match('/^[1-9][0-9]{0,9}$/D', $id))
+        ) {
+            return Command::INVALID;
+        }
+
+        $user = $this->em->getRepository(User::class)->findOneBy(['discordId' => $discordId]);
+        if (!$user || !in_array('ROLE_USER', $user->getRoles(), true)) {
+            return $this->write($output, ['status' => 'unlinked']);
+        }
+
+        if ($id === null) {
+            $characters = $this->em->getRepository(Character::class)->findBy(['account' => $user], ['id' => 'ASC']);
+            return $this->write($output, [
+                'status' => 'characters',
+                'characters' => array_map(static fn (Character $character) => [
+                    'id' => (string) $character->id, 'name' => $character->name, 'level' => $character->level,
+                ], $characters),
+            ]);
+        }
+
         $choice = $input->getArgument('choice');
         $db = $this->em->getConnection();
-        $json = $db->transactional(function () use ($db, $id, $choice): string {
+        $json = $db->transactional(function () use ($db, $id, $choice, $user): string {
             // Serialize Discord requests before Doctrine loads the character or stage.
-            if (!$db->fetchOne('SELECT id FROM `character` WHERE id = ? FOR UPDATE', [$id])) {
-                throw new \RuntimeException('Unknown character ID');
+            if (!$db->fetchOne('SELECT id FROM `character` WHERE id = ? AND account_id = ? FOR UPDATE', [$id, $user->getId()])) {
+                return '{"status":"unavailable"}';
             }
             $character = $this->em->find(Character::class, $id);
             $this->game->setCharacter($character);
@@ -82,7 +106,7 @@ final class DiscordStageCommand extends Command
                 $buttons[] = ['key' => (string) $key, 'label' => strip_tags((string) $action->title)];
             }
             return json_encode([
-                'name' => $character->name, 'level' => $character->level,
+                'status' => 'stage', 'name' => $character->name, 'level' => $character->level,
                 'hp' => $this->health->getHealth($character), 'max' => $this->health->getMaxHealth($character),
                 'turns' => $this->health->getTurns($character), 'gold' => $this->wealth->getGold($character),
                 'title' => $stage->title, 'text' => implode("\n", $lines), 'battle' => implode("\n", $battle),
@@ -90,6 +114,12 @@ final class DiscordStageCommand extends Command
             ], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
         });
         $output->writeln($json, OutputInterface::OUTPUT_RAW);
+        return Command::SUCCESS;
+    }
+
+    private function write(OutputInterface $output, array $result): int
+    {
+        $output->writeln(json_encode($result, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE), OutputInterface::OUTPUT_RAW);
         return Command::SUCCESS;
     }
 

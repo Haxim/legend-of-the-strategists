@@ -9,7 +9,9 @@
                         <a href="{{ path("lotgd_main") }}">Characters</a>
                     </li>
 
-                    <li class="nav-head">Admin</li>
+                    {% if is_granted('ROLE_ADMIN') or is_granted('ROLE_SCENE_EDITOR') %}
+                        <li class="nav-head">Admin</li>
+                    {% endif %}
 
                     {% if is_granted("ROLE_ADMIN") %}
                         <li class="nav-item">
@@ -27,6 +29,22 @@
         </aside>
 
         <main>
+            {% for message in app.flashes('error') %}<p role="alert">{{ message }}</p>{% endfor %}
+            {% for message in app.flashes('success') %}<p role="status">{{ message }}</p>{% endfor %}
+            <div class="component">
+                {% if lots_discord_oauth.enabled and not app.user.discordId %}
+                    <form method="post" action="{{ path('lots_discord_start') }}" data-turbo="false">
+                        <input type="hidden" name="_token" value="{{ csrf_token('lots_discord_start') }}">
+                        <button type="submit" class="btn btn-primary">Link Discord</button>
+                    </form>
+                {% elseif app.user.discordId %}
+                    <p>Discord linked. Use /lots to play.</p>
+                {% endif %}
+                <form method="post" action="{{ path('lots_logout') }}">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
+                    <button type="submit" class="btn btn-primary">Sign out</button>
+                </form>
+            </div>
             {{ component(component, props ?? {}) }}
         </main>
     </div>

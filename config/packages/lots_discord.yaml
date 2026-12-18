@@ -1,0 +1,3 @@
+twig:
+    globals:
+        lots_discord_oauth: '@LotGD2\Security\DiscordOAuth'

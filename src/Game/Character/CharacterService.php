@@ -3,11 +3,14 @@ declare(strict_types=1);
 
 namespace LotGD2\Game\Character;
 
+use Doctrine\DBAL\LockMode;
+use Doctrine\ORM\EntityManagerInterface;
 use LotGD2\Entity\Mapped\Character;
 use LotGD2\Event\NewEntityEvent;
 use LotGD2\Game\GameStateService;
 use LotGD2\Repository\CharacterRepository;
-use Symfony\Bundle\SecurityBundle\Security;
+use LotGD2\Security\CharacterAccess;
+use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 class CharacterService
@@ -17,8 +20,7 @@ class CharacterService
     const string NewCharacterEventName = "lotgd2_character_new";
 
     public function __construct(
-        /** @phpstan-ignore property.onlyWritten */
-        private readonly Security $security,
+        private readonly CharacterAccess $access,
         private readonly EventDispatcherInterface $eventDispatcher,
         private readonly CharacterRepository $characterRepository,
         private readonly GameStateService $gameStateService,
@@ -33,7 +35,7 @@ class CharacterService
     public function getAllCharacters(
 
     ): array {
-        return $this->characterRepository->findAll();
+        return $this->characterRepository->findBy(['account' => $this->access->account()], ['id' => 'ASC']);
     }
 
     public function getTotalSlots(): int
@@ -43,12 +45,30 @@ class CharacterService
 
     public function getAvailableSlots(): int
     {
-        return $this->getTotalSlots() - $this->getUsedSlots();
+        return max(0, $this->getTotalSlots() - $this->getUsedSlots());
     }
 
     public function getUsedSlots(): int
     {
-        return $this->characterRepository->countOwnedCharacters();
+        return $this->characterRepository->count(['account' => $this->access->account()]);
+    }
+
+    public function saveNewCharacter(Character $character, EntityManagerInterface $em): void
+    {
+        $account = $this->access->account();
+        $connection = $em->getConnection();
+        $connection->transactional(function () use ($account, $character, $em): void {
+            // Serialize slot checks for this account even if two creation requests arrive together.
+            $em->lock($account, LockMode::PESSIMISTIC_WRITE);
+            if ($this->getAvailableSlots() === 0) {
+                throw new UnprocessableEntityHttpException('You have no character slots available.');
+            }
+
+            $character->account = $account;
+            $this->newCharacter($character);
+            $em->persist($character);
+            $em->flush();
+        });
     }
 
     public function newCharacter(Character $character): void

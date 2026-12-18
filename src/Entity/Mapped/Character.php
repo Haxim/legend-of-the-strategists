@@ -19,6 +19,10 @@ class Character implements Stringable
     use PropertyTrait;
     use AutoincrementIdTrait;
 
+    #[ORM\ManyToOne(targetEntity: User::class)]
+    #[ORM\JoinColumn(name: 'account_id', nullable: true)]
+    public ?User $account = null;
+
     /**
      * @param null|array<string, mixed> $properties
      */

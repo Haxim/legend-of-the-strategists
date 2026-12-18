@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace LotGD2\Twig\Component\Live;
 
 use LotGD2\Entity\Mapped\Character;
+use LotGD2\Security\CharacterAccess;
 use LotGD2\Entity\Mapped\Stage;
 use LotGD2\Game\GameStateService;
 use LotGD2\Game\Handler\EquipmentHandler;
@@ -33,6 +34,7 @@ class Game extends AbstractController
 
     public function __construct(
         private readonly GameLoop $game,
+        private readonly CharacterAccess $access,
         private readonly HandlerRegistry $handlerRegistry,
     ) {
     }
@@ -40,6 +42,7 @@ class Game extends AbstractController
     #[ExposeInTemplate]
     public function getStage(): Stage
     {
+        $this->access->requireOwnership($this->character);
         return $this->game->getStage($this->character);
     }
 
@@ -49,6 +52,7 @@ class Game extends AbstractController
     #[ExposeInTemplate]
     public function getCharStats(): array
     {
+        $this->access->requireOwnership($this->character);
         return [
             ["Character"],
             "name" => ["Name", $this->character->name],
@@ -77,6 +81,7 @@ class Game extends AbstractController
             throw $this->createNotFoundException("Character disappeared");
         }
 
+        $this->access->requireOwnership($this->character);
         $this->game->setCharacter($this->character);
         $stage = $this->game->takeAction($this->character, $actionId);
     }
