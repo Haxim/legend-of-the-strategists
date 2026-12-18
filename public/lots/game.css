@@ -1,0 +1,167 @@
+@font-face {
+    font-family: "Bebas Neue";
+    src: url("./bebas-neue.woff2") format("woff2");
+    font-weight: 400;
+    font-display: swap;
+}
+
+html:has(.lots-gamepage) {
+    --lots-bg: #f5f1eb;
+    --lots-panel: #fffdf9;
+    --lots-ink: #231f1b;
+    --lots-muted: #655c55;
+    --lots-rule: #ded5cb;
+    --lots-orange: #ee6827;
+    --lots-accent: #a1350a;
+    --lots-soft: #f8e8db;
+    --lots-track: #e7ded4;
+    --lots-heading: "Bebas Neue", "Arial Narrow", sans-serif;
+    color-scheme: light;
+}
+
+html[data-lots-theme="dark"]:has(.lots-gamepage) {
+    --lots-bg: #171513;
+    --lots-panel: #23201d;
+    --lots-ink: #faf1e9;
+    --lots-muted: #c1b4a8;
+    --lots-rule: #4a4138;
+    --lots-accent: #ff9e6c;
+    --lots-soft: #3b2b22;
+    --lots-track: #44382f;
+    color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+    html:is([data-lots-theme="system"], :not([data-lots-theme])):has(.lots-gamepage) {
+        --lots-bg: #171513;
+        --lots-panel: #23201d;
+        --lots-ink: #faf1e9;
+        --lots-muted: #c1b4a8;
+        --lots-rule: #4a4138;
+        --lots-accent: #ff9e6c;
+        --lots-soft: #3b2b22;
+        --lots-track: #44382f;
+        color-scheme: dark;
+    }
+}
+
+.lots-gamepage {
+    --color-primary: var(--lots-ink);
+    --color-primary-light: var(--lots-orange);
+    --color-secondary: var(--lots-bg);
+    --color-secondary-light: var(--lots-panel);
+    --color-card-title: var(--lots-soft);
+    --color-card-title-contrast: var(--lots-ink);
+    --color-form-bg: var(--lots-panel);
+    --color-form-text: var(--lots-ink);
+    --color-form-lightborder: var(--lots-rule);
+    --color-form-darkborder: var(--lots-rule);
+    --color-table-header: var(--lots-soft);
+    --color-table-header-text: var(--lots-ink);
+    --color-table-row-even: var(--lots-panel);
+    --color-table-row-odd: var(--lots-bg);
+    --color-stats-contrast: var(--lots-ink);
+    min-height: 100vh;
+    margin: 0;
+    background: var(--lots-bg);
+    color: var(--lots-ink);
+    font: 16px/1.55 system-ui, sans-serif;
+}
+
+.lots-gamepage :focus-visible { outline: 2px solid var(--lots-accent); outline-offset: 3px; }
+.lots-skip { position: fixed; top: .5rem; left: 1rem; z-index: 1001; padding: .6rem 1rem; background: var(--lots-panel); transform: translateY(-200%); }
+.lots-skip:focus { transform: none; }
+.lots-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem 1.5rem;
+    flex-wrap: wrap;
+    min-height: 82px;
+    padding: .75rem max(1rem, calc((100% - 1410px) / 2));
+    border-bottom: 4px solid var(--lots-orange);
+    background: #1c1917;
+    color: #fff7ef;
+}
+.lots-header :focus-visible { outline-color: #ff9e6c; }
+.lots-wordmark { font: 400 clamp(1.6rem, 3vw, 2.45rem)/1 var(--lots-heading); letter-spacing: .035em; text-decoration: none; }
+.lots-wordmark strong { color: #ff874b; font-weight: 400; }
+.lots-header nav { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; font-size: .85rem; }
+.lots-header nav a:hover { text-decoration: underline; }
+.lots-header button { min-height: 36px; padding: .3rem .65rem; background: transparent; color: inherit; font: inherit; border: 1px solid #76685e; border-radius: 4px; cursor: pointer; }
+.lots-header button:hover { background: #382e28; }
+
+.lots-layout {
+    display: grid;
+    grid-template-columns: minmax(170px, 230px) minmax(0, 1fr) minmax(205px, 258px);
+    grid-template-areas: "actions scene stats";
+    max-width: 1442px;
+    margin: 0 auto;
+    padding: clamp(1rem, 3vw, 2.5rem) 1rem;
+    gap: clamp(.75rem, 2vw, 1.5rem);
+    align-items: start;
+}
+.lots-actions, .lots-stats, .lots-scene {
+    min-width: 0;
+    border: 1px solid var(--lots-rule);
+    border-radius: 5px;
+    background: var(--lots-panel);
+    overflow-wrap: anywhere;
+}
+.lots-actions { grid-area: actions; }
+.lots-stats { grid-area: stats; }
+.lots-scene { grid-area: scene; position: relative; min-height: 360px; }
+.lots-scene-header {
+    border-top: 4px solid var(--lots-orange);
+    border-bottom: 1px solid var(--lots-rule);
+    border-radius: 4px 4px 0 0;
+    padding: clamp(1rem, 3vw, 2rem);
+}
+.lots-scene h1 { margin: 0; font: 400 clamp(2.35rem, 5vw, 4rem)/1 var(--lots-heading); letter-spacing: .015em; }
+.lots-scene-body { padding: clamp(1rem, 3vw, 2rem); }
+.lots-scene-body .lotgd-stage-paragraph { margin-bottom: 1rem; }
+.lots-scene-body .paragraph { max-width: 68ch; font-size: 1rem; line-height: 1.7; text-align: start; }
+.lots-scene-body .paragraph p + p { margin-top: .8rem; }
+.lots-scene-body .paragraph [class*="color-"] { color: var(--lots-muted); }
+.lots-scene-body .paragraph .highlight { color: var(--lots-accent); font-weight: 650; }
+.lots-scene-body .card { border-color: var(--lots-rule); }
+.lots-scene-body .card-header { color: var(--lots-ink); }
+.lots-scene-body table { max-width: 100%; }
+.lots-loading { position: absolute; top: .4rem; right: .6rem; padding: .25rem .55rem; border-radius: 3px; color: var(--lots-ink); background: var(--lots-soft); font-size: .8rem; }
+
+.lots-panel-title { margin: 0; padding: .55rem .9rem; border-radius: 4px 4px 0 0; background: #231e1a; color: #fff7ef; font: 400 1.4rem/1.25 var(--lots-heading); letter-spacing: .065em; }
+.lots-actions nav { padding: .45rem .55rem .6rem; }
+.lots-actions ul { padding: 0; margin: 0; list-style: none; }
+.lots-action-group { margin: 0; padding: .65rem .45rem .14rem; color: var(--lots-muted); font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.lots-actions li { display: flex; align-items: center; gap: .25rem; }
+.lots-action-button { display: flex; gap: .55rem; align-items: baseline; flex: 1; min-width: 0; min-height: 42px; padding: .45rem; border-radius: 3px; border: 0; background: transparent; text-align: left; font: inherit; font-weight: 600; color: var(--lots-ink); cursor: pointer; }
+.lots-action-button::before { content: ""; display: inline-block; width: .42em; height: .42em; border-top: 2px solid var(--lots-accent); border-right: 2px solid var(--lots-accent); transform: rotate(45deg) translateY(-.12em); flex: 0 0 auto; }
+.lots-action-button:hover { background: var(--lots-soft); color: var(--lots-accent); }
+.lots-action-button:disabled { opacity: .6; cursor: wait; }
+.lots-debug-action { color: var(--lots-muted); font-size: .75rem; padding: .15rem .4rem; border: 1px solid var(--lots-rule); border-radius: 3px; cursor: help; }
+.lots-no-actions { margin: .5rem; color: var(--lots-muted); }
+
+.lots-character, .lots-meters, .lots-details { padding: .85rem .9rem; }
+.lots-character h3 { margin: 0; font: 400 1.85rem/1.1 var(--lots-heading); letter-spacing: .025em; }
+.lots-character p { margin: .25rem 0 0; font-size: .85rem; color: var(--lots-muted); }
+.lots-meters { display: grid; gap: .7rem; border-top: 1px solid var(--lots-rule); }
+.lots-meter label { display: flex; justify-content: space-between; gap: .5rem; font-size: .78rem; font-variant-numeric: tabular-nums; }
+.lots-progress { appearance: none; display: block; width: 100%; height: .42rem; margin-top: .28rem; border: 0; border-radius: 12px; accent-color: var(--lots-accent); background: var(--lots-track); }
+.lots-progress::-webkit-progress-bar { background: var(--lots-track); border-radius: 12px; }
+.lots-progress::-webkit-progress-value { background: var(--lots-orange); border-radius: 12px; }
+.lots-progress::-moz-progress-bar { background: var(--lots-orange); border-radius: 12px; }
+.lots-details { margin: 0; display: grid; gap: .45rem; border-top: 1px solid var(--lots-rule); font-size: .8rem; }
+.lots-details div { display: grid; grid-template-columns: minmax(3.6em, auto) minmax(0, 1fr); gap: .45rem; }
+.lots-details dt { color: var(--lots-muted); }
+.lots-details dd { margin: 0; text-align: right; }
+.lots-gamepage .lots-footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .5rem; margin: 0 auto; padding: 1rem; max-width: 1442px; border-top: 1px solid var(--lots-rule); color: var(--lots-muted); font-size: .78rem; }
+.lots-footer a:hover { text-decoration: underline; }
+
+@media (max-width: 960px) {
+    .lots-layout { grid-template-columns: minmax(155px, 210px) minmax(0, 1fr); grid-template-areas: "actions scene" "actions stats"; }
+}
+@media (max-width: 620px) {
+    .lots-layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: "scene" "actions" "stats"; }
+    .lots-scene { min-height: 0; }
+    .lots-action-button { min-height: 44px; }
+}

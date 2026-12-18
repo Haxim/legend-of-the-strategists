@@ -1,10 +1,10 @@
 <li class="nav-item">
-    <a class="nav-link"
+    <button type="button" class="nav-link lots-action-button"
        data-action="live#action"
        data-live-action-param="takeAction"
        data-live-character-param="{{ character.id }}"
        data-live-action-id-param="{{ action.id }}"
-    >{{ action.title }}</a>
+    >{{ action.title }}</button>
 
     {% if is_granted("ROLE_DEBUG") %}
         {%- set tooltip -%}
@@ -23,9 +23,10 @@
                 </dl>
             </div>
         {%- endset -%}
-        <span
-                class="btn btn-outline-info"
+        <button type="button"
+                aria-label="Debug details for {{ action.title }}"
+                class="btn btn-outline-info lots-debug-action"
                 data-bs-toggle="tooltip" data-bs-html="true" data-bs-title="{{ tooltip|escape("html") }}"
-        >!</span>
+        >!</button>
     {% endif %}
 </li>

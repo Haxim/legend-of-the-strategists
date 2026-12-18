@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -16,7 +16,8 @@
             {{ encore_entry_script_tags('app') }}
         {% endblock %}
     </head>
-    <body>
+    <body{% block body_attributes %}{% endblock %}>
+        {% block banner %}
         <div id="lotgd-banner" class="@container/banner">
             <h1><a href="{{ url("lotgd_main") }}">Legend of the Green Dragon 2</a></h1>
 
@@ -29,10 +30,13 @@
             </nav>
         </div>
 
+        {% endblock %}
+
         {% block body %}
 
         {% endblock %}
 
+        {% block footer %}
         <footer>
             <div class="footer-row">
                 <div>
@@ -46,5 +50,6 @@
                 </div>
             </div>
         </footer>
+        {% endblock %}
     </body>
 </html>
