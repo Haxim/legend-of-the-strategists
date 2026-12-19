@@ -136,7 +136,7 @@ readonly class WealthHandler
             $event->stage?->addParagraph(new AlertParagraph(
                 self::GoldLootClaimParagraph,
                 text: <<<HTML
-                    You earn <l:highlight>{{ gold }}</l:highlight> in money.
+                    You earn <l:highlight>{{ gold }}</l:highlight> money.
                     HTML,
                 context: [
                     "gold" => $goldReward,
