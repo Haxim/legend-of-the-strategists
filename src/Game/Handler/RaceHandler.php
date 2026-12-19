@@ -16,6 +16,7 @@ use LotGD2\Event\LootBagEvent;
 use LotGD2\Event\StageChangeEvent;
 use LotGD2\Game\GameTime\NewDay;
 use LotGD2\Game\Race\RaceInterface;
+use LotGD2\Game\Race\StandardRace;
 use LotGD2\Game\Scene\SceneTemplate\DragonTemplate;
 use LotGD2\Game\Scene\SceneTemplate\FightTemplate;
 use LotGD2\Kernel;
@@ -93,7 +94,7 @@ class RaceHandler
             return false;
         }
 
-        $event->stage->title = "Where to you recall growing up?";
+        $event->stage->title = "Choose Your Party Alignment";
         $event->stage->clearParagraphs();
         $event->stage->addParagraph(new Paragraph(
             id: "lotdg2.paragraph.Race.onRaceSelection",
@@ -125,15 +126,15 @@ class RaceHandler
         }
 
         $event->stage->clear();
-        $event->stage->title = "Where to you recall growing up?";
+        $event->stage->title = "Choose Your Party Alignment";
         $event->stage->addParagraph(new Paragraph(
             id: "lotdg2.paragraph.Race.generic",
-            text: "From where are you?")
+            text: "Choose a party. Its bonus applies during this campaign.")
         );
 
         $actionGroup = new ActionGroup(
             id: "lotgd2.actionGroup.Race",
-            title: "Pick one",
+            title: "Pick a party",
         );
 
         $event->stage->addActionGroup($actionGroup);
@@ -141,7 +142,12 @@ class RaceHandler
         foreach ($races as $race) {
             $event->stage->addParagraph(new Paragraph(
                 id: "lotgd2.paragraph.Race.entry{$race->id}",
-                text: $race->description
+                text: "<l:highlight>{{ party }}</l:highlight>: {{ description }}{% if bonus %} Bonus: {{ bonus }}.{% endif %}",
+                context: [
+                    "party" => $race->name,
+                    "description" => $race->description,
+                    "bonus" => $this->describeBonus($race),
+                ],
             ));
 
             $event->addAction($actionGroup, new Action(
@@ -154,6 +160,40 @@ class RaceHandler
         }
 
         return true;
+    }
+
+    private function describeBonus(RaceEntity $race): string
+    {
+        if ($race->className !== StandardRace::class) {
+            return "";
+        }
+
+        $effects = [];
+        foreach ([
+            "attack" => "attack",
+            "defense" => "defence",
+            "health" => "maximum credibility",
+        ] as $key => $label) {
+            $value = $race->configuration[$key] ?? 0;
+            if ($value != 0) {
+                $effects[] = sprintf("%+d %s", $value, $label);
+            }
+        }
+        $turns = (int) ($race->configuration["turns"] ?? 0);
+        if ($turns !== 0) {
+            $effects[] = sprintf("%+d %s each news cycle", $turns, abs($turns) === 1 ? "turn" : "turns");
+        }
+        foreach ([
+            "goldFactor" => "maximum money from fights",
+            "experienceFactor" => "combat experience",
+        ] as $key => $label) {
+            $percent = round((($race->configuration[$key] ?? 1) - 1) * 100, 2);
+            if ($percent != 0) {
+                $effects[] = sprintf("%s%s%% %s", $percent > 0 ? "+" : "", $percent, $label);
+            }
+        }
+
+        return implode(", ", $effects);
     }
 
     /**

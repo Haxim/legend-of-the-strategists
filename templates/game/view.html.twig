@@ -1,34 +1,16 @@
-{% extends 'base.html.twig' %}
-
-{% block title %}Legend of the Strategists{% endblock %}
+{% extends 'lots/layout.html.twig' %}
 
 {% block stylesheets %}
     {{ parent() }}
-    <link rel="stylesheet" href="{{ asset('lots/game.css') }}">
-    <script src="{{ asset('lots/theme.js') }}"></script>
     <script src="{{ asset('lots/shortcuts.js') }}" defer></script>
 {% endblock %}
 
-{% block body_attributes %} class="lots-gamepage"{% endblock %}
+{% block lots_skip_target %}lots-scene{% endblock %}
 
-{% block banner %}
-    <a class="lots-skip" href="#lots-scene">Skip to scene</a>
-    <header class="lots-header">
-        <a class="lots-wordmark" href="{{ path('lotgd_main') }}">Legend of the <strong>Strategists</strong></a>
-        <nav aria-label="Game navigation">
-            <a href="{{ path('lotgd_main') }}">Characters</a>
-            <button type="button" hidden data-lots-theme-toggle>Theme: System</button>
-        </nav>
-    </header>
+{% block lots_navigation %}
+    <a href="{{ path('lotgd_main') }}">Characters</a>
 {% endblock %}
 
 {% block body %}
     <twig:Live:Game :character="character" />
-{% endblock %}
-
-{% block footer %}
-    <footer class="lots-footer">
-        <a href="https://thestrategists.ca/">The Strategists</a>
-        <a href="https://github.com/lotgd/lotgd">Powered by LotGD</a>
-    </footer>
 {% endblock %}

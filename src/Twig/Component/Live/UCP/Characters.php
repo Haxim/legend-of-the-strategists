@@ -7,6 +7,7 @@ use LotGD2\Entity\Mapped\Character;
 use LotGD2\Security\CharacterAccess;
 use LotGD2\Entity\Mapped\Scene;
 use LotGD2\Game\Character\CharacterService;
+use LotGD2\Game\Character\CharacterTitleService;
 use LotGD2\Game\GameStateService;
 use LotGD2\Repository\CharacterRepository;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
@@ -29,6 +30,7 @@ class Characters
     public function __construct(
         private readonly CharacterService $characterService,
         private readonly CharacterAccess $access,
+        private readonly CharacterTitleService $titles,
     ) {
 
     }
@@ -46,6 +48,11 @@ class Characters
     public function getCharacters(): array
     {
         return $this->characterService->getAllCharacters();
+    }
+
+    public function careerTitle(Character $character): string
+    {
+        return $this->titles->getCareerTitle($character);
     }
 
     #[LiveAction]

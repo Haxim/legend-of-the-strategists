@@ -1,51 +1,26 @@
-<div {{ attributes.defaults(stimulus_controller('modal', {
-})|merge({
-    class: "component"
-})) }}>
-    {% set totalAvailableSlots = characterService.totalSlots %}
-    {% set leftAvailableSlots = characterService.availableSlots %}
-    {% set canAdd = leftAvailableSlots > 0 %}
+<div {{ attributes.defaults(stimulus_controller('modal', {})|merge({class: "lots-roster"})) }}>
+    {% set totalSlots = characterService.totalSlots %}
+    {% set availableSlots = characterService.availableSlots %}
 
-    <div class="toolbar">
+    <div class="lots-roster-tools">
+        <span>{{ availableSlots }} of {{ totalSlots }} character slots available</span>
         <button
-                class="btn btn-primary"
-                {% if not canAdd %}disabled{% endif %}
-                {{ stimulus_action('modal', 'onNewClick') }}
-        >Create new character</button>
-
-        <div class="composed">
-            <twig:Ui:Progress
-                    label="Character slots available"
-                    min="0" max="{{ totalAvailableSlots }}"
-                    current="{{ leftAvailableSlots }}"
-                    displayMax="true"
-                    displayCurrent="true"
-            />
-        </div>
+            type="button"
+            class="lots-control lots-control-primary"
+            {% if availableSlots == 0 %}disabled{% endif %}
+            {{ stimulus_action('modal', 'onNewClick') }}
+        >Create character</button>
     </div>
 
-    <div class="card-grid">
+    <div class="lots-roster-grid">
         {% for character in characters %}
-            <div class="card" id="lotgd-entity-character-{{ character.id }}">
-                <div class="card-header">
-                    <span>{{ character.name }}</span>
-
-                    <span class="badge">{{ character.level }}</span>
-                </div>
-
-                <div class="card-body">
-                    <h5>{{ character.title }}</h5>
-                    <p>A character</p>
-
-                    <div>
-                        <a href="{{ path("lotgd_game_stage", {"character": character.id}) }}" class="btn btn-primary">Play</a>
-                    </div>
-                </div>
-            </div>
+            {% include 'lots/character_card.html.twig' with {character: character, careerTitle: this.careerTitle(character)} only %}
+        {% else %}
+            <p class="lots-access-card lots-empty-roster">No characters yet. Create one to start your first campaign.</p>
         {% endfor %}
     </div>
 
-    <dialog {{ stimulus_target("modal", "modal") }} class="modal">
+    <dialog {{ stimulus_target("modal", "modal") }} class="modal lots-character-modal" aria-label="Character form">
         <div class="modal-content">
             {% if character %}
                 <twig:User:CharacterForm :key="character.id" :entity="character" new="0" />

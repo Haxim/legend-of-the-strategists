@@ -12,6 +12,8 @@ use LotGD2\Entity\Mapped\Stage;
 use LotGD2\Event\StageChangeEvent;
 use LotGD2\Game\Error\InvalidActionError;
 use LotGD2\Game\GameTime\NewDay;
+use LotGD2\Game\Handler\RaceHandler;
+use LotGD2\Game\Handler\SpecialtyHandler;
 use LotGD2\Game\Scene\SceneRenderer;
 use LotGD2\Game\Scene\SceneTemplate\SceneTemplateInterface;
 use LotGD2\Game\Stage\ActionService;
@@ -44,6 +46,8 @@ class GameLoop
         readonly private SceneRepository $sceneRepository,
         readonly private ActionService $actionService,
         readonly private NewDay $newDay,
+        readonly private RaceHandler $race,
+        readonly private SpecialtyHandler $specialty,
     ) {
         $this->container = $this->kernel->getContainer();
     }
@@ -67,14 +71,24 @@ class GameLoop
 
     public function getStage(Character $character): Stage
     {
-        $stage = $character->stage;
+        $created = $character->stage === null;
+        $stage = $character->stage ?? $this->renderer->renderDefault($character);
+        $scene = $stage->scene;
+        $location = $scene?->properties["lots.location"] ?? null;
 
-        if (!$stage) {
-            $stage = $this->renderer->renderDefault($character);
+        // A first visit goes straight to the existing party/specialty flow.
+        // Its intermediate screens have no scene; keep their choices on refresh.
+        if ($scene !== null && $location === "village"
+            && $character->getProperty(NewDay::LastNewDayProperty) === null
+            && (!$this->race->hasRace($character) || !$this->specialty->hasMainSpecialty($character))
+        ) {
+            $this->newDay->render($stage, new Action(scene: $scene), $scene);
             $this->save($stage);
-        } elseif (($stage->scene?->properties["lots.location"] ?? null) === "inn" && $stage->getProperty("lots.innVersion") !== 1) {
-            $this->renderer->render($stage, $stage->scene);
-            $this->renderer->renderOnSceneChange($stage, $stage->scene, new Action());
+        } elseif ($scene !== null && $location === "inn" && $stage->getProperty("lots.innVersion") !== 1) {
+            $this->renderer->render($stage, $scene);
+            $this->renderer->renderOnSceneChange($stage, $scene, new Action());
+            $this->save($stage);
+        } elseif ($created) {
             $this->save($stage);
         }
 

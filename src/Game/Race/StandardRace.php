@@ -91,7 +91,7 @@ class StandardRace implements RaceInterface
         }
     }
 
-    #[AsEventListener(event: NewDay::OnNewDayAfter)]
+    #[AsEventListener(event: NewDay::OnNewDayAfter, priority: -10)]
     public function onNewDayEvent(StageChangeEvent $event): void
     {
         $character = $event->character;
@@ -115,8 +115,7 @@ class StandardRace implements RaceInterface
             $event->stage->addParagraph(new AlertParagraph(
                 "lotgd2.paragraph.StandardRace.onNewDay",
                 text: /* @lang Twig */ <<<Twig
-                        Because of your race, everything is {{ value < 0 ? 'harder' : 'easier' }} for you.
-                    You get <l:highlight>{{ value }} extra {% if value == 1 %}turn{%else%}turns{%endif%}</l:highlight>
+                    Your party alignment gives you <l:highlight>{{ value|abs }} {{ value|abs == 1 ? 'turn' : 'turns' }} {{ value < 0 ? 'fewer' : 'extra' }}</l:highlight> this news cycle.
                     Twig,
                 context: ["value" => $value],
             ));

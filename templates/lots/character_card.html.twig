@@ -1,0 +1,10 @@
+<article class="lots-access-card lots-roster-card" id="lotgd-entity-character-{{ character.id }}">
+    <div class="lots-roster-card-top">
+        <div>
+            <p class="lots-kicker">{{ careerTitle }}</p>
+            <h2>{{ character.name }}</h2>
+        </div>
+        <span class="lots-level-badge">Level {{ character.level }}</span>
+    </div>
+    <a href="{{ path('lotgd_game_stage', {character: character.id}) }}" class="lots-control lots-control-secondary" aria-label="Play as {{ character.name }}">Play <span aria-hidden="true">›</span></a>
+</article>

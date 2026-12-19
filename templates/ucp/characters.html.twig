@@ -1,0 +1,40 @@
+{% extends 'lots/layout.html.twig' %}
+
+{% block title %}Your Characters | Legend of the Strategists{% endblock %}
+
+{% block lots_navigation %}
+    {% if is_granted('ROLE_ADMIN') %}
+        <a href="{{ path('lotgd_admin_settings') }}">Game Settings</a>
+    {% endif %}
+    {% if is_granted('ROLE_SCENE_EDITOR') %}
+        <a href="{{ path('lotgd_admin_scene') }}">Scenes</a>
+    {% endif %}
+    <form method="post" action="{{ path('lots_logout') }}">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
+        <button type="submit">Sign out</button>
+    </form>
+{% endblock %}
+
+{% block body %}
+    <main id="lots-main" class="lots-console" tabindex="-1">
+        <div class="lots-roster-head">
+            <div>
+                <p class="lots-kicker">The Political District</p>
+                <h1>Your Characters</h1>
+                <p>Resume a campaign or start a new one.</p>
+            </div>
+            {% if lots_discord_oauth.enabled and not app.user.discordId %}
+                <form method="post" action="{{ path('lots_discord_start') }}" data-turbo="false">
+                    <input type="hidden" name="_token" value="{{ csrf_token('lots_discord_start') }}">
+                    <button type="submit" class="lots-control lots-control-secondary">Link Discord</button>
+                </form>
+            {% elseif app.user.discordId %}
+                <p class="lots-discord-status">Discord linked <span>·</span> Use <code>/lots</code> to play.</p>
+            {% endif %}
+        </div>
+
+        {% for message in app.flashes('error') %}<p class="lots-notice lots-notice-error" role="alert">{{ message }}</p>{% endfor %}
+        {% for message in app.flashes('success') %}<p class="lots-notice" role="status">{{ message }}</p>{% endfor %}
+        {{ component(component, props ?? {}) }}
+    </main>
+{% endblock %}

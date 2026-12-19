@@ -19,7 +19,7 @@ class MainController extends AbstractController
         CharacterRepository $characterRepository,
     ): Response {
         if ($security->isGranted("ROLE_USER")) {
-            return $this->render("ucp/ucp.html.twig", [
+            return $this->render("ucp/characters.html.twig", [
                 "component" => Characters::class,
             ]);
         } else {

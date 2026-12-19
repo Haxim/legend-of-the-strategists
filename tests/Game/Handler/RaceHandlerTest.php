@@ -91,10 +91,11 @@ class RaceHandlerTest extends TestCase
     public function testOnNewDayEventWithoutActionParameterAndNoRace(): void
     {
         $race1 = $this->setRaceId(new RaceEntity(
-            name: "Human",
-            description: "Human desc",
-            selectionText: "You were born human",
+            name: "NDP",
+            description: "Grassroots work.",
+            selectionText: "You joined the NDP.",
             className: StandardRace::class,
+            configuration: ["turns" => 1, "goldFactor" => 1.2],
         ), 1);
 
         $raceRepository = $this->createMock(RaceRepository::class);
@@ -113,7 +114,10 @@ class RaceHandlerTest extends TestCase
         $handler->onNewDayEvent($event);
 
         $this->assertTrue($event->stopRender);
-        $this->assertSame("Where to you recall growing up?", $stage->title);
+        $this->assertSame("Choose Your Party Alignment", $stage->title);
+        $entry = $stage->paragraphs["lotgd2.paragraph.Race.entry1"];
+        $this->assertSame("NDP", $entry->context["party"]);
+        $this->assertSame("+1 turn each news cycle, +20% maximum money from fights", $entry->context["bonus"]);
     }
 
     public function testOnNewDayEventWithRaceActionParameterAndSelectionSuccess(): void
@@ -156,7 +160,7 @@ class RaceHandlerTest extends TestCase
         $handler->onNewDayEvent($event);
 
         $this->assertTrue($event->stopRender);
-        $this->assertSame("Where to you recall growing up?", $stage->title);
+        $this->assertSame("Choose Your Party Alignment", $stage->title);
         $this->assertSame("You were born an elf", array_values($stage->paragraphs)[0]->text);
         $this->assertTrue($handler->hasRace($character));
     }
