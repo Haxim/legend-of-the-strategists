@@ -12,6 +12,7 @@ use LotGD2\Game\Handler\HealthHandler;
 use LotGD2\Game\Handler\StatsHandler;
 use LotGD2\Game\Handler\WealthHandler;
 use LotGD2\Game\Scene\SpecialService;
+use LotGD2\Game\Stage\ActionService;
 use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
 
 #[Autoconfigure(public: true)]
@@ -25,6 +26,7 @@ final class PoliticalEventTemplate implements SceneTemplateInterface
         private readonly CampaignContent $content,
         private readonly HandlerRegistry $handlers,
         private readonly SpecialService $specials,
+        private readonly ActionService $actions,
     ) {
     }
 
@@ -50,7 +52,7 @@ final class PoliticalEventTemplate implements SceneTemplateInterface
                     $health->getHealth($character) + ($delta['hp'] ?? 0))));
                 $health->setTurns($character, $turns);
                 $this->stage->paragraphs = [new Paragraph(id: $event['id'] . '.result', text: $choice['result'])];
-                $this->stage->clearActionGroups();
+                $this->actions->resetActionGroups($this->stage);
                 $this->specials->addReturnAction($this->stage);
                 return;
             }

@@ -11,6 +11,7 @@ use LotGD2\Game\Campaign\CampaignContent;
 use LotGD2\Game\Handler\HealthHandler;
 use LotGD2\Repository\CharacterRepository;
 use LotGD2\Repository\SceneRepository;
+use LotGD2\Game\Stage\ActionService;
 use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
 
 #[Autoconfigure(public: true)]
@@ -26,6 +27,7 @@ final class PoliticalWorldTemplate implements SceneTemplateInterface
         private readonly CharacterRepository $characters,
         private readonly SceneRepository $scenes,
         private readonly HealthHandler $health,
+        private readonly ActionService $actions,
     ) {
     }
 
@@ -39,7 +41,7 @@ final class PoliticalWorldTemplate implements SceneTemplateInterface
                 $this->health->addResurrection($this->character);
                 $this->health->heal($this->character);
                 $this->health->setTurns($this->character, max(0, $this->health->getMaxTurns($this->character) - 6));
-                $this->stage->clearActionGroups();
+                $this->actions->resetActionGroups($this->stage);
                 $this->stage->addAction(ActionGroup::EMPTY, new Action($this->scenes->getDefaultScene(), 'Return to the Political District'));
             }
             return;
