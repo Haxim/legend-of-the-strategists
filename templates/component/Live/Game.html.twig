@@ -1,6 +1,7 @@
 <div {{ attributes.defaults(stimulus_controller('tooltip')) }}>
     {% set stage = this.stage %}
     {% set stats = this.charStats %}
+    {% set boardLocation = this.boardLocation(stage) %}
 
     <div class="lots-layout">
         <main id="lots-scene" class="lots-scene" tabindex="-1">
@@ -68,6 +69,9 @@
                 {% else %}
                     {% if ungrouped is empty %}<p class="lots-no-actions">No actions available.</p>{% endif %}
                 {% endfor %}
+                {% if boardLocation %}
+                    <a class="lots-board-link" href="{{ path('lots_comment_board', {character: character.id, location: boardLocation}) }}">💬 Comment board</a>
+                {% endif %}
             </nav>
         </aside>
 

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {view, allowed, roster} from './view.mjs';
+import {view, allowed, roster, boardView} from './view.mjs';
 
 const state = {text: '@everyone '.repeat(600), battle: null, name: 'Player', title: 'Forest', actions: []};
 const rowsOf = message => message.components.map(row => row.toJSON().components);
@@ -15,10 +15,10 @@ test('the village uses short icon buttons, two across', () => {
   const labels = ['The forest', "Bluspring's Warrior Training", "MightyE's weapons", 'Pegasus armors', 'Ye Olde Bank', "The Boar's Head"];
   const message = view({...state, title:'Village square', actions: labels.map((label, key) => ({label,key}))}, 0, 42);
   const rows = rowsOf(message);
-  assert.deepEqual(rows.slice(0, 3).map(row => row.map(button => button.label)), [
-    ['Forest', 'Training'], ['Weapons', 'Armour'], ['Bank', 'Inn'],
+  assert.deepEqual(rows.slice(0, 4).map(row => row.map(button => button.label)), [
+    ['Refresh', 'Characters'], ['Forest', 'Training'], ['Weapons', 'Armour'], ['Bank', 'Inn'],
   ]);
-  assert.deepEqual(rows[0].map(button => button.emoji.name), ['🌲', '🎯']);
+  assert.deepEqual(rows[1].map(button => button.emoji.name), ['🌲', '🎯']);
   assert.match(message.embeds[0].toJSON().title, /^🏘️/);
 });
 
@@ -26,11 +26,11 @@ test('long lists paginate using buttons, with room for utilities and a website l
   const actions = Array.from({length:45}, (_, i) => ({key: String(i).padStart(32,'0'), label:'a'.repeat(112)}));
   const message = view({...state, actions, web:true}, 1, 42, 'https://game.example');
   const rows = rowsOf(message);
-  assert.deepEqual(rows.map(row => row.length), [2,2,2,2,5]);
-  assert.equal(rows[0][0].custom_id, 'lots:42:' + actions[8].key);
-  assert.equal(rows[0][0].label.length, 80);
+  assert.deepEqual(rows.map(row => row.length), [5,2,2,2,2]);
+  assert.equal(rows[1][0].custom_id, 'lots:42:' + actions[8].key);
+  assert.equal(rows[1][0].label.length, 80);
   assert.ok(rows.flat().every(control => control.type === 2));
-  assert.equal(rows.at(-1).at(-1).url, 'https://game.example');
+  assert.equal(rows[0].at(-1).url, 'https://game.example');
   assert.ok(message.embeds[0].toJSON().description.length <= 4096);
   assert.deepEqual(message.allowedMentions.parse, []);
 });
@@ -44,11 +44,11 @@ test('combat keeps attack and flee in their own row and gives skills and auto-fi
   ];
   const battle = {name:'Goblin',level:2,hp:5,max:10,round:3,messages:['Last hit: ' + 'x'.repeat(1100)]};
   const message = view({...state,actions,battle,hp:18,max:20,turns:7,gold:125,level:2},0,42);
-  const [primary, other] = rowsOf(message);
+  const [, primary, skills, speeds] = rowsOf(message);
   assert.deepEqual(primary.map(button => button.label), ['Attack','Flee']);
   assert.deepEqual(primary.map(button => button.emoji.name), ['⚔️','🏃']);
-  assert.deepEqual(other.map(button => button.label), ['Use Riposte','5 rounds']);
-  assert.deepEqual(other.map(button => button.emoji.name), ['✨','⏩']);
+  assert.deepEqual([...skills, ...speeds].map(button => button.label), ['Use Riposte','5 rounds']);
+  assert.deepEqual([...skills, ...speeds].map(button => button.emoji.name), ['✨','⏩']);
   const embed = message.embeds[0].toJSON();
   assert.match(embed.description,/Goblin.*5\/10 credibility/);
   assert.equal(embed.fields[0].name,'📜 Round 3');
@@ -72,10 +72,52 @@ test('all eight character slots are buttons and a larger roster paginates', () =
   assert.deepEqual(first.map(row => row.length), [2,2,2,2]);
   assert.equal(first[0][0].custom_id, 'lots:c:1');
   const pageTwo = rowsOf(roster(characters,1,'https://game.example'));
-  assert.deepEqual(pageTwo[0].map(button => button.custom_id), ['lots:c:9','lots:c:10']);
-  assert.equal(pageTwo[1][0].custom_id,'lots:r0');
+  assert.deepEqual(pageTwo[1].map(button => button.custom_id), ['lots:c:9','lots:c:10']);
+  assert.equal(pageTwo[0][0].custom_id,'lots:r0');
 });
 
 test('an account without characters gets a direct website button', () => {
   assert.equal(rowsOf(roster([],0,'https://game.example'))[0][0].url, 'https://game.example');
+});
+
+test('the Wilderness keeps a pine tree and pins routes through a change in local actions', () => {
+  const stage = {...state, scene: 'forest', title: 'The Political Wilderness', board: 'forest'};
+  const district = {label:'The Political District', key:'01', reference:'lots.location.village'};
+  const healer = {label:'Crisis Management', key:'02', reference:'lots.location.healer'};
+  const ask = {label:'Look for a political encounter', key:'03'};
+  const after = view({...stage,battle:{name:'A rival',hp:0,max:10},actions:[ask,healer,district]},0,42);
+  const before = view({...stage,actions:[district,healer]},0,42);
+  assert.equal(after.embeds[0].toJSON().title, '🌲 The Political Wilderness');
+  assert.deepEqual(rowsOf(after).slice(0,2),rowsOf(before).slice(0,2));
+  assert.equal(rowsOf(after)[0][2].custom_id,'lots:42:bforest');
+  assert.equal(rowsOf(after)[2][0].label,'Look for an encounter');
+});
+
+test('boss combat keeps Attack in place and marks Flee unavailable', () => {
+  const message = view({...state,scene:'dragon',title:'The Final Challenge',battle:{name:'Boss',hp:8,max:10},
+    actions:[{kind:'attack',label:'Attack',key:'1'}]},0,42);
+  assert.deepEqual(rowsOf(message)[1].map(button=>button.label),['Attack','Flee']);
+  assert.equal(rowsOf(message)[1][1].disabled,true);
+  assert.equal(rowsOf(message)[0][0].label,'Refresh');
+});
+
+test('the utility row remains stable across pages and stays within Discord limits', () => {
+  const actions = Array.from({length:27},(_,i)=>({key:String(i),label:'Option '+i}));
+  const stages = {...state,board:'inn',actions,web:true};
+  const first = rowsOf(view(stages,0,8,'https://game.example'));
+  const second = rowsOf(view(stages,1,8,'https://game.example'));
+  assert.ok(first.length <= 5 && second.length <= 5);
+  assert.deepEqual(first[0].map(button=>button.label),second[0].map(button=>button.label));
+  assert.equal(first[0][3].disabled,true);
+});
+
+test('board messages are escaped and controls lead back or to the post form', () => {
+  const value = boardView({location:'forest',title:'The Political Wilderness',error:null,
+    posts:[{author:'*Player*',body:'@everyone **hello**'}]},42);
+  const embed = value.embeds[0].toJSON();
+  assert.match(embed.title,/^🌲/);
+  assert.ok(embed.description.includes('\\*Player\\*'));
+  assert.ok(embed.description.includes('\\*\\*hello\\*\\*'));
+  assert.deepEqual(value.allowedMentions.parse,[]);
+  assert.deepEqual(rowsOf(value)[0].map(b=>b.custom_id),['lots:42:p0','lots:42:bforest','lots:42:wforest']);
 });

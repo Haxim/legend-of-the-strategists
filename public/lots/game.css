@@ -306,3 +306,48 @@ html[data-lots-theme="dark"]:has(.lots-gamepage) {
     .lots-login-layout, .lots-roster-head { grid-template-columns: minmax(0, 1fr); }
     .lots-login-intro h1 br { display: none; }
 }
+
+.lots-board-link { display: block; margin: .55rem .4rem; color: var(--lots-accent); font-weight: 650; }
+.lots-board .lots-access-card { margin: .9rem 0; }
+.lots-board label { display: block; margin-bottom: .35rem; font-weight: 650; }
+.lots-board textarea { display: block; width: 100%; padding: .55rem; background: var(--lots-bg); color: var(--lots-ink); border: 1px solid var(--lots-muted); border-radius: .25rem; font: inherit; }
+.lots-board #lots-colour-help, .lots-board time { color: var(--lots-muted); font-size: .85rem; }
+.lots-board time { margin-inline-start: .5rem; }
+.lots-comment-text { white-space: pre-wrap; overflow-wrap: anywhere; margin-bottom: 0; }
+.lots-colour-blue { color: light-dark(#17499c, #6889bf); }
+.lots-colour-green { color: light-dark(#20632a, #63926a); }
+.lots-colour-cyan { color: light-dark(#126176, #59909f); }
+.lots-colour-red { color: light-dark(#9e292e, #bf7275); }
+.lots-colour-purple { color: light-dark(#73357d, #a37aa9); }
+.lots-colour-gold { color: light-dark(#826000, #9f853b); }
+.lots-colour-neutral { color: light-dark(#615b56, #8c8784); }
+.lots-colour-bright-blue { color: light-dark(#4273cd, #518efd); }
+.lots-colour-bright-green { color: light-dark(#3c8348, #5dcd70); }
+.lots-colour-bright-cyan { color: light-dark(#347f8c, #58d8ed); }
+.lots-colour-bright-red { color: light-dark(#ba5555, #ff7474); }
+.lots-colour-pink { color: light-dark(#a25c96, #fa8de7); }
+.lots-colour-bright-gold { color: light-dark(#8a723a, #ffd46b); }
+.lots-colour-bright-neutral { color: light-dark(#797570, #eee6dc); }
+.lots-colour-orange { color: light-dark(#a64416, #bd7553); }
+.lots-colour-bright-orange { color: light-dark(#a4663f, #f99a5f); }
+.lots-colour-grey { color: light-dark(#757575, #878787); }
+.lots-colour-rose { color: light-dark(#a56174, #ec8ba5); }
+.lots-colour-violet { color: light-dark(#895adf, #9c6eef); }
+.lots-colour-ice-violet { color: light-dark(#7b6e9c, #cab5ff); }
+.lots-colour-lime { color: light-dark(#5a8038, #9cdd61); }
+.lots-colour-brown { color: light-dark(#805134, #a2806b); }
+.lots-colour-light-brown { color: light-dark(#926e54, #bb8d6c); }
+.lots-colour-charcoal { color: light-dark(#45404a, #8a878d); }
+.lots-colour-rust { color: light-dark(#9b442c, #b77867); }
+.lots-colour-light-rust { color: light-dark(#a4644b, #ed916c); }
+.lots-colour-medium-blue { color: light-dark(#5473c0, #6886ce); }
+.lots-colour-burlywood { color: light-dark(#877052, #deb887); }
+.lots-colour-beige { color: light-dark(#7a7362, #e7d9b9); }
+.lots-colour-khaki { color: light-dark(#82753e, #d1bc64); }
+.lots-colour-dark-khaki { color: light-dark(#7e773d, #a69d50); }
+.lots-colour-aquamarine { color: light-dark(#3d8166, #68daad); }
+.lots-colour-sea-green { color: light-dark(#4c8062, #6db78c); }
+.lots-colour-light-salmon { color: light-dark(#a3664e, #ffa07a); }
+.lots-colour-salmon { color: light-dark(#ae5e52, #e87d6e); }
+.lots-colour-wheat { color: light-dark(#82735a, #e8cda0); }
+.lots-colour-tan { color: light-dark(#887256, #c0a179); }

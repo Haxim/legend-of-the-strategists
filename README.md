@@ -78,3 +78,14 @@ docker compose exec web php bin/console lots:content:import
 The command expects an installed game with the standard LotGD scenes, races and specialties. It updates their existing records, adds the new scenes and events, and can be run again on the same database. It leaves account, character and Discord-link records in place. The campaign catalogue and opponent, equipment and mentor tables are read directly from `lots-content-pack/`.
 
 Docker Compose installations can use `./game/discord/lots up -d --build discord` to pick up changes to the Discord presentation.
+
+### Local comment boards
+
+The Political District, Political Wilderness and Chester’s have separate comment boards shared by web and Discord players. The Discord board opens privately from the utility row, but the posts themselves are visible to players visiting that location. Use `^4` for red, `^2` for green, and `^0` to reset; the original LoGD backtick prefix also works. Discord embeds show plain text. Double a prefix to type it literally.
+
+Update an existing deployment with normal Doctrine migrations (no fixture reload) before enabling the new boards. Rebuild the Discord bot from the new checkout so it picks up the controls:
+
+```sh
+docker compose exec web php bin/console doctrine:migrations:migrate --no-interaction
+./game/discord/lots up -d --no-deps --build discord
+```

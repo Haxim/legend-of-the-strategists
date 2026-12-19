@@ -1,7 +1,8 @@
-import {Client, Events, GatewayIntentBits, MessageFlags} from 'discord.js';
+import {ActionRowBuilder, Client, Events, GatewayIntentBits, MessageFlags, ModalBuilder,
+  TextInputBuilder, TextInputStyle} from 'discord.js';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
-import {view, roster, allowed} from './view.mjs';
+import {view, roster, boardView, allowed} from './view.mjs';
 
 const config = {
   guild: process.env.LOTS_GUILD,
@@ -29,11 +30,23 @@ async function handle(i) {
   const actionMenu = i.isStringSelectMenu() && /^lots:[1-9]\d{0,9}:actions$/.test(i.customId)
     && /^[a-f0-9]{32}$/.test(i.values[0]);
   const action = i.isButton() && /^lots:[1-9]\d{0,9}:([a-f0-9]{32}|p\d{1,5})$/.test(i.customId);
-  if (!start && !select && !pick && !rosterPage && !action && !actionMenu) return;
+  const boardMatch = /^lots:([1-9]\d{0,9}):([bwm])(village|forest|inn)$/.exec(i.customId ?? '');
+  const boardOpen = i.isButton() && boardMatch?.[2] === 'b';
+  const boardWrite = i.isButton() && boardMatch?.[2] === 'w';
+  const boardPost = i.isModalSubmit() && i.isFromMessage() && boardMatch?.[2] === 'm';
+  if (!start && !select && !pick && !rosterPage && !action && !actionMenu && !boardOpen && !boardWrite && !boardPost) return;
 
   const reply = content => i.reply({content,flags:MessageFlags.Ephemeral});
   if (!allowed(i,config)) return reply('This game is available in its configured server.');
   const discordId = i.user.id;
+  if (boardWrite) {
+    const body = new TextInputBuilder().setCustomId('body').setLabel('Message visible to players here')
+      .setStyle(TextInputStyle.Paragraph).setMaxLength(400).setRequired(true);
+    const modal = new ModalBuilder()
+      .setCustomId('lots:' + boardMatch[1] + ':m' + boardMatch[3]).setTitle('Post to the comment board')
+      .addComponents(new ActionRowBuilder().addComponents(body));
+    return i.showModal(modal);
+  }
   if (busy.has(discordId)) return reply('One move is still processing. Refresh shortly.');
   busy.add(discordId);
   try {
@@ -42,12 +55,20 @@ async function handle(i) {
 
     const [, selectedId, buttonKey] = action || actionMenu ? i.customId.split(':') : [];
     const key = actionMenu ? i.values[0] : buttonKey;
-    const characterId = pick ? i.customId.slice(7) : select ? i.values[0] : selectedId;
+    const characterId = boardOpen || boardPost ? boardMatch[1]
+      : pick ? i.customId.slice(7) : select ? i.values[0] : selectedId;
     const args = ['bin/console','lots:discord','--no-interaction','--no-ansi',discordId];
     if (characterId) args.push(characterId);
     if (key && !key.startsWith('p')) args.push(key);
 
-    const {stdout} = await execute('php',args,{timeout:45000,maxBuffer:2097152});
+    if (boardOpen || boardPost) args.push('--board=' + boardMatch[3]);
+    if (boardPost) args.push('--post');
+    const command = execute('php',args,{timeout:45000,maxBuffer:2097152});
+    if (boardPost) {
+      command.child.stdin.on('error', () => {});
+      command.child.stdin.end(i.fields.getTextInputValue('body'));
+    }
+    const {stdout} = await command;
     const result = JSON.parse(stdout.trim().split('\n').at(-1));
     if (result.status === 'unlinked') {
       await i.editReply({content:'Sign in with Discord on the game website, or link Discord from your existing game account. ' + config.gameUrl, embeds:[], components:[], allowedMentions:{parse:[]}});
@@ -55,6 +76,8 @@ async function handle(i) {
       await i.editReply(roster(result.characters, rosterPage ? Number(i.customId.slice(6)) : 0, config.gameUrl));
     } else if (result.status === 'unavailable') {
       await i.editReply({content:'That character is unavailable. Run /lots to choose one of your characters.', embeds:[], components:[]});
+    } else if (result.status === 'board') {
+      await i.editReply(boardView(result, characterId));
     } else if (result.status === 'stage') {
       await i.editReply(view(result, key?.startsWith('p') ? Number(key.slice(1)) : 0, characterId, config.gameUrl));
     } else {

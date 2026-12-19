@@ -8,7 +8,7 @@ const readable = (text, limit) => clip(escapeMarkdown(String(text ?? '').trim())
 
 const locations = {
   'the political district': ['Political District', '🏙️'],
-  'the political wilderness': ['Political Wilderness', '🗳️'],
+  'the political wilderness': ['Political Wilderness', '🌲'],
   'the backroom': ['The Backroom', '🎙️'],
   "carter's war room": ["Carter’s War Room", '📋'],
   'communications office': ['Communications Office', '📣'],
@@ -62,53 +62,102 @@ function getActionLabel(action) {
   return [label, '➡️'];
 }
 
-function sceneIcon(title, battle) {
-  if (battle) return '⚔️';
-  if (/forest/i.test(title)) return '🌲';
+const travelOrder = [
+  'village', 'forest', 'training', 'healer', 'weapons', 'armors', 'bank', 'inn',
+  'news', 'halloffame', 'dragon', 'graveyard', 'resurrection',
+];
+const travelLabels = [
+  ['the political district', 'back to the village', 'village square'],
+  ['the political wilderness', 'the forest', 'back to the forest'],
+  ['the backroom', "bluspring's warrior training"], ['crisis management', "healer's hut"],
+  ["carter's war room", "mightye's weapons"], ['communications office', 'pegasus armors'],
+  ['party headquarters', 'ye olde bank'], ["chester's", "the boar's head"],
+  ['the morning briefing'], ['hall of political legends'], ['face the final campaign challenge'],
+  ['political purgatory'], ['the comeback'],
+];
+
+function travelRank(action) {
+  if (action.reference?.startsWith('lots.location.')) {
+    const rank = travelOrder.indexOf(action.reference.split('.').at(-1));
+    return rank >= 0 ? rank : travelOrder.length;
+  }
+  return travelLabels.findIndex(labels => labels.includes(action.label?.trim().toLowerCase()));
+}
+
+function sceneIcon(title, scene) {
+  if (scene === 'forest' || /forest|wilderness/i.test(title)) return '🌲';
+  if (scene === 'dragon') return '🏁';
   if (/village/i.test(title)) return '🏘️';
   return locations[title.toLowerCase()]?.[1] || '🧭';
 }
 
+function actionRowsFor(actions, combat, actionButton, disabledButton) {
+  const rows = [];
+  const travel = actions.filter(a => travelRank(a) >= 0)
+    .sort((a, b) => travelRank(a) - travelRank(b));
+  if (combat) {
+    const base = ['attack', 'flee'].map(kind => {
+      const found = actions.find(a => a.kind === kind);
+      return found ? actionButton(found) : disabledButton(kind);
+    });
+    appendRows(rows, base);
+    appendRows(rows, actions.filter(a => a.kind === 'skill').map(actionButton));
+    appendRows(rows, actions.filter(a => a.kind !== 'skill' && a.kind !== 'attack' &&
+      a.kind !== 'flee' && travelRank(a) < 0).map(actionButton));
+    appendRows(rows, travel.map(actionButton));
+  } else {
+    // Destinations stay above variable local actions, so a new encounter or
+    // shop item doesn't push the way back down screen.
+    appendRows(rows, travel.map(actionButton));
+    appendRows(rows, actions.filter(a => travelRank(a) < 0).map(actionButton));
+  }
+  return rows;
+}
+
 export function view(stage, requestedPage, characterId, gameUrl) {
   const battle = stage.battle;
-  const attackAndFlee = battle
-    ? ['attack', 'flee'].flatMap(kind => stage.actions.filter(action => action.kind === kind)).slice(0, buttonsPerRow)
-    : [];
-  const choices = stage.actions.filter(action => !attackAndFlee.includes(action));
-  if (battle) choices.sort((a, b) => Number(b.kind === 'skill') - Number(a.kind === 'skill'));
-
-  const pageSize = (actionRows - (attackAndFlee.length ? 1 : 0)) * buttonsPerRow;
-  const pages = Math.max(1, Math.ceil(choices.length / pageSize));
-  const page = Math.min(pages - 1, Math.max(0, requestedPage));
-  const rows = [];
+  const combat = Boolean(battle && Number(battle.hp) > 0 && stage.actions.some(a => a.kind === 'attack'));
   const button = (key, label, emoji, style) => makeButton('lots:' + characterId + ':' + key, label, emoji, style);
   const actionButton = action => {
     const [label, emoji] = getActionLabel(action);
-    const style = action.kind === 'flee' || (battle && action.kind === 'other')
-      ? ButtonStyle.Secondary : ButtonStyle.Primary;
+    const style = action.kind === 'attack' || (!combat && travelRank(action) < 0)
+      ? ButtonStyle.Primary : ButtonStyle.Secondary;
     return button(action.key, label, emoji, style);
   };
-  appendRows(rows, attackAndFlee.map(actionButton));
-  appendRows(rows, choices.slice(page * pageSize, (page + 1) * pageSize).map(actionButton));
+  const disabled = kind => button('unavailable-' + kind, kind === 'attack' ? 'Attack' : 'Flee', kind === 'attack' ? '⚔️' : '🏃').setDisabled(true);
+  const actionGrid = actionRowsFor(stage.actions, combat, actionButton, disabled);
+  const pinned = combat ? actionGrid.shift() : null;
+  const pageSize = actionRows - (pinned ? 1 : 0);
+  const pages = Math.max(1, Math.ceil(actionGrid.length / pageSize));
+  const page = Math.min(pages - 1, Math.max(0, requestedPage));
 
-  const nav = new ActionRowBuilder();
-  if (page) nav.addComponents(button('p' + (page - 1), 'Prev', '◀️'));
-  if (page + 1 < pages) nav.addComponents(button('p' + (page + 1), 'Next', '▶️'));
-  nav.addComponents(button('p' + page, 'Refresh', '🔄'), makeButton('lots:r0', 'Characters', '👤'));
-  if (gameUrl && (stage.web || stage.actions.length === 0)) {
+  // Utilities always occupy the same top row, even when the scene changes height.
+  const nav = new ActionRowBuilder().addComponents(
+    button('p' + page, 'Refresh', '🔄'),
+    makeButton('lots:r0', 'Characters', '👤'),
+  );
+  if (stage.board && !combat) nav.addComponents(button('b' + stage.board, 'Board', '💬'));
+  if (pages > 1) {
+    nav.addComponents(button('p' + Math.max(0, page - 1), 'Prev', '◀️').setDisabled(page === 0));
+    nav.addComponents(button('p' + Math.min(pages - 1, page + 1), 'Next', '▶️').setDisabled(page + 1 === pages));
+  }
+  const needsWeb = gameUrl && (stage.web || stage.actions.length === 0);
+  if (needsWeb && nav.components.length < 5) {
     nav.addComponents(new ButtonBuilder().setLabel('Web').setEmoji('🌐').setURL(gameUrl).setStyle(ButtonStyle.Link));
   }
-  rows.push(nav);
+  const rows = [nav, ...(pinned ? [pinned] : []), ...actionGrid.slice(page * pageSize, (page + 1) * pageSize)];
 
   const notes = [
     readable(stage.text, battle ? 1100 : 2700),
     battle && '🎯 **' + readable(battle.name, 110) + '** · Lv ' + battle.level + ' · ' + battle.hp + '/' + battle.max + ' credibility',
     stage.stale && 'That choice expired. The current scene is shown.',
-    stage.web && 'Some controls are available in the web game.',
+    stage.web && (needsWeb && nav.components.length === 5 && stage.board && pages > 1
+      ? 'Some controls are available in the [web game](' + gameUrl + ').'
+      : 'Some controls are available in the web game.'),
   ].filter(Boolean);
   const title = stage.title || 'Legend of the Strategists';
   const embed = new EmbedBuilder().setColor(brandOrange)
-    .setTitle(clip(sceneIcon(title, battle) + ' ' + title, 256))
+    .setTitle(clip(sceneIcon(title, stage.scene) + ' ' + title, 256))
     .setFooter({text: clip(stage.name + ' · Level ' + stage.level + (stage.career ? ' · ' + stage.career : '') + (pages > 1 ? ' · Actions ' + (page + 1) + '/' + pages : ''), 240)});
   if (notes.length) embed.setDescription(notes.join('\n\n'));
 
@@ -125,6 +174,28 @@ export function view(stage, requestedPage, characterId, gameUrl) {
   return {content: null, embeds: [embed], components: rows, allowedMentions: {parse: []}};
 }
 
+export function boardView(board, characterId) {
+  const button = (kind, label, emoji, style) => makeButton(
+    'lots:' + characterId + ':' + kind, label, emoji, style,
+  );
+  const posts = board.posts.map(post =>
+    '**' + readable(post.author, 55) + '**: ' + readable(post.body, 380),
+  );
+  const description = [
+    board.error && readable(board.error, 150),
+    'Shared with players in this location on web and Discord.',
+    posts.length ? posts.join('\n\n') : 'No posts yet.',
+  ].filter(Boolean).join('\n\n');
+  const embed = new EmbedBuilder().setColor(brandOrange)
+    .setTitle(clip(sceneIcon(board.title, board.location) + ' ' + board.title + ' · Comment Board', 256))
+    .setDescription(clip(description, 4096));
+  return {content: null, embeds: [embed], components: [new ActionRowBuilder().addComponents(
+    button('p0', 'Back to game', '↩️'),
+    button('b' + board.location, 'Refresh', '🔄'),
+    button('w' + board.location, 'Post', '✍️', ButtonStyle.Primary),
+  )], allowedMentions: {parse: []}};
+}
+
 export function roster(characters, requestedPage, gameUrl) {
   if (characters.length === 0) {
     const components = gameUrl ? [new ActionRowBuilder().addComponents(
@@ -137,15 +208,15 @@ export function roster(characters, requestedPage, gameUrl) {
   const pages = Math.ceil(characters.length / pageSize);
   const page = Math.max(0, Math.min(requestedPage, pages - 1));
   const components = [];
+  if (pages > 1) {
+    components.push(new ActionRowBuilder().addComponents(
+      makeButton('lots:r' + Math.max(0, page - 1), 'Prev', '◀️').setDisabled(page === 0),
+      makeButton('lots:r' + Math.min(pages - 1, page + 1), 'Next', '▶️').setDisabled(page + 1 === pages),
+    ));
+  }
   appendRows(components, characters.slice(page * pageSize, (page + 1) * pageSize).map(character =>
     makeButton('lots:c:' + character.id, clip(character.name, 57) + ' · Lv ' + character.level, '👤', ButtonStyle.Primary)
   ));
-  if (pages > 1) {
-    const nav = new ActionRowBuilder();
-    if (page > 0) nav.addComponents(makeButton('lots:r' + (page - 1), 'Prev', '◀️'));
-    if (page + 1 < pages) nav.addComponents(makeButton('lots:r' + (page + 1), 'Next', '▶️'));
-    components.push(nav);
-  }
   const embed = new EmbedBuilder().setColor(brandOrange).setTitle('👤 Choose a character');
   if (pages > 1) embed.setFooter({text: 'Page ' + (page + 1) + '/' + pages});
   return {content: null, embeds: [embed], components, allowedMentions: {parse: []}};

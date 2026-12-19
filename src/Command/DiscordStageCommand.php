@@ -11,6 +11,7 @@ use LotGD2\Entity\Mapped\User;
 use LotGD2\Game\Battle\Battle;
 use LotGD2\Game\GameLoop;
 use LotGD2\Game\Campaign\CampaignContent;
+use LotGD2\Game\Commentary\CommentBoard;
 use LotGD2\Game\Scene\SceneAttachment\SimpleShopAttachment;
 use LotGD2\Game\Handler\HealthHandler;
 use LotGD2\Game\Handler\WealthHandler;
@@ -19,6 +20,7 @@ use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 
 #[AsCommand(name: 'lots:discord', description: 'Read a stage or submit a visible choice for the local Discord adapter')]
@@ -31,6 +33,7 @@ final class DiscordStageCommand extends Command
         private readonly HealthHandler $health,
         private readonly WealthHandler $wealth,
         private readonly CampaignContent $campaignContent,
+        private readonly CommentBoard $commentBoard,
     ) {
         parent::__construct();
     }
@@ -39,7 +42,9 @@ final class DiscordStageCommand extends Command
     {
         $this->addArgument('discord-user', InputArgument::REQUIRED)
             ->addArgument('character', InputArgument::OPTIONAL)
-            ->addArgument('choice', InputArgument::OPTIONAL);
+            ->addArgument('choice', InputArgument::OPTIONAL)
+            ->addOption('board', null, InputOption::VALUE_REQUIRED)
+            ->addOption('post', null, InputOption::VALUE_NONE);
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
@@ -68,8 +73,14 @@ final class DiscordStageCommand extends Command
         }
 
         $choice = $input->getArgument('choice');
+        $board = $input->getOption('board');
+        $post = $input->getOption('post');
+        if (($board !== null && ($choice !== null || !isset(CommentBoard::LOCATIONS[$board]))) || ($post && $board === null)) {
+            return Command::INVALID;
+        }
+        $body = $post ? (string) stream_get_contents(STDIN, 1601) : null;
         $db = $this->em->getConnection();
-        $json = $db->transactional(function () use ($db, $id, $choice, $user): string {
+        $json = $db->transactional(function () use ($db, $id, $choice, $user, $board, $body): string {
             // Serialize Discord requests before Doctrine loads the character or stage.
             if (!$db->fetchOne('SELECT id FROM `character` WHERE id = ? AND account_id = ? FOR UPDATE', [$id, $user->getId()])) {
                 return '{"status":"unavailable"}';
@@ -77,8 +88,21 @@ final class DiscordStageCommand extends Command
             $character = $this->em->find(Character::class, $id);
             $this->game->setCharacter($character);
             $stage = $this->game->getStage($character);
+            $boardLocation = $this->commentBoard->location($stage);
+            if ($board !== null && $board === $boardLocation) {
+                $error = $body === null ? null : $this->commentBoard->post($character, $board, $body);
+                return json_encode([
+                    'status' => 'board',
+                    'location' => $board,
+                    'title' => CommentBoard::LOCATIONS[$board],
+                    'error' => $error,
+                    'posts' => array_map(static fn (array $row): array => [
+                        'author' => $row['name'], 'body' => $row['plain'],
+                    ], $this->commentBoard->recent($board, 8)),
+                ], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
+            }
             $choices = $this->choices($stage);
-            $stale = $choice !== null && !isset($choices[$choice]);
+            $stale = $board !== null || ($choice !== null && !isset($choices[$choice]));
             if ($choice !== null && !$stale) {
                 // Rotate even if the game reuses the same action ID for another round.
                 $stage->properties = [...($stage->properties ?? []), 'lots.discord.turn' => bin2hex(random_bytes(12))];
@@ -125,6 +149,7 @@ final class DiscordStageCommand extends Command
                     'label' => trim(strip_tags((string) $action->title)),
                     'group' => trim(strip_tags((string) $group)),
                     'kind' => $kind,
+                    'reference' => $action->reference,
                 ];
             }
             return json_encode([
@@ -133,6 +158,8 @@ final class DiscordStageCommand extends Command
                 'career' => $this->campaignContent->careerTitle($character),
                 'wins' => $this->campaignContent->victories($character),
                 'turns' => $this->health->getTurns($character), 'gold' => $this->wealth->getGold($character),
+                'scene' => $stage->scene?->properties['lots.location'] ?? null,
+                'board' => $this->commentBoard->location($stage),
                 'title' => $stage->title, 'text' => implode("\n", $lines), 'battle' => $battle,
                 'web' => $web, 'stale' => $stale, 'actions' => $buttons,
             ], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);

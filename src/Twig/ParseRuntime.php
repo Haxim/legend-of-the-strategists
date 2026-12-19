@@ -4,9 +4,12 @@ declare(strict_types=1);
 namespace LotGD2\Twig;
 
 use Dom\HTMLDocument;
+use Dom\Node;
+use Dom\Text;
 use ErrorException;
 use Exception;
 use LotGD2\Game\Stage\ContextManager;
+use LotGD2\Game\Commentary\ClassicColour;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\ExpressionLanguage\ExpressionLanguage;
 use Symfony\Component\ExpressionLanguage\Parser;
@@ -141,7 +144,37 @@ class ParseRuntime implements RuntimeExtensionInterface
             };
         }
 
-        return $document->firstElementChild->innerHTML;
+        $root = $document->firstElementChild;
+        $this->applyClassicColour($root, $document);
+
+        return $root->innerHTML;
+    }
+
+    private function applyClassicColour(Node $node, HTMLDocument $document): void
+    {
+        foreach (iterator_to_array($node->childNodes) as $child) {
+            if (!$child instanceof Text) {
+                $this->applyClassicColour($child, $document);
+                continue;
+            }
+            $text = (string) $child->nodeValue;
+            if (!str_contains($text, '^') && !str_contains($text, chr(96))) {
+                continue;
+            }
+            $fragment = $document->createDocumentFragment();
+            foreach (ClassicColour::segments($text) as $part) {
+                $value = $document->createTextNode($part['text']);
+                if ($part['colour'] === '') {
+                    $fragment->appendChild($value);
+                    continue;
+                }
+                $span = $document->createElement('span');
+                $span->setAttribute('class', 'lots-colour-' . $part['colour']);
+                $span->appendChild($value);
+                $fragment->appendChild($span);
+            }
+            $child->replaceWith($fragment);
+        }
     }
 
     public function normalizeLineBreaks(string $text): string

@@ -15,6 +15,7 @@ use LotGD2\Game\Handler\RaceHandler;
 use LotGD2\Game\Handler\StatsHandler;
 use LotGD2\Game\GameLoop;
 use LotGD2\Game\Campaign\CampaignContent;
+use LotGD2\Game\Commentary\CommentBoard;
 use LotGD2\Repository\RaceRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
@@ -38,6 +39,7 @@ class Game extends AbstractController
         private readonly CharacterAccess $access,
         private readonly HandlerRegistry $handlerRegistry,
         private readonly CampaignContent $campaignContent,
+        private readonly CommentBoard $commentBoard,
     ) {
     }
 
@@ -46,6 +48,11 @@ class Game extends AbstractController
     {
         $this->access->requireOwnership($this->character);
         return $this->game->getStage($this->character);
+    }
+
+    public function boardLocation(Stage $stage): ?string
+    {
+        return $this->commentBoard->location($stage);
     }
 
     /**
