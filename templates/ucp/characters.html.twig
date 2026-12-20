@@ -9,7 +9,7 @@
     {% if is_granted('ROLE_SCENE_EDITOR') %}
         <a href="{{ path('lotgd_admin_scene') }}">Scenes</a>
     {% endif %}
-    <form method="post" action="{{ path('lots_logout') }}">
+    <form method="post" action="{{ path('lots_logout') }}" data-turbo="false">
         <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
         <button type="submit">Sign out</button>
     </form>
@@ -19,7 +19,6 @@
     <main id="lots-main" class="lots-console" tabindex="-1">
         <div class="lots-roster-head">
             <div>
-                <p class="lots-kicker">The Political District</p>
                 <h1>Your Characters</h1>
                 <p>Resume a campaign or start a new one.</p>
             </div>

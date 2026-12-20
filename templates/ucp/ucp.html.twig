@@ -40,7 +40,7 @@
                 {% elseif app.user.discordId %}
                     <p>Discord linked. Use /lots to play.</p>
                 {% endif %}
-                <form method="post" action="{{ path('lots_logout') }}">
+                <form method="post" action="{{ path('lots_logout') }}" data-turbo="false">
                     <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
                     <button type="submit" class="btn btn-primary">Sign out</button>
                 </form>
