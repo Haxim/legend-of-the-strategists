@@ -19,6 +19,7 @@ use LotGD2\Game\Handler\SpecialtyHandler;
 use LotGD2\Game\Rest\CampaignRest;
 use LotGD2\Game\Rest\IdleFieldSleep;
 use LotGD2\Game\Rest\PvpChallengeLock;
+use LotGD2\Game\Scene\ExileNavigation;
 use LotGD2\Game\Scene\SceneRenderer;
 use LotGD2\Game\Scene\SceneTemplate\DragonTemplate;
 use LotGD2\Game\Scene\SceneTemplate\FightTemplate;
@@ -62,6 +63,7 @@ class GameLoop
         readonly private ?CampaignBus $campaignBus = null,
         readonly private ?IdleFieldSleep $idleSleep = null,
         readonly private ?PvpChallengeLock $challengeLock = null,
+        readonly private ?ExileNavigation $exileNavigation = null,
     ) {
         $this->container = $this->kernel->getContainer();
     }
@@ -168,6 +170,10 @@ class GameLoop
             && str_starts_with($oldExileText->text, 'You are out of relevance or exile turns.')
         ) {
             $stage->addParagraph(new Paragraph(id: $oldExileText->id, text: FightTemplate::ExileExhaustedText));
+        }
+
+        if ($this->exileNavigation?->sanitize($stage)) {
+            $this->save($stage);
         }
 
         return $stage;
@@ -278,6 +284,15 @@ class GameLoop
             throw new InvalidActionError("The action with the id {$action} is not valid.");
         }
 
+        // A previously rendered button is not permission to enter a living scene while exiled.
+        if (!$this->rest->isSleeping($stage) && !$this->rest->isDueling($stage)
+            && $this->exileNavigation?->permits($stage, $selectedAction) === false) {
+            if ($this->exileNavigation->sanitize($stage)) {
+                $this->save($stage);
+            }
+            return $stage;
+        }
+
         if ($this->rest->isSleeping($stage) && $selectedAction->getParameter('lots.rest') !== 'wake') {
             throw new InvalidActionError('Wake up before taking another action.');
         }
@@ -343,6 +358,9 @@ class GameLoop
             $this->campaignBus?->sync($stage);
         }
 
+        if (!$this->rest->isSleeping($stage) && !$this->rest->isDueling($stage)) {
+            $this->exileNavigation?->sanitize($stage);
+        }
         $this->describeIdleWake($stage, $notice);
         $this->save($stage);
         $this->wentToSleep = !$wasSleeping && $this->rest->isSleeping($stage);

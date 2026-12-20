@@ -39,6 +39,7 @@ readonly class SceneRenderer
         private ExpressionService $expressionService,
         private ?HandlerRegistry $handlers = null,
         private ?CampaignContent $content = null,
+        private ?ExileNavigation $exileNavigation = null,
     ) {
     }
 
@@ -135,7 +136,10 @@ readonly class SceneRenderer
 
         $target = $sceneConnection->sourceScene === $scene ? $sceneConnection->targetScene : $sceneConnection->sourceScene;
         $key = $target?->properties["lots.location"] ?? null;
-        if ($key === "graveyard" && $this->handlers?->get(HealthHandler::class)->isAlive($character)) {
+        if ($key === 'graveyard' && $this->handlers?->get(HealthHandler::class)->isAlive($character)) {
+            return null;
+        }
+        if ($this->exileNavigation?->permitsConnection($character, $scene, $target) === false) {
             return null;
         }
         if ($key === "resurrection" && $character->getProperty(PoliticalWorldTemplate::FAVOUR, 0) < PoliticalWorldTemplate::COMEBACK_COST) {
