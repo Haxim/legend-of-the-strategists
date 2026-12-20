@@ -4,8 +4,8 @@
 
 {% block stylesheets %}
     {{ parent() }}
-    <link rel="stylesheet" href="{{ asset('lots/game.css') }}">
-    <script src="{{ asset('lots/theme.js') }}"></script>
+    <link rel="stylesheet" href="{{ asset('lots/game.css', 'lots') }}">
+    <script src="{{ asset('lots/theme.js', 'lots') }}"></script>
 {% endblock %}
 
 {% block body_attributes %} class="lots-gamepage"{% endblock %}

@@ -1,0 +1,5 @@
+framework:
+    assets:
+        packages:
+            lots:
+                version_strategy: LotGD2\Twig\LotsAssetVersion

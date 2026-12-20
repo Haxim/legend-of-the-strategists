@@ -364,8 +364,19 @@ html[data-lots-theme="dark"]:has(.lots-gamepage) {
     background: var(--lots-panel);
     box-shadow: none;
 }
-.lots-character-modal .modal-header { background: var(--lots-soft); color: var(--lots-ink); }
-.lots-character-modal .modal-title { color: var(--lots-ink); font-size: clamp(1.8rem, 6vw, 2.65rem); }
+.lots-character-modal .modal-header {
+    gap: .75rem;
+    padding: .55rem 1rem;
+    border-top: 3px solid var(--lots-orange);
+    background: var(--lots-panel);
+    color: var(--lots-ink);
+}
+.lots-character-modal .modal-title {
+    margin: 0;
+    color: var(--lots-ink);
+    font-size: clamp(1.6rem, 5vw, 2.2rem);
+    line-height: 1.1;
+}
 .lots-character-modal .modal-body { max-height: none; overflow: visible; }
 .lots-character-modal .col-input { min-width: 0; }
 .lots-character-modal .col-input input:not([type="hidden"]) {

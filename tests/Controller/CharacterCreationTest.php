@@ -32,6 +32,11 @@ final class CharacterCreationTest extends WebTestCase
             $client->loginUser($user);
 
             $page = $client->request('GET', '/');
+            self::assertResponseIsSuccessful();
+            $styles = $page->filter('link[rel="stylesheet"]')
+                ->each(static fn ($link) => $link->attr('href'));
+            $skin = preg_grep('~^/lots/game\.css\?v=[a-f0-9]{16}$~', $styles);
+            self::assertCount(1, $skin, 'Browser/CDN must get a new URL when the game skin changes.');
             $form = $page->filter('dialog.lots-character-modal [data-live-props-value]');
             self::assertCount(1, $form);
             $url = rtrim($form->attr('data-live-url-value'), '/') . '/save';
