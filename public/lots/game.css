@@ -699,20 +699,55 @@ html[data-lots-theme="dark"]:has(.lots-gamepage) {
     .lots-square-more > summary {
         display: flex;
         align-items: center;
+        justify-content: center;
+        gap: .35rem;
         min-height: 44px;
-        padding: .15rem .68rem;
+        margin: .15rem .45rem .32rem;
+        padding: .15rem .55rem;
         color: var(--lots-accent);
-        border-top: 1px solid var(--lots-rule);
+        border: 1px solid var(--lots-rule);
+        border-radius: 999px;
+        background: var(--lots-bg);
+        list-style: none;
         font-size: .82rem;
         font-weight: 700;
         cursor: pointer;
     }
+    .lots-square-more > summary::-webkit-details-marker { display: none; }
     .lots-square-more > summary::before {
-        content: "+";
-        display: inline-block;
-        margin-inline-end: .45rem;
+        content: "";
+        width: .42rem;
+        height: .42rem;
+        border: solid currentColor;
+        border-width: 0 2px 2px 0;
+        transform: translateY(-.12rem) rotate(45deg);
     }
-    .lots-square-more[open] > summary::before { content: "−"; }
+    .lots-square-more[open] > summary { background: var(--lots-soft); }
+    .lots-square-more[open] > summary::before { transform: translateY(.12rem) rotate(225deg); }
+    .lots-stage-page .lots-actions .lots-square-popover nav { padding: .45rem; }
+    .lots-square-popover .lots-action-group { padding-top: .48rem; }
+    .lots-stage-page .lots-actions .lots-square-popover .lots-action-links {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: .25rem;
+        margin-top: .45rem;
+        padding-top: .45rem;
+        border-top: 1px solid var(--lots-rule);
+    }
+    .lots-stage-page .lots-actions .lots-square-popover .lots-action-links > a {
+        justify-content: center;
+        min-width: 0;
+        padding: .2rem .5rem;
+        border: 1px solid var(--lots-rule);
+        border-radius: 999px;
+        background: var(--lots-bg);
+        text-align: center;
+        line-height: 1.2;
+        overflow-wrap: anywhere;
+    }
+    .lots-stage-page .lots-actions .lots-square-popover .lots-action-links > a:hover {
+        background: var(--lots-soft);
+    }
 }
 @media (max-width: 620px) and (min-height: 460px) {
     .lots-stage-page .lots-actions:has(.lots-square-mobile) { position: relative; max-height: min(46dvh, 22rem); }
@@ -722,8 +757,9 @@ html[data-lots-theme="dark"]:has(.lots-gamepage) {
         inset: auto 0 calc(100% + .3rem);
         max-height: min(46dvh, 22rem);
         overflow: auto;
+        overscroll-behavior: contain;
         border: 1px solid var(--lots-rule);
-        border-radius: .45rem;
+        border-radius: .65rem;
         background: var(--lots-panel);
         box-shadow: 0 .25rem 1rem #0004;
     }
