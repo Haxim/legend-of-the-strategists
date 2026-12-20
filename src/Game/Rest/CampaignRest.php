@@ -25,6 +25,7 @@ class CampaignRest
 {
     private const string OP = 'lots.rest';
     private const string QUICK_SLEEP = 'lots.rest.quick';
+    private const string FIELD_SEARCH = 'lots.rest.list-fields';
     public const string DAY_RAIDED = 'lots.restDayRaided';
     private const string DAY_ATTACK = 'lots.restDayAttack';
     private const string ATTACK_COUNT = 'lots.restAttacksUsed';
@@ -60,12 +61,16 @@ class CampaignRest
     // Called after normal scene rendering, or once for a saved pre-feature stage.
     public function addActions(Stage $stage): bool
     {
-        if (PatronRoomAccess::isInside($stage) || PoliticalInnTemplate::isTalkingShop($stage) || $stage->getProperty('lots.restMenu') === 3 || $this->isDueling($stage) || $stage->attachments || !isset($stage->actionGroups[ActionGroup::EMPTY])
+        if (PatronRoomAccess::isInside($stage) || PoliticalInnTemplate::isTalkingShop($stage) || $this->isDueling($stage) || $stage->attachments || !isset($stage->actionGroups[ActionGroup::EMPTY])
             || !in_array($this->location($stage), ['village', 'inn'], true)
             || $stage->owner?->id === null || $stage->owner->account?->getId() === null
             || $this->health->getHealth($stage->owner) <= 0
         ) {
             return false;
+        }
+
+        if ($stage->getProperty('lots.restMenu') === 3) {
+            return $this->location($stage) === 'village' && $this->placeFieldSearch($stage);
         }
 
         // Replace old saved confirmation links with the one-step sleep control.
@@ -78,7 +83,9 @@ class CampaignRest
         $stage->setProperty('lots.restMenu', 3);
         if ($this->location($stage) === 'village') {
             $this->offerSleep($stage, 'Sleep in the fields', 'fields');
-            $this->offer($stage, 'Look for sleepers in the fields', 'list-fields');
+            $stage->addAction(ActionGroup::EMPTY, new Action($stage->scene, 'Look for sleepers in the fields',
+                [self::OP => 'list-fields'], reference: self::FIELD_SEARCH));
+            $this->placeFieldSearch($stage);
         } else {
             if ($this->roomPaid($stage->owner)) {
                 $this->offerSleep($stage, 'Sleep in your room', 'room');
@@ -89,6 +96,34 @@ class CampaignRest
         }
 
         return true;
+    }
+
+    private function placeFieldSearch(Stage $stage): bool
+    {
+        $ungrouped = $stage->actionGroups[ActionGroup::EMPTY];
+        $search = array_find($ungrouped->getActions(),
+            static fn (Action $action): bool => $action->getParameter(self::OP) === 'list-fields');
+        if ($search === null) {
+            return false;
+        }
+        foreach ($stage->actionGroups as $group) {
+            if ($group === $ungrouped || $group->getActionByReference('lots.location.forest') === null) {
+                continue;
+            }
+            $search->reference = self::FIELD_SEARCH;
+            $ungrouped->setActions(array_filter($ungrouped->getActions(),
+                static fn (Action $action): bool => $action !== $search));
+            $ordered = [];
+            foreach ($group->getActions() as $action) {
+                $ordered[] = $action;
+                if ($action->reference === 'lots.location.forest') {
+                    $ordered[] = $search;
+                }
+            }
+            $group->setActions($ordered);
+            return true;
+        }
+        return false;
     }
 
     // GameLoop locks the acting character and wraps these operations in a transaction.

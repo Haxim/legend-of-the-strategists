@@ -71,6 +71,38 @@ final class CampaignRestTest extends TestCase
         self::assertSame('lots.rest.sleep', $this->action($stage, 'Sleep in the fields')->reference);
     }
 
+    public function testPublicSquarePlacesFieldSearchAfterWildernessInNewAndSavedMenus(): void
+    {
+        $rest = $this->service($this->createStub(Connection::class));
+        foreach ([false, true] as $saved) {
+            $stage = $this->stage('village');
+            $outing = new ActionGroup('out', 'Out and About', actions: [
+                new Action(title: 'The Political Wilderness', reference: 'lots.location.forest'),
+                new Action(title: 'The Morning Briefing', reference: 'lots.location.news'),
+            ]);
+            $stage->addActionGroup($outing);
+            $old = new Action($stage->scene, 'Look for sleepers in the fields', ['lots.rest' => 'list-fields']);
+            if ($saved) {
+                $stage->setProperty('lots.restMenu', 3);
+                $stage->addAction(ActionGroup::EMPTY, $old);
+                $stage->addActionGroup(new ActionGroup('lots.rest.quick', actions: [
+                    new Action(title: 'Sleep in the fields', reference: 'lots.rest.sleep'),
+                ]));
+            }
+            $sleepBefore = $stage->actionGroups['lots.rest.quick'] ?? null;
+            self::assertTrue($rest->addActions($stage));
+            self::assertFalse($rest->addActions($stage));
+            self::assertSame(['lots.location.forest', 'lots.rest.list-fields', 'lots.location.news'],
+                array_values(array_column($outing->getActions(), 'reference')));
+            self::assertSame([], $stage->actionGroups[ActionGroup::EMPTY]->getActions());
+            self::assertSame('Sleep in the fields', $this->action($stage, 'Sleep in the fields')->title);
+            if ($saved) {
+                self::assertSame($sleepBefore, $stage->actionGroups['lots.rest.quick']);
+                self::assertSame($old->id, $outing->getActionByReference('lots.rest.list-fields')->id);
+            }
+        }
+    }
+
     public function testInnRestActionsAreHiddenWhileTalkingShop(): void
     {
         $rest = $this->service($this->createStub(Connection::class));

@@ -74,12 +74,13 @@ function getActionLabel(action) {
 }
 
 const travelOrder = [
-  'village', 'forest', 'training', 'healer', 'weapons', 'armors', 'bank', 'inn',
+  'village', 'forest', 'field-sleepers', 'training', 'healer', 'weapons', 'armors', 'bank', 'inn',
   'news', 'halloffame', 'dragon', 'graveyard', 'resurrection',
 ];
 const travelLabels = [
   ['the public square', 'the political district', 'back to the village', 'village square'],
   ['the political wilderness', 'the forest', 'back to the forest'],
+  ['look for sleepers in the fields'],
   ['campaign training', 'the backroom', "bluspring's warrior training"], ['crisis management', "healer's hut"],
   ["carter's war room", "mightye's weapons"], ['communications office', 'pegasus armors'],
   ['party war chest', 'party headquarters', 'ye olde bank'], ["chester's", "the boar's head"],
@@ -88,6 +89,7 @@ const travelLabels = [
 ];
 
 function travelRank(action) {
+  if (action.reference === 'lots.rest.list-fields') return travelOrder.indexOf('field-sleepers');
   if (action.reference?.startsWith('lots.location.')) {
     const rank = travelOrder.indexOf(action.reference.split('.').at(-1));
     return rank >= 0 ? rank : travelOrder.length;

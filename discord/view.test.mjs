@@ -135,6 +135,18 @@ test('an account without characters gets a direct website button', () => {
   assert.equal(rowsOf(roster([],0,'https://game.example'))[0][0].url, 'https://game.example');
 });
 
+test('the Public Square keeps the sleep row and puts hunting beside Wilderness', () => {
+  const actions = [
+    {key:'training',label:'Campaign Training',reference:'lots.location.training'},
+    {key:'fields',label:'Look for sleepers in the fields',reference:'lots.rest.list-fields'},
+    {key:'sleep',label:'Sleep in the fields',reference:'lots.rest.sleep'},
+    {key:'forest',label:'The Political Wilderness',reference:'lots.location.forest'},
+  ];
+  const rows = rowsOf(view({...state,scene:'village',actions},0,42));
+  assert.deepEqual(rows[1].map(button => button.custom_id), ['lots:42:sleep']);
+  assert.deepEqual(rows[2].map(button => button.custom_id), ['lots:42:forest','lots:42:fields']);
+});
+
 test('the Wilderness opens with encounter choices, then healing and town', () => {
   const stage = {...state, scene: 'forest', title: 'The Political Wilderness'};
   const district = {label:'The Public Square', key:'01', reference:'lots.location.village'};
