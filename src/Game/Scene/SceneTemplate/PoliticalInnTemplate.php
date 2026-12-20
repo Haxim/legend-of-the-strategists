@@ -58,8 +58,13 @@ final class PoliticalInnTemplate implements SceneTemplateInterface
 
         if ($operation === 'chester') {
             $this->describe('chester', $dialogue['chester_greeting']);
-        } elseif ($operation === 'socialize') {
-            $this->describe('chester', $dialogue['chester_talk_shop']);
+        } elseif ($operation === 'socialize' || (is_string($operation) && isset($dialogue['shop_talk_topics'][$operation]))) {
+            $this->describe('chester', $dialogue['shop_talk_topics'][$operation]['answer'] ?? $dialogue['chester_talk_shop']);
+            foreach ($dialogue['shop_talk_topics'] as $topic => $copy) {
+                if ($topic !== $operation) {
+                    $this->offer($copy['label'], $topic);
+                }
+            }
         } elseif ($operation === 'annalise') {
             $this->describe('annalise', $dialogue['greeting']);
             if (!$used) {

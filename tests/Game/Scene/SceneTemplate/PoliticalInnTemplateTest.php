@@ -68,8 +68,33 @@ final class PoliticalInnTemplateTest extends TestCase
         self::assertStringContainsString('Zune charging behind the bar', $entry->paragraphs[Stage::SceneText]->text);
         self::assertSame(PoliticalInnTemplate::VERSION, $entry->getProperty('lots.innVersion'));
         self::assertStringContainsString('I kept the invoice', $this->visit('chester')->paragraphs['lots.inn.chester']->text);
-        self::assertStringContainsString('listening tour', $this->visit('socialize')->paragraphs['lots.inn.chester']->text);
         self::assertContains('Talk to Chester', $this->labels($entry));
+    }
+
+    public function testTalkShopLetsPlayersAskThreeDistinctQuestionsWithoutSpendingResources(): void
+    {
+        $this->wealth->setGold($this->character, 20);
+        $this->wealth->setGems($this->character, 3);
+        $this->health->setTurns($this->character, 5);
+        $menu = $this->visit('socialize');
+        self::assertStringContainsString('What are you trying to do?', $menu->paragraphs['lots.inn.chester']->text);
+
+        $topics = [
+            'shop-training' => ['How do I level up?', 'Backroom'],
+            'shop-capital' => ['What’s Political Capital good for?', 'one permanent point'],
+            'shop-sleep' => ['Where should I sleep?', 'The field is free'],
+        ];
+        foreach ($topics as $operation => [$label, $detail]) {
+            self::assertContains($label, $this->labels($menu));
+            $answer = $this->visit($operation);
+            self::assertStringContainsString($detail, $answer->paragraphs['lots.inn.chester']->text);
+            self::assertNotContains($label, $this->labels($answer));
+            self::assertContains('Ask for an old campaign story', $this->labels($answer));
+        }
+
+        self::assertSame(20, $this->wealth->getGold($this->character));
+        self::assertSame(3, $this->wealth->getGems($this->character));
+        self::assertSame(5, $this->health->getTurns($this->character));
     }
 
     public function testAnnaliseStillOffersTheFourNetworkingChoices(): void

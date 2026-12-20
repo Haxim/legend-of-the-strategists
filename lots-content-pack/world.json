@@ -184,7 +184,21 @@
     "dialogue": {
       "greeting": "Annalise sets down her coffee. “Okay, but what happened at the meeting? I’ve already read what everybody said happened.”",
       "chester_greeting": "Chester looks up. “No, I’m not lending you the Zune. I kept the invoice. What else did you want?”",
-      "chester_talk_shop": "“They called it a listening tour. Had the signs printed before the first stop.” Chester tops up your coffee.",
+      "chester_talk_shop": "Chester stops polishing a glass. “All right. What are you trying to do?”",
+      "shop_talk_topics": {
+        "shop-training": {
+          "label": "How do I level up?",
+          "answer": "“Go to the Backroom and ask your mentor. They’ll tell you exactly how much experience you need. When you’ve got it, challenge them. Don’t ask me to put in a word.”"
+        },
+        "shop-capital": {
+          "label": "What’s Political Capital good for?",
+          "answer": "Chester points to the bottles. “Two Political Capital buys one permanent point. Attack, defence or credibility. One drink per campaign, three in your whole career. No, the big glass doesn’t count as two.”"
+        },
+        "shop-sleep": {
+          "label": "Where should I sleep?",
+          "answer": "“The field is free. So is walking up to you in the field. A room costs money, and somebody who wants a key will pay more than you did. Safer. Didn’t say safe.”"
+        }
+      },
       "chester_room_ready": "“Room’s yours for the rest of this news cycle. The door sticks. Pull harder.”",
       "chester_room_short": "“It’s {{ cost }} money. No, I don’t take campaign IOUs.”",
       "actions": [
