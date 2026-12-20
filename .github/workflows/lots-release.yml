@@ -1,0 +1,93 @@
+name: LOTS release gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      mariadb:
+        image: mariadb:11.4
+        ports: ['3306:3306']
+        env:
+          MARIADB_ROOT_PASSWORD: ci-only-root
+          MARIADB_DATABASE: lots_ci
+          MARIADB_USER: lots_ci
+          MARIADB_PASSWORD: ci-only-lots
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      APP_ENV: dev
+      APP_SECRET: lots-isolated-ci-runtime-only
+      DATABASE_URL: mysql://lots_ci:ci-only-lots@127.0.0.1:3306/lots_ci?serverVersion=11.4.0-MariaDB&charset=utf8mb4
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: pdo_mysql, dom, intl, mbstring
+          coverage: none
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Install PHP dependencies and build web assets
+        run: |
+          composer install --no-interaction --no-scripts --prefer-dist
+          npm exec --yes --package=yarn@1.22.22 -- yarn install --frozen-lockfile
+          npm exec --yes --package=yarn@1.22.22 -- yarn build
+      - name: Verify the release paths
+        run: |
+          php bin/console lint:container
+          php bin/console lint:twig templates
+          vendor/bin/phpunit tests/Game/GameLoopOnboardingTest.php tests/Game/Commentary tests/Game/Presence tests/Game/Rest tests/Game/Scene/SceneTemplate/PoliticalEventTemplateTest.php tests/Game/Scene/SceneTemplate/PoliticalInnTemplateTest.php tests/Twig/ParseRuntimeTest.php
+          npm ci --prefix discord --ignore-scripts
+          node --test discord/view.test.mjs tests/Browser/board.test.mjs
+      - name: Migrate an isolated MariaDB and check the login route
+        run: |
+          php bin/console doctrine:migrations:migrate --no-interaction
+          php -S 127.0.0.1:9040 -t public public/index.php > /tmp/lots-ci-web.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          status=$(curl --silent --show-error --retry 8 --retry-connrefused --max-time 5 -w '%{http_code}' http://127.0.0.1:9040/login -o /tmp/lots-ci-login.html)
+          if [ "$status" != 200 ]; then
+            cat /tmp/lots-ci-web.log
+            exit 1
+          fi
+          test -s /tmp/lots-ci-login.html
+      - name: Build the Discord image and load its code as www-data
+        run: |
+          docker pull php:8.5-apache
+          docker tag php:8.5-apache lots-web:dev
+          docker build --tag lots-discord:ci discord
+          docker run --rm --network none --entrypoint node lots-discord:ci --check /bot/bot.mjs
+          docker run --rm --network none --entrypoint node lots-discord:ci --input-type=module -e 'await import("file:///bot/view.mjs")'
+
+  promote:
+    needs: smoke
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+      - name: Fast-forward the approved release branch
+        run: |
+          main_tip=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)
+          if [ "$main_tip" != "$GITHUB_SHA" ]; then
+            echo 'This run is no longer for the tip of main; skipping promotion.'
+            exit 0
+          fi
+          git push origin "$GITHUB_SHA:refs/heads/lots-release"
