@@ -65,7 +65,7 @@ final class PoliticalInnTemplateTest extends TestCase
     public function testOpeningAndChesterActionsUseDistinctCopyOnAnExistingScene(): void
     {
         $entry = $this->visit();
-        self::assertStringContainsString('correcting the date', $entry->paragraphs[Stage::SceneText]->text);
+        self::assertStringContainsString('Zune charging behind the bar', $entry->paragraphs[Stage::SceneText]->text);
         self::assertSame(PoliticalInnTemplate::VERSION, $entry->getProperty('lots.innVersion'));
         self::assertStringContainsString('I kept the invoice', $this->visit('chester')->paragraphs['lots.inn.chester']->text);
         self::assertStringContainsString('listening tour', $this->visit('socialize')->paragraphs['lots.inn.chester']->text);
@@ -75,7 +75,7 @@ final class PoliticalInnTemplateTest extends TestCase
     public function testAnnaliseStillOffersTheFourNetworkingChoices(): void
     {
         $stage = $this->visit('annalise');
-        self::assertStringContainsString('second opinion', $stage->paragraphs['lots.inn.annalise']->text);
+        self::assertStringContainsString('what happened at the meeting?', $stage->paragraphs['lots.inn.annalise']->text);
         foreach ($this->content->table('world.json')['hospitality']['dialogue']['actions'] as $choice) {
             self::assertContains($choice['label'], $this->labels($stage));
         }
@@ -174,7 +174,9 @@ final class PoliticalInnTemplateTest extends TestCase
         $this->health->setTurns($this->character, 9);
         $this->wealth->setGold($this->character, 5);
         self::assertContains('Ask for an old campaign story', $this->labels($this->visit()));
-        self::assertStringContainsString('gain one turn', $this->pastime('campaign-story'));
+        $story = $this->pastime('campaign-story');
+        self::assertStringContainsString('Three exclusives a year', $story);
+        self::assertStringContainsString('gain one turn', $story);
         self::assertSame(10, $this->health->getTurns($this->character));
         self::assertSame(5, $this->wealth->getGold($this->character));
         self::assertStringContainsString('already told you one', $this->pastime('campaign-story'));
@@ -182,7 +184,7 @@ final class PoliticalInnTemplateTest extends TestCase
 
         $this->character->setProperty(NewDay::LastNewDayProperty, 1);
         $this->storyRoll = 3;
-        self::assertStringContainsString('short meeting', $this->pastime('campaign-story'));
+        self::assertStringContainsString('It had three parts', $this->pastime('campaign-story'));
         self::assertSame(10, $this->health->getTurns($this->character));
 
         $this->storyRoll = 1;

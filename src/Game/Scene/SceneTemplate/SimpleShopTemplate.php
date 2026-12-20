@@ -118,7 +118,7 @@ class SimpleShopTemplate implements SceneTemplateInterface
         $this->stage->paragraphs = [
             new Paragraph(
                 id: self::Paragraph["peruse"],
-                text: $this->scene->templateConfig["text"]["peruse"] ?? "",
+                text: $this->shopCopy("shop_text", "peruse"),
                 context: [
                     "amount" => $this->getTradeInValue($oldItem?->getValue() ?? 0),
                     "item" => $oldItem?->getName() ?? "None equipped",
@@ -184,7 +184,7 @@ class SimpleShopTemplate implements SceneTemplateInterface
 
                 $paragraph = new Paragraph(
                     id: self::Paragraph["buy"],
-                    text: $this->scene->templateConfig["text"]["buy"],
+                    text: $this->shopCopy("purchase_text", "buy"),
                 );
             } else {
                 $paragraph = new Paragraph(
@@ -199,7 +199,7 @@ class SimpleShopTemplate implements SceneTemplateInterface
             $paragraph,
             new Paragraph(
                 id: self::Paragraph["peruse"],
-                text: $this->scene->templateConfig["text"]["peruse"] ?? "",
+                text: $this->shopCopy("shop_text", "peruse"),
                 context: [
                     "amount" => $this->getTradeInValue($oldItem?->getValue() ?? 0),
                     "item" => $oldItem?->getName() ?? "None equipped",
@@ -220,6 +220,12 @@ class SimpleShopTemplate implements SceneTemplateInterface
             self::ActionGroupShop,
             new Action($this->scene, "Browse", ["op" => "peruse"])
         );
+    }
+
+    private function shopCopy(string $field, string $configKey): string
+    {
+        $copy = $this->campaignContent?->liveLocationCopy($this->scene->getProperty('lots.location'));
+        return $copy[$field] ?? $this->scene->templateConfig['text'][$configKey] ?? '';
     }
 
     private function equipmentSet(): ?int

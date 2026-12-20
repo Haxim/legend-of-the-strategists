@@ -51,17 +51,19 @@
       "upstream_key": "weapons",
       "name": "Carter's War Room",
       "proprietor": "Stephen Carter",
-      "description": "The fictional war room is covered in riding maps, notes and competing campaign plans. Carter has a tactic for every occasion and an invoice for most of them. Money is the currency of politics.",
-      "shop_text": "Choose an offensive tactic for your current campaign. Your existing tactic has a trade-in value.",
-      "purchase_text": "The tactic is yours. Now comes the difficult part: making it work."
+      "description": "Carter has two riding maps on the wall. One’s marked with lawn signs; the other shows which doors the volunteers have actually knocked on. He takes the first one down. “All right. What have you got to spend?”",
+      "shop_text": "Carter slides over the cost sheet. “Pick something you can afford to do twice.” Your current tactic has a trade-in value.",
+      "purchase_text": "Carter pencils it into the budget and hands you the tactic. “Great. Who’s going to do it?”",
+      "live_scene_copy": true
     },
     {
       "upstream_key": "armors",
       "name": "Communications Office",
-      "description": "A wall of briefing notes, prepared statements and carefully labelled binders stands between you and your next media scrum. The communications team is ready to help you survive it.",
-      "shop_text": "Choose a defensive tactic. Your existing tactic has a trade-in value.",
-      "purchase_text": "Your communications plan is ready. Try not to create a crisis just to test it.",
-      "proprietor": "Shannon Phillips"
+      "description": "Shannon Phillips has the draft release on one side of her desk and the actual bill on the other. It’s the bill with the coffee stains. She turns it around and points to the line you’re going to be asked about.",
+      "shop_text": "Shannon pulls a chair over. “Start with what the thing actually does. Then we can worry about the line.” Your current tactic has a trade-in value.",
+      "purchase_text": "Shannon hands over the defensive tactic. “Read the clause tonight. Tomorrow you’ll be answering without the binder.”",
+      "proprietor": "Shannon Phillips",
+      "live_scene_copy": true
     },
     {
       "upstream_key": "healer",
@@ -72,8 +74,10 @@
     {
       "upstream_key": "training",
       "name": "The Backroom",
-      "description": "This is where experienced political operatives teach the skills that do not appear in campaign manuals. Your mentor will not let you advance until you can put those skills into practice.",
-      "proprietor": "Zain Velji"
+      "description": "Zain Velji has a rundown and a timer. He puts you in the chair and asks for a short answer. You can see three follow-ups pencilled in under your name.",
+      "proprietor": "Zain Velji",
+      "mentor_review": "Zain calls it a lightning round. He turns your notes over and asks what you’d actually do.",
+      "live_scene_copy": true
     },
     {
       "upstream_key": "bank",
@@ -83,7 +87,7 @@
     {
       "upstream_key": "inn",
       "name": "Chester's",
-      "description": "Behind the bar, Chester is correcting the date on a campaign poster. “Sit anywhere. That table’s reserved, but they lost.” His goddaughter Annalise Klingbeil has the booth by the window.",
+      "description": "Chester has a Zune charging behind the bar. The cord is taped to the wall so nobody can borrow it. His goddaughter Annalise Klingbeil has the booth by the window and a notebook open flat.",
       "proprietor": "Chester",
       "actions": {
         "talk_chester": "Talk to Chester",
@@ -150,7 +154,7 @@
     },
     {
       "name": "Corey Hogan",
-      "role": "Allied polling and electoral modelling adviser"
+      "role": "Allied polling adviser and dossier seller at the rare Stalkinghorse Tavern"
     },
     {
       "name": "Producer Haxim",
@@ -178,35 +182,35 @@
     "legacy_charm_label": "Professional Rapport",
     "mechanics": "Replace Violet and Seth romance interactions, if present or ported, with one gender-neutral professional networking route. Preserve applicable classic costs, daily limits, success chances and benefits after auditing NB-Core. No flirting, kissing, marriage, sexual rewards, jealousy or gender-based eligibility. If the existing inn lacks these mechanics, implement only the audited equivalent, not a separate relationship simulator. Existing charm may map to Professional Rapport; do not expose romantic history or reset unrelated player progress.",
     "dialogue": {
-      "greeting": "Annalise sets down her coffee. You look like someone who could use a second opinion on a campaign plan.",
-      "chester_greeting": "“No, that’s not how it happened. I kept the invoice.” Chester folds the paper. “Sorry. What did you want?”",
-      "chester_talk_shop": "“They call it a listening tour because they’ve already printed the signs.” Chester tops up your coffee.",
+      "greeting": "Annalise sets down her coffee. “Okay, but what happened at the meeting? I’ve already read what everybody said happened.”",
+      "chester_greeting": "Chester looks up. “No, I’m not lending you the Zune. I kept the invoice. What else did you want?”",
+      "chester_talk_shop": "“They called it a listening tour. Had the signs printed before the first stop.” Chester tops up your coffee.",
       "chester_room_ready": "“Room’s yours for the rest of this news cycle. The door sticks. Pull harder.”",
       "chester_room_short": "“It’s {{ cost }} money. No, I don’t take campaign IOUs.”",
       "actions": [
         {
           "id": "introduce",
           "label": "Introduce yourself",
-          "success": "You make a useful professional connection.",
-          "failure": "Annalise is already in the middle of a conversation. Try again another day."
+          "success": "Annalise writes down your name. By the time you get up, you know who was in the room when the decision was made.",
+          "failure": "Annalise is halfway through a follow-up with someone else. Try again next news cycle."
         },
         {
           "id": "talk_strategy",
           "label": "Talk campaign strategy",
-          "success": "You leave with a clearer plan and a useful perspective.",
-          "failure": "Your plan needs a little more work before it is ready for another opinion."
+          "success": "Annalise makes you tell the story without starting at your press release. The second version is shorter and much more useful.",
+          "failure": "Annalise asks who actually voted for it. You don’t know yet."
         },
         {
           "id": "offer_coffee",
           "label": "Buy a round of coffee",
-          "success": "The conversation continues and your professional rapport improves.",
-          "failure": "Everyone is already well supplied with coffee."
+          "success": "Chester brings the coffee without asking what anyone wants. Annalise leaves her notebook closed for a minute.",
+          "failure": "Nobody needs another coffee. Chester puts the pot back."
         },
         {
           "id": "ask_introduction",
           "label": "Ask for a professional introduction",
-          "success": "Annalise introduces you to someone who understands your next campaign challenge.",
-          "failure": "The timing is not right for an introduction today."
+          "success": "Annalise knows who sat through the whole meeting. She makes the introduction before they get their coat on.",
+          "failure": "Annalise checks her notes. The person you need isn’t here today."
         }
       ]
     }

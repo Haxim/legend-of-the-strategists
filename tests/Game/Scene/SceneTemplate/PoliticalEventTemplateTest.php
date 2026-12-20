@@ -23,14 +23,18 @@ use LotGD2\Game\Scene\SpecialService;
 use LotGD2\Game\Stage\ActionService;
 use LotGD2\Repository\SceneRepository;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 #[CoversClass(PoliticalEventTemplate::class)]
 final class PoliticalEventTemplateTest extends TestCase
 {
-    public function testChoosingTheCorrectBriefingNoteAppliesEffectsAndOffersContinue(): void
-    {
+    #[TestWith(['The Wrong Briefing Note', 30, 'The correct note arrives before the speech.', null])]
+    #[TestWith(['The Seat Model', 45, 'You check the sample and the seat swings back. You take the hint and put the range on the slide.', 'Corey Hogan’s handwriting'])]
+    public function testEventAppliesItsStoredEffectsAndOffersContinue(
+        string $title, int $expectedXp, string $result, ?string $entrance,
+    ): void {
         $dice = new DiceBag();
         $actions = new ActionService();
         $gameState = $this->createStub(GameStateService::class);
@@ -43,9 +47,12 @@ final class PoliticalEventTemplateTest extends TestCase
         $handlers->addHandler(WealthHandler::class, new WealthHandler($gameState, null));
         $content = new CampaignContent($handlers, $dice);
 
-        $event = array_find($content->table('events.json'), static fn (array $row): bool => $row['title'] === 'The Wrong Briefing Note');
+        $event = array_find($content->table('events.json'), static fn (array $row): bool => $row['title'] === $title);
         self::assertNotNull($event);
-        $scene = new Scene(title: $event['title'], templateConfig: $event);
+        if ($entrance !== null) {
+            $event['choices'][0]['result'] = 'Old result saved at import';
+        }
+        $scene = new Scene(title: $event['title'], description: 'Old scene saved at import', templateConfig: $event);
         $forest = new Scene(title: 'The Political Wilderness');
         (new \ReflectionProperty(Scene::class, 'id'))->setRawValue($forest, 42);
         $repository = $this->createStub(SceneRepository::class);
@@ -59,12 +66,18 @@ final class PoliticalEventTemplateTest extends TestCase
         $stage->setProperty(SpecialService::StageReferrerProperty, 42);
         $actions->resetActionGroups($stage);
 
+        if ($entrance !== null) {
+            $template->setSceneChangeParameter($stage, new Action($scene), $scene);
+            $template->onSceneChange();
+            self::assertStringContainsString($entrance, $stage->paragraphs[Stage::SceneText]->text);
+            $actions->resetActionGroups($stage);
+        }
         $template->setSceneChangeParameter($stage, new Action($scene, parameters: ['choice' => '1']), $scene);
         $template->onSceneChange();
 
         self::assertSame(29, $health->getTurns($character));
-        self::assertSame(30, $stats->getExperience($character));
-        self::assertSame('The correct note arrives before the speech.', $stage->paragraphs[$event['id'] . '.result']->text);
+        self::assertSame($expectedXp, $stats->getExperience($character));
+        self::assertSame($result, $stage->paragraphs[$event['id'] . '.result']->text);
 
         $remainingActions = array_values($stage->actionGroups[ActionGroup::EMPTY]->getActions());
         self::assertCount(1, $remainingActions);

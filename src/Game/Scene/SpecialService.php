@@ -97,9 +97,13 @@ class SpecialService
         // One percent each, before checking the normal political event pool.
         $roll = $this->diceBag->throw(100);
         if ($roll === 3 && EmergencyEndorsement::find($stage->owner)) {
+            $stage->title = 'The Centre Street Dairy Queen';
             $stage->addParagraph(new Paragraph(
-                id: 'lots.wilderness.emergencyEndorsement',
-                text: 'A retired organizer slips you their number. “If everything falls apart, call me. Once.” You have an Emergency Endorsement. It will save you from one defeat in the Wilderness.',
+                id: Stage::SceneText,
+                text: 'The trees give way to Centre Street. There it is: the Dairy Queen, its red sign lit,'
+                    . ' the drive-through window open. Today’s sign says burgers are 79 cents.'
+                    . ' At the window, they turn your Blizzard upside down. It holds. You tuck it away.'
+                    . ' This Emergency Blizzard will save you from one defeat in the Wilderness.',
             ));
             $stage->addAction(ActionGroup::EMPTY, new Action($stage->scene, 'Continue'));
             return true;

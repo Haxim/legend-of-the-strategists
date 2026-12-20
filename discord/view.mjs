@@ -93,6 +93,7 @@ function travelRank(action) {
 }
 
 function sceneIcon(title, scene) {
+  if (title === 'The Centre Street Dairy Queen') return '🍦';
   if (scene === 'forest' || /forest|wilderness/i.test(title)) return '🌲';
   if (scene === 'dragon') return '🏁';
   if (/village/i.test(title)) return '🏘️';
@@ -164,7 +165,7 @@ export function view(stage, requestedPage, characterId, gameUrl) {
   const notes = [
     readable(stage.text, battle ? 1100 : 2700),
     battle && '🎯 **' + readable(battle.name, 110) + '** · Lv ' + battle.level + ' · ' + battle.hp + '/' + battle.max + (stage.exile ? ' relevance' : ' credibility'),
-    stage.endorsement && '🗳️ Emergency Endorsement ready.',
+    stage.endorsement && '🍦 Emergency Blizzard ready.',
     stage.mailUnread > 0 && '✉️ ' + stage.mailUnread + ' unread in-game ' + (stage.mailUnread === 1 ? 'note' : 'notes') + '.',
     stage.stale && 'That choice expired. The current scene is shown.',
     stage.web && (needsWeb && nav.components.length === 5 && stage.board && pages > 1

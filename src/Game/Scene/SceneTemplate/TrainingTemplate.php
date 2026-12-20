@@ -167,11 +167,13 @@ class TrainingTemplate implements SceneTemplateInterface
     public function askAction(): void
     {
         $master = $this->mentor($this->character);
+        $copy = $this->campaignContent?->liveLocationCopy($this->scene->getProperty('lots.location'));
+        $review = isset($copy['mentor_review']) ? $copy['mentor_review'] . ' ' : '';
 
         $this->stage->paragraphs = [
             new Paragraph(
                 id: "lotgd2.paragraph.trainingTemplate.askExperience",
-                text: $this->scene->templateConfig["text"]["askExperience"],
+                text: $review . $this->scene->templateConfig["text"]["askExperience"],
                 context: [
                     ... $this->getContext(),
                     "campLeader" => $this->scene->templateConfig["campLeader"],

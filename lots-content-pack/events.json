@@ -2,7 +2,7 @@
   {
     "id": "carter-call",
     "title": "The Carter Call",
-    "description": "Your phone rings. Carter has a campaign idea. You have enough time to hear it, but probably not enough money to implement it.",
+    "description": "Carter calls before you’ve finished the budget. He’s already worked out which doors you should knock on. The bill, apparently, is a separate conversation.",
     "minimum_victories": 0,
     "choices": [
       {
@@ -12,7 +12,7 @@
           "money": -100,
           "xp": 40
         },
-        "result": "You spend a little money and leave with a surprisingly useful idea."
+        "result": "You pay for the walk list. It turns out the doors you needed were on the other side of the avenue."
       },
       {
         "id": "2",
@@ -20,7 +20,7 @@
         "effects": {
           "xp": 15
         },
-        "result": "The conversation ends with a much more modest plan."
+        "result": "You ask for the budget first. Carter pauses, then comes back with a plan you can actually afford."
       }
     ]
   },
@@ -52,7 +52,7 @@
   {
     "id": "shannon-brief",
     "title": "The Briefing Binder",
-    "description": "Shannon's fictional policy briefing contains the answer to your problem, somewhere among the appendices.",
+    "description": "Shannon opens the policy binder to the actual text. A yellow tab marks the question she knows someone will ask. It isn’t the one on the cover sheet.",
     "minimum_victories": 0,
     "choices": [
       {
@@ -62,7 +62,7 @@
           "turns": -1,
           "xp": 50
         },
-        "result": "The relevant clause is exactly where the index said it was."
+        "result": "The exception is in the schedule. You can now answer the follow-up without bluffing."
       },
       {
         "id": "2",
@@ -70,14 +70,14 @@
         "effects": {
           "xp": 15
         },
-        "result": "You understand enough to avoid a very obvious mistake."
+        "result": "The summary gets you through the first question. You make a note to read the schedule before someone asks a second."
       }
     ]
   },
   {
     "id": "zain-chair",
     "title": "The Panel Invitation",
-    "description": "Zain invites you to join a fictional panel. Your notes cover almost every topic on the agenda.",
+    "description": "Zain invites you onto the panel. He says there’s time for one more question. You look down at the rundown. That question has three parts.",
     "minimum_victories": 0,
     "choices": [
       {
@@ -87,7 +87,7 @@
           "hp": -4,
           "xp": 35
         },
-        "result": "You survive the supplementary question."
+        "result": "You answer the first two cleanly. On the third, Zain asks whether that was really your answer."
       },
       {
         "id": "2",
@@ -95,14 +95,14 @@
         "effects": {
           "hp": 5
         },
-        "result": "You learn a useful way to frame the next discussion."
+        "result": "From the back row you hear how Zain turns a five-minute answer into the next question."
       }
     ]
   },
   {
     "id": "corey-model",
     "title": "The Seat Model",
-    "description": "A fictional Corey Hogan electoral model has returned a result you did not expect.",
+    "description": "A seat projection is pinned to the wall, one riding circled in red. A note in Corey Hogan’s handwriting points to a change in the regional sample, not on the ground.",
     "minimum_victories": 0,
     "choices": [
       {
@@ -112,7 +112,7 @@
           "turns": -1,
           "xp": 45
         },
-        "result": "The revised model makes considerably more sense."
+        "result": "You check the sample and the seat swings back. You take the hint and put the range on the slide."
       },
       {
         "id": "2",
@@ -120,14 +120,14 @@
         "effects": {
           "hp": -5
         },
-        "result": "The first person to read the footnotes asks an awkward question."
+        "result": "You keep the big number. The first person to read the cross-tabs asks how many people were actually surveyed."
       }
     ]
   },
   {
     "id": "haxim-export",
     "title": "The Missing Audio",
-    "description": "Haxim's fictional production desk needs one last recording before the episode can go out.",
+    "description": "At the production desk, Haxim has a clean take of everything except the last answer. The one you sent has somebody moving a chair over the good part.",
     "minimum_victories": 0,
     "choices": [
       {
@@ -137,7 +137,7 @@
           "xp": 20,
           "money": 40
         },
-        "result": "The audio is clean and the production desk is grateful."
+        "result": "You do another take. This time the chair stays where it is."
       },
       {
         "id": "2",
@@ -145,14 +145,14 @@
         "effects": {
           "hp": -3
         },
-        "result": "The edit takes considerably longer than expected."
+        "result": "Haxim keeps the answer. It takes considerably longer to get rid of the chair."
       }
     ]
   },
   {
     "id": "bop",
     "title": "Balance of Power",
-    "description": "A fictional crossover discussion has produced two incompatible seat projections.",
+    "description": "Annalise, Leah and Shannon have two seat projections on the table. Before anyone picks a winner, Leah asks whether the models are even counting the same ridings.",
     "minimum_victories": 0,
     "choices": [
       {
@@ -161,7 +161,7 @@
         "effects": {
           "xp": 30
         },
-        "result": "Both models now use the same number of seats."
+        "result": "You check the boundaries. One map was a cycle out of date."
       },
       {
         "id": "2",
@@ -170,7 +170,7 @@
           "xp": 5,
           "hp": -3
         },
-        "result": "The arithmetic is easy. The interpretation is not."
+        "result": "The average fits on one line. It still doesn’t tell anyone which seats are in play."
       }
     ]
   },
@@ -630,7 +630,7 @@
   {
     "id": "live-show",
     "title": "The Live Show Question",
-    "description": "A fictional Strategists live show audience member asks a question with a ten-minute introduction.",
+    "description": "At the live show, somebody raises a hand for the last audience question. By the time they get to the question, you know which riding they live in, who they voted for and what happened at their last board meeting.",
     "minimum_victories": 0,
     "choices": [
       {
@@ -639,7 +639,7 @@
         "effects": {
           "xp": 30
         },
-        "result": "The answer is shorter than the introduction."
+        "result": "You answer the question they eventually got to. It takes less time than the introduction."
       },
       {
         "id": "2",
@@ -647,14 +647,14 @@
         "effects": {
           "xp": 15
         },
-        "result": "The question becomes one sentence at last."
+        "result": "Zain finds the question and asks it back in a single sentence."
       }
     ]
   },
   {
     "id": "chester-after-hours",
     "title": "After Hours at Chester's",
-    "description": "Chester points you towards a table of campaign veterans. They are comparing notes on the last election, and nobody agrees on what actually won it.",
+    "description": "Chester points you to the corner table. Three campaign veterans are trying to agree why they won. Every version gives the person telling it a larger role.",
     "minimum_victories": 0,
     "choices": [
       {
@@ -664,7 +664,7 @@
           "money": -25,
           "xp": 25
         },
-        "result": "You pick up a useful lesson about volunteer retention."
+        "result": "You buy the coffee. The only thing everybody remembers the same way is who showed up to knock doors."
       },
       {
         "id": "2",
@@ -672,7 +672,7 @@
         "effects": {
           "xp": 10
         },
-        "result": "Chester gives you the condensed version. It is still a pretty good story."
+        "result": "You try telling them what their campaign actually did. Chester collects the empty cups before it becomes a second meeting."
       }
     ]
   },

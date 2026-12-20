@@ -5,6 +5,7 @@ namespace LotGD2\Game\Scene\SceneTemplate;
 
 use LotGD2\Entity\Action;
 use LotGD2\Entity\ActionGroup;
+use LotGD2\Entity\Mapped\Stage;
 use LotGD2\Entity\Paragraph;
 use LotGD2\Game\Campaign\CampaignContent;
 use LotGD2\Game\Handler\HandlerRegistry;
@@ -21,6 +22,10 @@ final class PoliticalEventTemplate implements SceneTemplateInterface
     use DefaultSceneTemplate;
 
     public const string TAG = 'lots.political-event';
+    private const array LIVE_COPY = [
+        'carter-call', 'shannon-brief', 'zain-chair', 'corey-model', 'haxim-export',
+        'bop', 'live-show', 'chester-after-hours',
+    ];
 
     public function __construct(
         private readonly CampaignContent $content,
@@ -33,6 +38,14 @@ final class PoliticalEventTemplate implements SceneTemplateInterface
     public function onSceneChange(): void
     {
         $event = $this->scene->templateConfig;
+        // Read authored flavour on render so already-imported scenes get text fixes without
+        // reimporting or changing their stored choices, requirements or effects.
+        $copy = in_array($event['id'], self::LIVE_COPY, true)
+            ? $this->content->event($event['id'])
+            : null;
+        if ($copy !== null) {
+            $this->stage->addParagraph(new Paragraph(id: Stage::SceneText, text: $copy['description']));
+        }
         $selected = $this->action->getParameter('choice');
         $wealth = $this->handlers->get(WealthHandler::class);
         $stats = $this->handlers->get(StatsHandler::class);
@@ -51,7 +64,10 @@ final class PoliticalEventTemplate implements SceneTemplateInterface
                 $health->setHealth($character, max(0, min($health->getMaxHealth($character),
                     $health->getHealth($character) + ($delta['hp'] ?? 0))));
                 $health->setTurns($character, $turns);
-                $this->stage->paragraphs = [new Paragraph(id: $event['id'] . '.result', text: $choice['result'])];
+                $choiceCopy = array_find($copy['choices'] ?? [], static fn (array $row): bool => $row['id'] === $choice['id']);
+                $this->stage->paragraphs = [new Paragraph(
+                    id: $event['id'] . '.result', text: $choiceCopy['result'] ?? $choice['result'],
+                )];
                 $this->actions->resetActionGroups($this->stage);
                 $this->specials->addReturnAction($this->stage);
                 return;

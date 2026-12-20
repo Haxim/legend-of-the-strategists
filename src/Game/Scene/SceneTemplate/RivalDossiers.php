@@ -46,7 +46,7 @@ final readonly class RivalDossiers
             $id = $action->getParameter('lots.dossierTarget');
             $target = is_int($id) && $id > 0 ? $this->characters->findDossierRival($account, $id) : null;
             if ($target === null) {
-                $this->describe($stage, 'Chance closes the folder. “Not on the public record anymore.” You were not charged.');
+                $this->describe($stage, 'Corey closes the folder. “Not on the public record anymore.” You were not charged.');
                 return;
             }
             $name = $this->plainLabel($target->name);
@@ -57,7 +57,7 @@ final readonly class RivalDossiers
 
             if ($operation === 'quote-dossier') {
                 $this->describe($stage,
-                    sprintf('Chance quotes %d money for {{ name }}’s public campaign record and equipped tactics. No private information.', self::Price),
+                    sprintf('Corey quotes %d money for {{ name }}’s public campaign record and equipped tactics. No private information.', self::Price),
                     ['name' => $name]);
                 $this->offer($stage, 'Buy dossier for ' . self::Price . ' money', 'buy-dossier', ['lots.dossierTarget' => $id]);
                 return;
@@ -73,7 +73,7 @@ final readonly class RivalDossiers
             ];
             $this->wealth->removeGold($viewer, self::Price);
             $viewer->setProperty(self::CycleProperty, $this->cycle($viewer));
-            $this->describe($stage, 'Chance slides the dossier across the table. “Public record. Still had to read it.”'
+            $this->describe($stage, 'Corey slides the dossier across the table. “This is what we know. What it means is your job.”'
                 . "\n\n{{ name }} · {{ career }} · Level {{ level }} · {{ wins }} campaign victories."
                 . "\n\nEquipped offensive tactic: {{ offense }}. Equipped defensive tactic: {{ defense }}."
                 . "\n\nYou paid " . self::Price . ' money.', $record);
@@ -89,8 +89,8 @@ final readonly class RivalDossiers
 
         $rows = $this->characters->listDossierRivals($account, $page * self::PageSize, self::PageSize + 1);
         $this->describe($stage, $rows === []
-            ? 'Chance looks down at the empty table. “Nobody on this page.”'
-            : '“Public records only,” Chance says. “One dossier per news cycle.”');
+            ? 'Corey looks down at the empty table. “Nobody on this page.”'
+            : '“Public records only,” Corey says. “One dossier per news cycle.”');
         foreach (array_slice($rows, 0, self::PageSize) as $rival) {
             $name = $this->plainLabel($rival['name'], maxLength: 40);
             $this->offer($stage, sprintf('%s (Lv %d)', $name, $rival['level']), 'quote-dossier', ['lots.dossierTarget' => (int) $rival['id']]);
@@ -106,7 +106,7 @@ final readonly class RivalDossiers
     private function unavailable(Character $viewer): ?string
     {
         if ($viewer->getProperty(self::CycleProperty) === $this->cycle($viewer)) {
-            return 'Chance closes the ledger. “One dossier per news cycle. You got yours.”';
+            return 'Corey closes the ledger. “One dossier per news cycle. You got yours.”';
         }
         if ($this->wealth->getGold($viewer) < self::Price) {
             return '“I said ' . self::Price . ' money. No tabs.”';

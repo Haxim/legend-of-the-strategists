@@ -6,6 +6,7 @@ namespace LotGD2\Game\Scene\SceneTemplate;
 use LotGD2\Entity\Action;
 use LotGD2\Entity\ActionGroup;
 use LotGD2\Entity\Mapped\Specialty;
+use LotGD2\Entity\Mapped\Stage;
 use LotGD2\Entity\Paragraph;
 use LotGD2\Game\GameTime\NewDay;
 use LotGD2\Game\Handler\HealthHandler;
@@ -62,9 +63,15 @@ final class ForestDiscoveryTemplate implements SceneTemplateInterface
 
     private function offerTavernActions(): void
     {
+        $this->stage->addParagraph(new Paragraph(
+            id: Stage::SceneText,
+            text: 'The Stalkinghorse Tavern’s sign creaks in the wind. Corey Hogan is at the far end of'
+                . ' the bar, with the riding map spread over the menus. “Good strategy comes from good analysis.”'
+                . ' He pulls a stack of public campaign records out from under the map.',
+        ));
         $operation = $this->action->getParameter(self::DiscoveryAction);
         if ($operation === 'colours') {
-            $this->describe('colours', 'Chance slides over a napkin. Use ``4 for `4red`0, ``2 for `2green`0, and ``0 to reset.'
+            $this->describe('colours', 'Corey turns over a napkin with three ridings crossed out on it. Use ``4 for `4red`0, ``2 for `2green`0, and ``0 to reset.'
                 . ' Example: ``4red``0 prints `4red`0. Two backticks (````) print one literal backtick.');
         } elseif ($operation === 'choose-specialty') {
             $id = $this->action->getParameter('lots.discoverySpecialty');
@@ -76,7 +83,7 @@ final class ForestDiscoveryTemplate implements SceneTemplateInterface
                     context: ['specialty' => $specialty->name]));
             }
         } elseif ($operation === 'specialties') {
-            $this->describe('specialties', 'Chance recommends picking a lane. “It doesn’t mean you have to forget the other lanes.”');
+            $this->describe('specialties', 'Corey taps the map. “Pick what you need for this campaign. The other things you know don’t disappear.”');
             foreach ($this->specialtyRepository->findBy([], ['name' => 'ASC']) as $specialty) {
                 if ($specialty->id !== null && !$this->specialties->hasMainSpecialty($this->character, $specialty)) {
                     $this->offer('Switch to ' . $specialty->name, 'choose-specialty', $specialty->id);

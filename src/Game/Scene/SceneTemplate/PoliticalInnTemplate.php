@@ -46,7 +46,7 @@ final class PoliticalInnTemplate implements SceneTemplateInterface
     {
         $this->stage->setProperty('lots.innVersion', self::VERSION);
         $world = $this->content->table('world.json');
-        $inn = array_find($world['locations'], static fn (array $location): bool => $location['upstream_key'] === 'inn');
+        $inn = $this->content->location('inn');
         if ($inn !== null) {
             $this->stage->addParagraph(new Paragraph(id: Stage::SceneText, text: $inn['description']));
         }

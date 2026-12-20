@@ -92,10 +92,10 @@ final readonly class InnPastimes
         $character->setProperty(self::STORY_CYCLE, $cycle);
         $roll = $this->dice->throw(4);
         $story = match ($roll) {
-            1 => '“We once won a riding because somebody took the short route back out after supper. Not because of the speech. We told the candidate it was the speech.”',
-            2 => '“I kept losing entire afternoons to easy doors. Try looking for trouble when you can spare the credibility. If you can’t, there’s no prize for ignoring the healer.”',
-            3 => '“The chair promised a short meeting. He meant the first agenda item. I should’ve charged him for the room.”',
-            default => '“We printed a victory banner before the polls closed. It was a good banner. We used the back of it for the concession speech.”',
+            1 => 'Chester pulls a brown Zune from under the bar. “Yes, it works. Three exclusives a year. I signed the thing.” The lost episode finally loads. Somewhere in the middle, between two answers to Zain’s last question, you hear a useful canvassing shortcut.',
+            2 => '“Corey once got called by a pollster and started workshopping the questions with them. You can just answer the phone, you know. No rule against it.”',
+            3 => '“Zain said he had one more question. It had three parts. Second part had a follow-up. I closed the till during the third.”',
+            default => '“Holiday Spectacular. Supposedly presented by Flair. They weren’t paying us, so I don’t know why they got that many reads.”',
         };
 
         if ($roll === 1 && $this->health->getTurns($character) < $this->health->getMaxTurns($character)) {

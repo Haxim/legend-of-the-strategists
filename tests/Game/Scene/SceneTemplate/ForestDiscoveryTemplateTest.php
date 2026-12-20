@@ -143,6 +143,10 @@ final class ForestDiscoveryTemplateTest extends TestCase
         self::assertSame($location, $this->stage->scene->getProperty('lots.location'));
         self::assertSame(7, $this->stage->getProperty(SpecialService::StageReferrerProperty));
         self::assertSame(7, $this->actionNamed('Return to the Political Wilderness')->sceneId);
+        if ($location === 'stalkinghorse') {
+            self::assertStringContainsString('Corey Hogan', $this->stage->paragraphs[Stage::SceneText]->text);
+            self::assertStringContainsString('Good strategy comes from good analysis', $this->stage->paragraphs[Stage::SceneText]->text);
+        }
         self::assertCount(0, $this->forest->sourcedConnections);
         self::assertCount(0, $this->forest->targetingConnections);
     }
@@ -199,12 +203,13 @@ final class ForestDiscoveryTemplateTest extends TestCase
         self::assertSame([4, 1], [$learned[12]->level, $learned[12]->uses]);
     }
 
-    public function testChanceShowsLiteralCodesAndRenderedExamples(): void
+    public function testCoreyShowsLiteralCodesAndRenderedExamples(): void
     {
         $this->roll = 2;
         self::assertTrue($this->specials->tryForestDiscovery($this->stage));
         $this->take($this->actionNamed('Learn the colour codes'));
         $lesson = $this->stage->paragraphs['lots.discovery.colours'];
+        self::assertStringContainsString('Corey', $lesson->text);
         $html = (new ParseRuntime(new NullLogger(), $this->createStub(ContextManager::class)))->parse($lesson->text);
         $backtick = chr(96);
         self::assertStringContainsString($backtick . '4red' . $backtick . '0', $html);

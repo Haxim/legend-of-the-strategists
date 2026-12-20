@@ -46,6 +46,23 @@ final class CampaignContent
         return $this->tables[$name] = $rows;
     }
 
+    public function location(string $key): ?array
+    {
+        return array_find($this->table('world.json')['locations'],
+            static fn (array $row): bool => $row['upstream_key'] === $key);
+    }
+
+    public function liveLocationCopy(?string $key): ?array
+    {
+        $location = $key === null ? null : $this->location($key);
+        return ($location['live_scene_copy'] ?? false) ? $location : null;
+    }
+
+    public function event(string $key): ?array
+    {
+        return array_find($this->table('events.json'), static fn (array $row): bool => $row['id'] === $key);
+    }
+
     public function victories(Character $character): int
     {
         return max(0, $this->handlers->get(DragonCounterHandler::class)->getDragonCounter($character));

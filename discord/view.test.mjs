@@ -5,6 +5,13 @@ import {view, allowed, roster, boardView, presenceView, mailboxView, mailMessage
 const state = {text: '@everyone '.repeat(600), battle: null, name: 'Player', title: 'Forest', actions: []};
 const rowsOf = message => message.components.map(row => row.toJSON().components);
 
+test('the Dairy Queen encounter and Blizzard rescue are recognizable in Discord', () => {
+  const message = view({...state, scene:'forest', title:'The Centre Street Dairy Queen', text:'The drive-through is open.', endorsement:true}, 0, 42);
+  const embed = message.embeds[0].toJSON();
+  assert.equal(embed.title, '🍦 The Centre Street Dairy Queen');
+  assert.match(embed.description, /Emergency Blizzard ready/);
+});
+
 test('only the configured server', () => {
   const interaction = {guildId: '123', user: {id: '42'}};
   assert.ok(allowed(interaction, {guild: '123'}));

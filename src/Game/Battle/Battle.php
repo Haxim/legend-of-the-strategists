@@ -334,7 +334,7 @@ class Battle
             if ($battleState->goodGuy->health <= 0) {
                 if ($previousHealth > 0 && EmergencyEndorsement::rescue($battleState)) {
                     $rescue = new BuffMessageEvent($battleState->goodGuy, $battleState->badGuy, [
-                        'message' => 'An old organizer vouches for you just in time. Your Emergency Endorsement is spent, but you stay in the fight.',
+                        'message' => 'You finish the Emergency Blizzard. Somehow it hasn’t melted. You recover enough credibility to stay in the fight.',
                     ]);
                     $rescue->apply();
                     $eventsToAdd->add($rescue);

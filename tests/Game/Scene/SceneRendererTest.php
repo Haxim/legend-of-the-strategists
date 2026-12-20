@@ -12,7 +12,9 @@ use LotGD2\Entity\Mapped\SceneActionGroup;
 use LotGD2\Entity\Mapped\SceneConnection;
 use LotGD2\Entity\Mapped\Stage;
 use LotGD2\Entity\Paragraph;
+use LotGD2\Game\Campaign\CampaignContent;
 use LotGD2\Game\ExpressionService;
+use LotGD2\Game\Handler\HandlerRegistry;
 use LotGD2\Game\Handler\EquipmentHandler;
 use LotGD2\Game\Handler\WealthHandler;
 use LotGD2\Game\Handler\HealthHandler;
@@ -33,6 +35,8 @@ use Psr\Log\LoggerInterface;
 
 #[CoversClass(SceneRenderer::class)]
 #[UsesClass(SceneRepository::class)]
+#[UsesClass(CampaignContent::class)]
+#[UsesClass(HandlerRegistry::class)]
 #[UsesClass(Scene::class)]
 #[UsesClass(Character::class)]
 #[UsesClass(Stage::class)]
@@ -75,6 +79,31 @@ class SceneRendererTest extends TestCase
             $this->sceneService,
             $this->expressionService,
         );
+    }
+
+    public function testMeetTheStrategistsWithNewCopyOnAnAlreadyImportedScene(): void
+    {
+        $renderer = new SceneRenderer(
+            $this->sceneRepository, $this->diceBag, $this->actionService,
+            $this->logger, $this->sceneService, $this->expressionService,
+            content: new CampaignContent(new HandlerRegistry(), $this->diceBag),
+        );
+        $stage = new Stage(owner: new Character());
+
+        foreach ([
+            'weapons' => ['Carter', 'doors'],
+            'armors' => ['Shannon Phillips', 'actual bill'],
+            'training' => ['Zain Velji', 'three follow-ups'],
+            'bank' => ['Database description'],
+        ] as $key => $expected) {
+            $scene = new Scene(title: 'Existing room', description: 'Database description');
+            $scene->setProperty('lots.location', $key);
+            $renderer->render($stage, $scene);
+            foreach ($expected as $detail) {
+                self::assertStringContainsString($detail, $stage->paragraphs[Stage::SceneText]->text);
+            }
+            self::assertSame('Database description', $scene->description);
+        }
     }
 
     private function getSceneMock(string $title, string $description): Scene&MockObject

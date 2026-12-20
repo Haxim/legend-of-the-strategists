@@ -43,7 +43,11 @@ final class EmergencyEndorsementTest extends TestCase
         $special = new SpecialService($this->createStub(SceneRepository::class), $dice, $this->createStub(SceneRenderer::class), new NullLogger());
         self::assertTrue($special->tryForestDiscovery($stage));
         self::assertSame('Continue', array_values($stage->actionGroups[ActionGroup::EMPTY]->getActions())[0]->title);
-        self::assertStringContainsString('Emergency Endorsement', $stage->paragraphs['lots.wilderness.emergencyEndorsement']->text);
+        self::assertSame('The Centre Street Dairy Queen', $stage->title);
+        $copy = $stage->paragraphs[Stage::SceneText]->text;
+        self::assertStringContainsString('drive-through window open', $copy);
+        self::assertStringContainsString('Blizzard upside down', $copy);
+        self::assertStringContainsString('Emergency Blizzard', $copy);
         self::assertFalse($special->tryForestDiscovery($stage));
         $character->setProperty(EmergencyEndorsement::Held, false);
         self::assertFalse($special->tryForestDiscovery($stage));
@@ -66,7 +70,7 @@ final class EmergencyEndorsementTest extends TestCase
         self::assertTrue($state->endorsementUsedThisRound);
         self::assertFalse($character->getProperty(EmergencyEndorsement::Held));
         self::assertCount(2, $events);
-        self::assertStringContainsString('Emergency Endorsement is spent', $events->last()->decorate()->message);
+        self::assertStringContainsString('You finish the Emergency Blizzard', $events->last()->decorate()->message);
 
         $state->endorsementUsedThisRound = false;
         $events = $battle->processBattleEvents(new ArrayCollection([$hit()]), $state);

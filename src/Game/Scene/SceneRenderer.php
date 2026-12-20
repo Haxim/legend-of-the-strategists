@@ -10,6 +10,7 @@ use LotGD2\Entity\Mapped\Scene;
 use LotGD2\Entity\Mapped\SceneConnection;
 use LotGD2\Entity\Mapped\Stage;
 use LotGD2\Entity\Paragraph;
+use LotGD2\Game\Campaign\CampaignContent;
 use LotGD2\Game\ExpressionService;
 use LotGD2\Game\Handler\EquipmentHandler;
 use LotGD2\Game\Handler\WealthHandler;
@@ -36,6 +37,7 @@ readonly class SceneRenderer
         private SceneService $sceneService,
         private ExpressionService $expressionService,
         private ?HandlerRegistry $handlers = null,
+        private ?CampaignContent $content = null,
     ) {
     }
 
@@ -81,9 +83,10 @@ readonly class SceneRenderer
 
         $stage->clear();
 
+        $copy = $this->content?->liveLocationCopy($scene->getProperty('lots.location'));
         $stage->addParagraph(new Paragraph(
             id: Stage::SceneText,
-            text: $scene->description
+            text: $copy['description'] ?? $scene->description,
         ));
 
         $this->actionService->resetActionGroups($stage);
