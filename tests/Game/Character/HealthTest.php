@@ -267,7 +267,7 @@ final class HealthTest extends TestCase
         $this->assertSame(35, $health->getMaxTurns($character));
         $this->assertSame(35, $health->getTurns($character));
 
-        // Test with game setting returning null fallback 30
+        // Test with game setting returning null fallback 15
         $gameStateService2 = $this->createMock(GameStateService::class);
         $gameStateService2->method("getSetting")
             ->with(HealthHandler::DefaultTurnsGameSetting)
@@ -278,7 +278,8 @@ final class HealthTest extends TestCase
             $this->createStub(LoggerInterface::class),
         );
 
-        $this->assertSame(30, $health2->getMaxTurns($character));
+        $this->assertSame(15, $health2->getMaxTurns($character));
+        $this->assertSame(15, $health2->getTurns($character));
 
         // Set turns explicit
         $health->setTurns($character, 15);

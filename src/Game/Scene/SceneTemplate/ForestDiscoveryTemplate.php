@@ -55,11 +55,14 @@ final class ForestDiscoveryTemplate implements SceneTemplateInterface
         }
 
         $this->character->setProperty(self::FlowerRewardCycle, $newsCycle);
-        if ($this->health->getHealth($this->character) < $this->health->getMaxHealth($this->character)) {
+        $before = $this->health->getHealth($this->character);
+        if ($before < $this->health->getMaxHealth($this->character)) {
             $this->health->heal($this->character);
         }
+        $recovered = $this->health->getHealth($this->character) - $before;
         $this->health->addTurns($this->character, 1);
-        $this->describe('flowers', 'For once, nobody asks you to respond by deadline. Your credibility is refreshed and you gain one turn.');
+        $this->describe('flowers', 'For once, nobody asks you to respond by deadline. Result: '
+            . ($recovered > 0 ? '+' . $recovered . ' credibility, +1 turn.' : '+1 turn. Your credibility was already full.'));
     }
 
     private function offerTavernActions(): void

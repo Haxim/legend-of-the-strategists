@@ -12,7 +12,7 @@
           "money": -100,
           "xp": 40
         },
-        "result": "You pay for the walk list. It turns out the doors you needed were on the other side of the avenue."
+        "result": "You pay for the walk list. Halfway down the avenue you realize the doors you actually need are across the street. You won’t make that mistake on the next list."
       },
       {
         "id": "2",
@@ -27,7 +27,7 @@
   {
     "id": "reply-all",
     "title": "Accidental Reply All",
-    "description": "A routine campaign email has somehow reached the entire volunteer list.",
+    "description": "A volunteer forwards your campaign email to ask about a private aside. You check the recipients. The entire volunteer list got it.",
     "minimum_victories": 0,
     "choices": [
       {
@@ -37,7 +37,7 @@
           "hp": -3,
           "xp": 15
         },
-        "result": "The correction is brief and useful."
+        "result": "The correction stops the thread from spreading, but some volunteers saw the original and trust you a little less. Next time, you’ll check the recipient list before you hit send."
       },
       {
         "id": "2",
@@ -45,7 +45,7 @@
         "effects": {
           "hp": -8
         },
-        "result": "The follow-up emails become a new campaign issue."
+        "result": "Nobody gets a correction. Volunteers start forwarding screenshots, and your next message gets more questions than replies."
       }
     ]
   },
@@ -87,7 +87,7 @@
           "hp": -4,
           "xp": 35
         },
-        "result": "You answer the first two cleanly. On the third, Zain asks whether that was really your answer."
+        "result": "You answer the first two cleanly. On the third, Zain asks whether that was really your answer. The room notices the stumble, and now you know where your answer falls apart."
       },
       {
         "id": "2",
@@ -95,7 +95,7 @@
         "effects": {
           "hp": 5
         },
-        "result": "From the back row you hear how Zain turns a five-minute answer into the next question."
+        "result": "From the back row you hear how Zain turns a five-minute answer into the next question. By the time you leave, you’ve got your footing back."
       }
     ]
   },
@@ -120,7 +120,7 @@
         "effects": {
           "hp": -5
         },
-        "result": "You keep the big number. The first person to read the cross-tabs asks how many people were actually surveyed."
+        "result": "You keep the big number. The first person to check the cross-tabs finds the tiny sample, and now the room wants to know what else you left out."
       }
     ]
   },
@@ -137,7 +137,7 @@
           "xp": 20,
           "money": 40
         },
-        "result": "You do another take. This time the chair stays where it is."
+        "result": "You do another take. This time the chair stays where it is, the answer makes the cut, and production pays you for the pickup."
       },
       {
         "id": "2",
@@ -145,7 +145,7 @@
         "effects": {
           "hp": -3
         },
-        "result": "Haxim keeps the answer. It takes considerably longer to get rid of the chair."
+        "result": "The rough take goes in. The clip gets shared, but people are talking about the chair instead of your answer."
       }
     ]
   },
@@ -170,7 +170,7 @@
           "xp": 5,
           "hp": -3
         },
-        "result": "The average fits on one line. It still doesn’t tell anyone which seats are in play."
+        "result": "The average fits on one line. When the panel asks which seats actually changed hands, you can’t name one. You’ll check the maps before doing the math next time."
       }
     ]
   },
@@ -195,7 +195,7 @@
         "effects": {
           "hp": 4
         },
-        "result": "The chair appreciates a practical way to continue."
+        "result": "You pick a date for a follow-up instead of promising to circle back. The chair takes you at your word."
       }
     ]
   },
@@ -212,7 +212,7 @@
           "hp": -3,
           "money": 50
         },
-        "result": "You make useful contacts and eat one pancake too many."
+        "result": "A supporter chips in. Then you introduce your candidate to the same volunteers you met at the last breakfast as if you’ve never seen them. They notice."
       },
       {
         "id": "2",
@@ -246,14 +246,14 @@
           "money": -50,
           "xp": 15
         },
-        "result": "The officer gives you a sensible filing plan."
+        "result": "You pay for help sorting the request. The records officer gives you a filing plan you can use next time."
       }
     ]
   },
   {
     "id": "wrong-sign",
     "title": "The Misplaced Lawn Sign",
-    "description": "A lawn sign has appeared where the bylaw does not permit it.",
+    "description": "A lawn sign is so large it sticks into the sidewalk. A neighbour points out the setback required by the bylaw.",
     "minimum_victories": 0,
     "choices": [
       {
@@ -262,7 +262,7 @@
         "effects": {
           "xp": 10
         },
-        "result": "The sign is now in a lawful location."
+        "result": "You move the sign behind the setback and make a note to check your other placements."
       },
       {
         "id": "2",
@@ -271,7 +271,7 @@
           "money": -30,
           "hp": 3
         },
-        "result": "The replacement fits the available space."
+        "result": "You pay for a smaller sign that fits behind the setback. The neighbour sees you’ve dealt with it before anyone has to call bylaw."
       }
     ]
   },
@@ -297,7 +297,7 @@
           "hp": -3,
           "xp": 15
         },
-        "result": "The visit works, although one organizer is disappointed."
+        "result": "The visit goes ahead, but the organizer you cut has to tell a roomful of volunteers the leader isn’t coming. Next time you’ll put travel time on the schedule first."
       }
     ]
   },
@@ -339,7 +339,7 @@
           "money": -50,
           "xp": 30
         },
-        "result": "The room fills up enough to make a difference."
+        "result": "You cover rides and refreshments. By the end of the shift you know which volunteers can bring in the next crew."
       },
       {
         "id": "2",
@@ -388,7 +388,7 @@
           "hp": -4,
           "xp": 35
         },
-        "result": "The exchange is challenging but your message survives."
+        "result": "Most of the answer lands. The line you rushed is the one that makes the clip. You know exactly what you’d say differently next time."
       },
       {
         "id": "2",
@@ -422,7 +422,7 @@
           "hp": -3,
           "xp": 15
         },
-        "result": "The main points make it into the remarks."
+        "result": "The candidate gets the main points right, then trips over a detail you didn’t have time to check. The organizers notice. Next time you’ll check the date on the briefing first."
       }
     ]
   },
@@ -447,7 +447,7 @@
         "effects": {
           "hp": 4
         },
-        "result": "The result arrives without your intervention."
+        "result": "You decline to speculate while the count is underway. When the official result arrives, the local team appreciates not having to walk anything back."
       }
     ]
   },
@@ -488,7 +488,7 @@
           "money": -100,
           "xp": 25
         },
-        "result": "The candidate makes the event."
+        "result": "You pay for a last-minute ride and the candidate makes the event. Next time the schedule will have a backup driver on it."
       },
       {
         "id": "2",
@@ -497,7 +497,7 @@
           "hp": -5,
           "xp": 10
         },
-        "result": "The local team rearranges the room booking."
+        "result": "The local team has to turn people away at the door. They’re less inclined to trust your next schedule, and you learn who needs to hear about a change before it goes public."
       }
     ]
   },
@@ -522,7 +522,7 @@
         "effects": {
           "hp": 4
         },
-        "result": "You leave with one productive new connection."
+        "result": "You send your regrets before anyone waits for you. In the room you actually make it to, people are glad you stayed long enough to finish the conversation."
       }
     ]
   },
@@ -547,7 +547,7 @@
           "money": -40,
           "xp": 25
         },
-        "result": "Your team is ready if the situation develops."
+        "result": "You pay for an extra shift to cover both possible announcements. The team has a statement ready either way, and you know what needs to go in the next contingency plan."
       }
     ]
   },
@@ -589,7 +589,7 @@
           "money": -40,
           "xp": 25
         },
-        "result": "The entry is corrected and documented."
+        "result": "You pay for the review. The officer shows you what was missing, and you correct the entry before it’s filed."
       },
       {
         "id": "2",
@@ -623,7 +623,7 @@
           "money": -40,
           "hp": 3
         },
-        "result": "The local team secures the remaining signs."
+        "result": "You cover the volunteers’ fuel. They get the signs off the sidewalks before the neighbours have to complain."
       }
     ]
   },
@@ -672,7 +672,7 @@
         "effects": {
           "xp": 10
         },
-        "result": "You try telling them what their campaign actually did. Chester collects the empty cups before it becomes a second meeting."
+        "result": "Chester collects the empty cups. His version takes one sentence: the people who said they’d knock doors actually showed up."
       }
     ]
   },

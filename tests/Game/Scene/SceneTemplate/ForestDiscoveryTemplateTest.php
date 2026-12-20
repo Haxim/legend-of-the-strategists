@@ -181,6 +181,13 @@ final class ForestDiscoveryTemplateTest extends TestCase
         self::assertTrue($this->specials->tryForestDiscovery($this->stage));
         self::assertSame(10, $this->character->getProperty(HealthHandler::HealthPropertyName));
         self::assertSame(7, $this->character->getProperty(HealthHandler::Turns));
+        self::assertStringContainsString('Result: +7 credibility, +1 turn.', $this->stage->paragraphs['lots.discovery.flowers']->text);
+
+        $this->stage->scene = $this->forest;
+        $this->character->setProperty(NewDay::LastNewDayProperty, 17);
+        self::assertTrue($this->specials->tryForestDiscovery($this->stage));
+        self::assertStringContainsString('Result: +1 turn. Your credibility was already full.',
+            $this->stage->paragraphs['lots.discovery.flowers']->text);
     }
 
     public function testTavernChangesTheMainSpecialtyWithoutReplacingSkillsOrRefillingUses(): void

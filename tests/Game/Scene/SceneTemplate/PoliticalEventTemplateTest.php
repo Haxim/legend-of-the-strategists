@@ -23,17 +23,34 @@ use LotGD2\Game\Scene\SpecialService;
 use LotGD2\Game\Stage\ActionService;
 use LotGD2\Repository\SceneRepository;
 use PHPUnit\Framework\Attributes\CoversClass;
-use PHPUnit\Framework\Attributes\TestWith;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 #[CoversClass(PoliticalEventTemplate::class)]
 final class PoliticalEventTemplateTest extends TestCase
 {
-    #[TestWith(['The Wrong Briefing Note', 30, 'The correct note arrives before the speech.', null])]
-    #[TestWith(['The Seat Model', 45, 'You check the sample and the seat swings back. You take the hint and put the range on the slide.', 'Corey Hogan’s handwriting'])]
-    public function testEventAppliesItsStoredEffectsAndOffersContinue(
-        string $title, int $expectedXp, string $result, ?string $entrance,
+    public static function eventChoices(): iterable
+    {
+        $file = dirname(__DIR__, 4) . '/lots-content-pack/events.json';
+        $events = json_decode(file_get_contents($file), true, flags: JSON_THROW_ON_ERROR);
+        foreach ($events as $event) {
+            foreach ($event['choices'] as $choice) {
+                yield $event['id'] . '/' . $choice['id'] => [$event, $choice, 5];
+            }
+        }
+        $reply = array_find($events, static fn (array $row): bool => $row['id'] === 'reply-all');
+        yield 'Reply All as reported' => [$reply, $reply['choices'][0], 10, 'Result: −3 credibility, +15 XP.'];
+        yield 'Reply All at two credibility' => [$reply, $reply['choices'][0], 2, 'Result: −2 credibility, +15 XP. Your credibility ran out.'];
+        $panel = array_find($events, static fn (array $row): bool => $row['id'] === 'zain-chair');
+        yield 'Healing clamps to room available' => [$panel, $panel['choices'][1], 9, 'Result: +1 credibility.'];
+        yield 'No healing at full credibility' => [$panel, $panel['choices'][1], 10, 'Result: No stat changes. Your credibility was already full.'];
+        yield 'Unavailable stored money cost' => [$events[0], $events[0]['choices'][0], 10, null, 10];
+    }
+
+    #[DataProvider('eventChoices')]
+    public function testEventUsesCurrentCopyAndReportsOnlyItsActualStoredEffects(
+        array $event, array $choice, int $startingHealth, ?string $exactResult = null, int $startingMoney = 500,
     ): void {
         $dice = new DiceBag();
         $actions = new ActionService();
@@ -44,15 +61,16 @@ final class PoliticalEventTemplateTest extends TestCase
         $handlers->addHandler(DragonCounterHandler::class, new DragonCounterHandler(null, $dice, null, $health, $stats, $actions));
         $handlers->addHandler(HealthHandler::class, $health);
         $handlers->addHandler(StatsHandler::class, $stats);
-        $handlers->addHandler(WealthHandler::class, new WealthHandler($gameState, null));
+        $wealth = new WealthHandler($gameState, null);
+        $handlers->addHandler(WealthHandler::class, $wealth);
         $content = new CampaignContent($handlers, $dice);
 
-        $event = array_find($content->table('events.json'), static fn (array $row): bool => $row['title'] === $title);
-        self::assertNotNull($event);
-        if ($entrance !== null) {
-            $event['choices'][0]['result'] = 'Old result saved at import';
+        $stored = $event;
+        foreach ($stored['choices'] as &$storedChoice) {
+            $storedChoice['result'] = 'Old result saved at import';
         }
-        $scene = new Scene(title: $event['title'], description: 'Old scene saved at import', templateConfig: $event);
+        unset($storedChoice);
+        $scene = new Scene(title: $event['title'], description: 'Old scene saved at import', templateConfig: $stored);
         $forest = new Scene(title: 'The Political Wilderness');
         (new \ReflectionProperty(Scene::class, 'id'))->setRawValue($forest, 42);
         $repository = $this->createStub(SceneRepository::class);
@@ -66,18 +84,42 @@ final class PoliticalEventTemplateTest extends TestCase
         $stage->setProperty(SpecialService::StageReferrerProperty, 42);
         $actions->resetActionGroups($stage);
 
-        if ($entrance !== null) {
-            $template->setSceneChangeParameter($stage, new Action($scene), $scene);
-            $template->onSceneChange();
-            self::assertStringContainsString($entrance, $stage->paragraphs[Stage::SceneText]->text);
-            $actions->resetActionGroups($stage);
-        }
-        $template->setSceneChangeParameter($stage, new Action($scene, parameters: ['choice' => '1']), $scene);
+        $wealth->setGold($character, $startingMoney);
+        $health->setHealth($character, $startingHealth);
+        $template->setSceneChangeParameter($stage, new Action($scene), $scene);
+        $template->onSceneChange();
+        self::assertSame($event['description'], $stage->paragraphs[Stage::SceneText]->text);
+        $actions->resetActionGroups($stage);
+
+        $template->setSceneChangeParameter($stage, new Action($scene, parameters: ['choice' => $choice['id']]), $scene);
         $template->onSceneChange();
 
-        self::assertSame(29, $health->getTurns($character));
-        self::assertSame($expectedXp, $stats->getExperience($character));
-        self::assertSame($result, $stage->paragraphs[$event['id'] . '.result']->text);
+        $delta = $choice['effects'];
+        $expectedMoney = $startingMoney + ($delta['money'] ?? 0);
+        if ($expectedMoney < 0) {
+            self::assertSame($startingMoney, $wealth->getGold($character));
+            self::assertArrayNotHasKey($event['id'] . '.changes', $stage->paragraphs);
+            self::assertStringContainsString('90 more money', $stage->paragraphs[$event['id'] . '.unavailable.' . $choice['id']]->text);
+            return;
+        }
+        $expectedHealth = max(0, min(10, $startingHealth + ($delta['hp'] ?? 0)));
+        self::assertSame(30 + ($delta['turns'] ?? 0), $health->getTurns($character));
+        self::assertSame($delta['xp'] ?? 0, $stats->getExperience($character));
+        self::assertSame($expectedMoney, $wealth->getGold($character));
+        self::assertSame($expectedHealth, $health->getHealth($character));
+        self::assertSame($choice['result'], $stage->paragraphs[$event['id'] . '.result']->text);
+        $result = $stage->paragraphs[$event['id'] . '.changes']->text;
+        self::assertStringStartsWith('Result: ', $result);
+        if ($exactResult !== null) {
+            self::assertSame($exactResult, $result);
+        }
+        foreach (['credibility' => $expectedHealth - $startingHealth, 'money' => $delta['money'] ?? 0,
+            'XP' => $delta['xp'] ?? 0, 'turn' => $delta['turns'] ?? 0] as $label => $difference) {
+            if ($difference === 0) {
+                continue;
+            }
+            self::assertStringContainsString(($difference > 0 ? '+' : '−') . abs($difference) . ' ' . $label, $result);
+        }
 
         $remainingActions = array_values($stage->actionGroups[ActionGroup::EMPTY]->getActions());
         self::assertCount(1, $remainingActions);

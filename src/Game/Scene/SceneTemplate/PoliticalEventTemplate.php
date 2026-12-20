@@ -22,10 +22,7 @@ final class PoliticalEventTemplate implements SceneTemplateInterface
     use DefaultSceneTemplate;
 
     public const string TAG = 'lots.political-event';
-    private const array LIVE_COPY = [
-        'carter-call', 'shannon-brief', 'zain-chair', 'corey-model', 'haxim-export',
-        'bop', 'live-show', 'chester-after-hours',
-    ];
+    private const array RESULT_LABELS = ['hp' => 'credibility', 'xp' => 'XP', 'money' => 'money', 'turns' => 'turn'];
 
     public function __construct(
         private readonly CampaignContent $content,
@@ -40,9 +37,7 @@ final class PoliticalEventTemplate implements SceneTemplateInterface
         $event = $this->scene->templateConfig;
         // Read authored flavour on render so already-imported scenes get text fixes without
         // reimporting or changing their stored choices, requirements or effects.
-        $copy = in_array($event['id'], self::LIVE_COPY, true)
-            ? $this->content->event($event['id'])
-            : null;
+        $copy = $this->content->event($event['id']);
         if ($copy !== null) {
             $this->stage->addParagraph(new Paragraph(id: Stage::SceneText, text: $copy['description']));
         }
@@ -53,21 +48,36 @@ final class PoliticalEventTemplate implements SceneTemplateInterface
         $character = $this->character;
         $eligible = $this->content->victories($character) >= $event['minimum_victories'];
 
+        $before = [
+            'hp' => $health->getHealth($character), 'xp' => $stats->getExperience($character),
+            'money' => $wealth->getGold($character), 'turns' => $health->getTurns($character),
+        ];
+        $maxHealth = $health->getMaxHealth($character);
         foreach ($eligible ? $event['choices'] : [] as $choice) {
             $delta = $choice['effects'];
-            $money = $wealth->getGold($character) + ($delta['money'] ?? 0);
-            $turns = $health->getTurns($character) + ($delta['turns'] ?? 0);
+            $money = $before['money'] + ($delta['money'] ?? 0);
+            $turns = $before['turns'] + ($delta['turns'] ?? 0);
             $affordable = $money >= 0 && $turns >= 0;
             if ($selected === $choice['id'] && $affordable) {
-                $wealth->setGold($character, $money);
-                $stats->setExperience($character, max(0, $stats->getExperience($character) + ($delta['xp'] ?? 0)));
-                $health->setHealth($character, max(0, min($health->getMaxHealth($character),
-                    $health->getHealth($character) + ($delta['hp'] ?? 0))));
-                $health->setTurns($character, $turns);
+                $after = [
+                    'hp' => max(0, min($maxHealth, $before['hp'] + ($delta['hp'] ?? 0))),
+                    'xp' => max(0, $before['xp'] + ($delta['xp'] ?? 0)),
+                    'money' => $money,
+                    'turns' => $turns,
+                ];
+                $wealth->setGold($character, $after['money']);
+                $stats->setExperience($character, $after['xp']);
+                $health->setHealth($character, $after['hp']);
+                $health->setTurns($character, $after['turns']);
                 $choiceCopy = array_find($copy['choices'] ?? [], static fn (array $row): bool => $row['id'] === $choice['id']);
-                $this->stage->paragraphs = [new Paragraph(
-                    id: $event['id'] . '.result', text: $choiceCopy['result'] ?? $choice['result'],
-                )];
+                $this->stage->paragraphs = [
+                    new Paragraph(id: $event['id'] . '.result', text: $choiceCopy['result'] ?? $choice['result']),
+                    new Paragraph(
+                        id: $event['id'] . '.changes',
+                        text: self::describeChanges($before, $after, ($delta['hp'] ?? 0) > 0 && $before['hp'] === $maxHealth),
+                        kwargs: ['plainText' => true],
+                    ),
+                ];
                 $this->actions->resetActionGroups($this->stage);
                 $this->specials->addReturnAction($this->stage);
                 return;
@@ -77,11 +87,39 @@ final class PoliticalEventTemplate implements SceneTemplateInterface
                     $this->scene, $choice['label'], ['choice' => $choice['id']],
                 ));
             } else {
+                $shortfalls = [];
+                if ($money < 0) {
+                    $shortfalls[] = -$money . ' more money';
+                }
+                if ($turns < 0) {
+                    $shortfalls[] = -$turns . ($turns === -1 ? ' more turn' : ' more turns');
+                }
                 $this->stage->addParagraph(new Paragraph(id: $event['id'] . '.unavailable.' . $choice['id'],
-                    text: '{{ label }} requires more money or turns.', context: ['label' => $choice['label']]));
+                    text: $choice['label'] . ' requires ' . implode(' and ', $shortfalls) . '.',
+                    kwargs: ['plainText' => true]));
             }
         }
 
         $this->specials->addReturnAction($this->stage);
+    }
+
+    private static function describeChanges(array $before, array $after, bool $fullHealth): string
+    {
+        $changes = [];
+        foreach (self::RESULT_LABELS as $key => $label) {
+            $difference = $after[$key] - $before[$key];
+            if ($difference !== 0) {
+                $changes[] = ($difference < 0 ? '−' : '+') . abs($difference) . ' ' . $label
+                    . ($key === 'turns' && abs($difference) !== 1 ? 's' : '');
+            }
+        }
+
+        $result = $changes === [] ? 'Result: No stat changes.' : 'Result: ' . implode(', ', $changes) . '.';
+        if ($fullHealth) {
+            $result .= ' Your credibility was already full.';
+        } elseif ($before['hp'] > 0 && $after['hp'] === 0) {
+            $result .= ' Your credibility ran out.';
+        }
+        return $result;
     }
 }

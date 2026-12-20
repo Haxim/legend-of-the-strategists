@@ -34,6 +34,7 @@ readonly class HealthHandler
     const string Resurrections = "resurrections";
     const string Age = "age";
     const string Turns = "turns";
+    public const int DefaultWildernessTurns = 15;
     public const int ExileTurnLimit = 10;
     private const string ExileHealth = "lots.exileHealth";
     private const string ExileTurns = "lots.exileTurns";
@@ -180,7 +181,7 @@ readonly class HealthHandler
         return (int)(
                 $character->getProperty(static::Turns)
                 ?? $this->gameStateService->getSetting(self::DefaultTurnsGameSetting)
-                ?? 30
+                ?? self::DefaultWildernessTurns
         );
     }
 
@@ -212,7 +213,7 @@ readonly class HealthHandler
     public function getMaxTurns(Character $character): int
     {
         return (int)($this->gameStateService->getSetting(self::DefaultTurnsGameSetting)
-            ?? 30) + count(array_filter($character->getProperty(DragonCounterHandler::ChoicePropertyName, []) ?? [],
+            ?? self::DefaultWildernessTurns) + count(array_filter($character->getProperty(DragonCounterHandler::ChoicePropertyName, []) ?? [],
                 static fn (array $choice): bool => ($choice["choice"] ?? null) === "ff"));
     }
 
@@ -322,7 +323,7 @@ readonly class HealthHandler
                     new Range(min: 1),
                     new NotBlank(),
                 ],
-                "data" => 30,
+                "data" => self::DefaultWildernessTurns,
             ]
         );
     }
