@@ -2,6 +2,7 @@
 
 namespace LotGD2\Controller;
 
+use LotGD2\Security\AccountMailSettings;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -14,6 +15,7 @@ class LoginController extends AbstractController
     public function index(
         AuthenticationUtils $authenticationUtils,
         Request $request,
+        AccountMailSettings $accountMail,
     ): Response {
         if ($this->isGranted("ROLE_USER")) {
             return $this->redirectToRoute("lotgd_main");
@@ -25,6 +27,7 @@ class LoginController extends AbstractController
         return $this->render('login/index.html.twig', [
             'last_username' => $lastUsername,
             'error' => $error,
+            'email_accounts' => $accountMail->isAvailable(),
             'legacy_login' => $request->query->getString('legacy') === '1',
         ]);
     }

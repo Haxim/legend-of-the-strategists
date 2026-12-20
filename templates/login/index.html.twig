@@ -19,11 +19,18 @@
                 <p class="lots-notice lots-notice-error" role="alert">{{ message }}</p>
             {% endfor %}
 
+            {% for message in app.flashes('success') %}
+                <p class="lots-notice" role="status">{{ message }}</p>
+            {% endfor %}
+
             {% if lots_discord_oauth.enabled and not legacy_login and not error %}
                 <form method="post" action="{{ path('lots_discord_start') }}" data-turbo="false">
                     <input type="hidden" name="_token" value="{{ csrf_token('lots_discord_start') }}">
                     <button type="submit" class="lots-control lots-control-primary">Sign in with Discord</button>
                 </form>
+                {% if email_accounts %}
+                    <p><a href="{{ path('lotgd_login', {legacy: 1}) }}">Sign in with email</a></p>
+                {% endif %}
             {% else %}
                 <form action="{{ path('lotgd_login') }}" method="post" class="lots-login-form" data-turbo="false">
                     <label for="username">Email</label>
@@ -39,6 +46,10 @@
                     <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
                     <button class="lots-control lots-control-primary" type="submit">Sign in</button>
                 </form>
+            {% endif %}
+            {% if email_accounts %}
+                <p><a href="{{ path('lots_email_request', {purpose: 'signup'}) }}">Create an account with email</a></p>
+                <p><a href="{{ path('lots_email_request', {purpose: 'reset'}) }}">Forgot password?</a></p>
             {% endif %}
         </section>
     </main>

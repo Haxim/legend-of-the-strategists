@@ -37,6 +37,9 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(length: 20, unique: true, nullable: true)]
     private ?string $discordId = null;
 
+    #[ORM\Column(nullable: true)]
+    private ?int $emailVerifiedAt = null;
+
     public function getDiscordId(): ?string
     {
         return $this->discordId;

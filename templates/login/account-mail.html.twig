@@ -1,0 +1,42 @@
+{% extends 'lots/layout.html.twig' %}
+
+{% set signup = purpose == 'signup' %}
+{% set title = signup ? 'Create an Email Account' : 'Reset Your Password' %}
+{% block title %}{{ title }} | Legend of the Strategists{% endblock %}
+
+{% block body %}
+    <main id="lots-main" class="lots-console lots-login-layout" tabindex="-1">
+        <section class="lots-access-card lots-login-card" aria-labelledby="lots-email-title">
+            <h1 id="lots-email-title">{{ title }}</h1>
+            {% if error %}
+                <p class="lots-notice lots-notice-error" role="alert">{{ error }}</p>
+            {% endif %}
+            {% if sent %}
+                <p class="lots-notice" role="status">If this address is eligible, you’ll get an email with the next step.</p>
+            {% elseif password_form %}
+                <form method="post" action="{{ path('lots_email_complete', {purpose}) }}" class="lots-login-form" data-turbo="false">
+                    <input type="hidden" name="_token" value="{{ csrf_token('lots_email_complete_' ~ purpose) }}">
+                    <div id="lots-email-code">
+                        <label for="token">Code from the email (the part after # in your link)</label>
+                        <input type="password" id="token" name="token" value="{{ token }}" autocomplete="off" minlength="64" maxlength="64" required>
+                    </div>
+                    <script defer src="{{ asset('lots/account-mail.js') }}"></script>
+                    <label for="password">New password</label>
+                    <input type="password" id="password" name="password" autocomplete="new-password" minlength="12" required>
+                    <label for="confirm-password">Confirm new password</label>
+                    <input type="password" id="confirm-password" name="confirm_password" autocomplete="new-password" minlength="12" required>
+                    <button type="submit" class="lots-control lots-control-primary">{{ signup ? 'Create account' : 'Save password' }}</button>
+                </form>
+            {% elseif allow_request %}
+                <p>{{ signup ? 'We’ll email you a link to verify your address and choose a password.' : 'We’ll email a reset link if this address was verified through LOTS email signup.' }}</p>
+                <form method="post" action="{{ path('lots_email_request', {purpose}) }}" class="lots-login-form" data-turbo="false">
+                    <input type="hidden" name="_token" value="{{ csrf_token('lots_email_' ~ purpose) }}">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" name="email" autocomplete="email" maxlength="255" required>
+                    <button type="submit" class="lots-control lots-control-primary">Send email link</button>
+                </form>
+            {% endif %}
+            <p><a href="{{ path('lotgd_login') }}">Back to sign in</a></p>
+        </section>
+    </main>
+{% endblock %}
