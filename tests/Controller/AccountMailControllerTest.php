@@ -55,6 +55,7 @@ final class AccountMailControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('button[type=submit]', 'Sign in with Discord');
         self::assertSelectorNotExists('a[href="/account/email/signup"]');
+        self::assertSelectorNotExists('input[name="_password"]');
         $client->request('GET', '/login?legacy=1');
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('input[name="_password"]');
@@ -110,7 +111,12 @@ final class AccountMailControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('button[type=submit]', 'Sign in with Discord');
         self::assertSelectorExists('a[href="/account/email/signup"]');
-        $client->clickLink('Create an account with email');
+        self::assertSelectorTextContains('.lots-login-divider', 'OR');
+        self::assertSelectorTextContains('#lots-email-sign-in', 'Sign in with email');
+        self::assertSelectorExists('form.lots-login-form input[type="email"][name="_username"]');
+        self::assertSelectorExists('form.lots-login-form input[name="_password"]');
+        self::assertSelectorExists('form.lots-login-form + .lots-login-links a[href="/account/email/reset"]');
+        $client->clickLink('Create an account');
         $client->submitForm('Send email link', ['email' => 'Player@Example.Test']);
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('[role=status]', 'If this address is eligible');

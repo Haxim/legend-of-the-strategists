@@ -278,6 +278,9 @@ html[data-lots-theme="dark"]:has(.lots-gamepage) {
     color: var(--lots-ink);
 }
 .lots-login-card h2 { margin-bottom: 1rem; }
+.lots-login-email-heading { margin: 0 0 .65rem; font-size: 1rem; }
+.lots-login-links { display: flex; flex-wrap: wrap; column-gap: .9rem; margin-top: .35rem; }
+.lots-login-links a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; }
 .lots-login-form { display: grid; gap: .5rem; }
 .lots-login-form label { margin: 0; color: var(--lots-ink); font-weight: 650; }
 .lots-login-form input:not([type="checkbox"]) {

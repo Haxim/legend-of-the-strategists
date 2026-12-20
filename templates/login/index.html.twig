@@ -23,16 +23,21 @@
                 <p class="lots-notice" role="status">{{ message }}</p>
             {% endfor %}
 
-            {% if lots_discord_oauth.enabled and not legacy_login and not error %}
+            {% set show_discord = lots_discord_oauth.enabled and (email_accounts or (not legacy_login and not error)) %}
+            {% if show_discord %}
                 <form method="post" action="{{ path('lots_discord_start') }}" data-turbo="false">
                     <input type="hidden" name="_token" value="{{ csrf_token('lots_discord_start') }}">
                     <button type="submit" class="lots-control lots-control-primary">Sign in with Discord</button>
                 </form>
-                {% if email_accounts %}
-                    <p><a href="{{ path('lotgd_login', {legacy: 1}) }}">Sign in with email</a></p>
+            {% endif %}
+            {% if email_accounts or not show_discord %}
+                {% if show_discord %}
+                    <p class="lots-login-divider">OR</p>
                 {% endif %}
-            {% else %}
-                <form action="{{ path('lotgd_login') }}" method="post" class="lots-login-form" data-turbo="false">
+                {% if email_accounts %}
+                    <h3 id="lots-email-sign-in" class="lots-login-email-heading">Sign in with email</h3>
+                {% endif %}
+                <form action="{{ path('lotgd_login') }}" method="post" class="lots-login-form" data-turbo="false"{% if email_accounts %} aria-labelledby="lots-email-sign-in"{% endif %}>
                     <label for="username">Email</label>
                     <input type="email" id="username" name="_username" autocomplete="username" value="{{ last_username }}" required>
 
@@ -48,8 +53,10 @@
                 </form>
             {% endif %}
             {% if email_accounts %}
-                <p><a href="{{ path('lots_email_request', {purpose: 'signup'}) }}">Create an account with email</a></p>
-                <p><a href="{{ path('lots_email_request', {purpose: 'reset'}) }}">Forgot password?</a></p>
+                <div class="lots-login-links">
+                    <a href="{{ path('lots_email_request', {purpose: 'signup'}) }}">Create an account</a>
+                    <a href="{{ path('lots_email_request', {purpose: 'reset'}) }}">Forgot password?</a>
+                </div>
             {% endif %}
         </section>
     </main>
