@@ -2,6 +2,7 @@
 declare(strict_types=1);
 namespace LotGD2\Tests\Game\Social;
 
+use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use LotGD2\Entity\Action;
 use LotGD2\Entity\ActionGroup;
@@ -18,10 +19,19 @@ use LotGD2\Repository\CharacterRepository;
 use LotGD2\Repository\SceneRepository;
 use LotGD2\Game\Social\CharacterMail;
 use LotGD2\Game\Social\MorningBriefing;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 final class MorningBriefingTest extends TestCase
 {
+    #[TestWith(['2027-01-15T05:59:00Z', 'Jan 14 23:59 ABT'])]
+    #[TestWith(['2027-01-15T06:00:00Z', 'Jan 15 00:00 ABT'])]
+    #[TestWith(['2027-07-15T06:00:00Z', 'Jul 15 00:00 ABT'])]
+    public function testBriefingTimestampsUseYearRoundAlbertaTime(string $utc, string $expected): void
+    {
+        self::assertSame($expected, MorningBriefing::formatTimestamp((new DateTimeImmutable($utc))->getTimestamp()));
+    }
+
     public function testShowsNewestThirtyAcrossTwoPages(): void
     {
         $entries = array_map(static fn (int $id): array => [
@@ -55,6 +65,7 @@ final class MorningBriefingTest extends TestCase
 
         $menu = $render(new Action($scene));
         self::assertSame($expected(80, 66), $resultKeys());
+        self::assertSame('Dec 31 18:00 ABT · Game result 80', $stage->paragraphs['lots.news.80']->text);
         self::assertSame('Showing 1–15 of 30 recent events.', $stage->paragraphs['lots.news.page']->text);
         self::assertSame(['Older events', 'Refresh briefing'], array_keys($menu));
 

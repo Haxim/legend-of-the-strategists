@@ -63,7 +63,7 @@ final class PoliticalWorldTemplate implements SceneTemplateInterface
             }
             foreach ($visible as $entry) {
                 $this->stage->addParagraph(new Paragraph(id: 'lots.news.' . $entry['id'],
-                    text: gmdate('M j H:i', (int) $entry['posted_at']) . ' UTC · ' . $entry['story'],
+                    text: MorningBriefing::formatTimestamp((int) $entry['posted_at']) . ' · ' . $entry['story'],
                     kwargs: ['plainText' => true]));
             }
             if ($entries === []) {

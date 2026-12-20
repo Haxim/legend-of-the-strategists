@@ -2,6 +2,8 @@
 declare(strict_types=1);
 namespace LotGD2\Game\Social;
 
+use DateTimeImmutable;
+use DateTimeZone;
 use Doctrine\DBAL\Connection;
 use LotGD2\Entity\Battle\BattleState;
 use LotGD2\Entity\Mapped\Character;
@@ -23,6 +25,14 @@ class MorningBriefing
     public function recent(): array
     {
         return $this->db->fetchAllAssociative('SELECT id, kind, story, posted_at FROM lots_briefing ORDER BY id DESC LIMIT ' . self::MAX_ENTRIES);
+    }
+
+    public static function formatTimestamp(int $timestamp): string
+    {
+        // Alberta Time is UTC−06:00 year-round, even on hosts with older timezone data.
+        return (new DateTimeImmutable('@' . $timestamp))
+            ->setTimezone(new DateTimeZone('-06:00'))
+            ->format('M j H:i') . ' ABT';
     }
 
     public function victory(Character $character, int $wins): void
