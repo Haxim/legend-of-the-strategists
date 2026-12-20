@@ -25,6 +25,8 @@ final class SimpleShopAttachment implements SceneAttachmentInterface
     use ComponentToolsTrait;
     use DefaultAttachmentTrait;
 
+    public ?string $purchaseNotice = null;
+
     const string ActionParameterName = "SimpleShopAttachment::ItemId";
 
     #[LiveAction]
@@ -38,13 +40,19 @@ final class SimpleShopAttachment implements SceneAttachmentInterface
     ): void {
         $access->requireStageOwnership($this->character, $this->stage->owner);
         $this->checkAttachment();
+        $this->purchaseNotice = null;
 
         // The campaign uses one immutable, server-generated action per stock item on both clients.
         if (is_array($this->config["stockActionIds"] ?? null)) {
             $actionId = $this->config["stockActionIds"][$itemNumber] ?? null;
             $action = is_string($actionId) ? $actionService->getActionById($this->stage, $actionId) : null;
             if ($action === null || $action->getParameter(self::ActionParameterName) !== $itemNumber) {
-                throw new HttpException(Response::HTTP_CONFLICT, 'That tactic is no longer available. Browse again.');
+                $logger->notice('Shop purchase no longer matches the current stock.', [
+                    'reason' => !is_string($actionId) ? 'not-in-offered-stock'
+                        : ($action === null ? 'action-no-longer-present' : 'item-number-mismatch'),
+                ]);
+                $this->purchaseNotice = 'That tactic is no longer available at this price. Leave the shop and browse again.';
+                return;
             }
             $this->emit("takeAction", ["actionId" => $actionId]);
             return;

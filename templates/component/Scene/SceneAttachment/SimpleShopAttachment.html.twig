@@ -1,6 +1,9 @@
 <div {{ attributes.defaults({}) }}>
     {% set tradeIn = config.tradeIn ?? 0 %}
     {% set sharedStock = config.stockActionIds ?? null %}
+    {% if this.purchaseNotice %}
+        <p class="lots-notice" role="status">{{ this.purchaseNotice }}</p>
+    {% endif %}
     <table class="table table-sm lots-shop-table" aria-label="Tactics for sale">
         <thead>
             <tr>
@@ -17,13 +20,20 @@
                     <td>{{ item.strength }}</td>
                     {% set cost = item.price - tradeIn %}
                     <td>{% if cost < 0 %}{{ -cost }} back{% else %}{{ cost }}{% endif %}</td>
-                    <td><button type="button"
+                    <td>
+                    {% if config.equippedStock[loop.index0] ?? false %}
+                        <span>Equipped</span>
+                    {% elseif sharedStock is not null and sharedStock[loop.index0] is not defined %}
+                        <span>Not enough money</span>
+                    {% else %}
+                    <button type="button"
                         {{ live_action("buyItem", {"itemNumber": loop.index0}) }}
                         class="lots-control lots-control-secondary"
                         aria-label="Buy {{ item.name }}"
-                        {% if sharedStock is not null and sharedStock[loop.index0] is not defined %}disabled{% endif %}
                         data-loading="addAttribute(disabled)"
-                    >Buy</button></td>
+                    >Buy</button>
+                    {% endif %}
+                    </td>
                 </tr>
             {% endfor %}
         </tbody>

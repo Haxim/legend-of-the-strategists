@@ -128,12 +128,18 @@ class SimpleShopTemplate implements SceneTemplateInterface
 
         $inventory = $this->inventory();
         $stockActionIds = null;
+        $equippedStock = [];
         if ($this->equipmentSet() !== null) {
             $stockActionIds = [];
             $group = new ActionGroup("lots.shop.discordStock", $this->scene->title);
             $tradeIn = $this->getTradeInValue($oldItem?->getValue() ?? 0);
             $minimumCost = null;
             foreach ($inventory as $index => $item) {
+                if ($oldItem?->getName() === $item["name"] && $oldItem->getValue() === $item["price"]
+                    && $oldItem->getStrength() === $item["strength"]) {
+                    $equippedStock[$index] = true;
+                    continue;
+                }
                 $cost = $item["price"] - $tradeIn;
                 $minimumCost = $minimumCost === null ? $cost : min($minimumCost, $cost);
                 if ($wealth->getGold($this->character) < $cost) {
@@ -151,7 +157,7 @@ class SimpleShopTemplate implements SceneTemplateInterface
                 $this->stage->addParagraph(new Paragraph(
                     id: "lots.shop.unaffordable",
                     text: $minimumCost === null ? "There are no tactics for sale here."
-                        : sprintf("You can’t afford a tactic here yet. The cheapest costs %d money after any trade-in.", $minimumCost),
+                        : sprintf("You can’t afford another tactic here yet. The cheapest costs %d money after any trade-in.", $minimumCost),
                 ));
             }
             $this->stage->addActionGroup($group);
@@ -163,6 +169,7 @@ class SimpleShopTemplate implements SceneTemplateInterface
                 "inventory" => $inventory,
                 "tradeIn" => $this->getTradeInValue($oldItem?->getValue() ?? 0),
                 "stockActionIds" => $stockActionIds,
+                "equippedStock" => $equippedStock,
             ]
         );
     }
