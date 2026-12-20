@@ -116,6 +116,15 @@ fundraising dinner costs five Money a plate, once per
 news cycle; advice there can improve or worsen defence for up to 12 PvE
 combat rounds.
 
+### Campaign Bus
+
+At level 12, buy the bus in the Political District for 8,000 Money. It grants
++1 defence until the next campaign victory. Once per news cycle you can drive
+to either the Centre Street Dairy Queen or the Stalkinghorse Tavern if you’ve
+discovered that stop on foot. The bus does not grant any extra fights or bypass
+the Emergency Blizzard limits. Discovered stops are remembered after a win,
+but the bus must be purchased again.
+
 ### Old campaign stories, the Centre Street Dairy Queen, dossiers and mail
 
 - Ask Chester for an old campaign story once per news cycle. You might hear

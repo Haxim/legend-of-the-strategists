@@ -8,6 +8,7 @@ use LotGD2\Entity\ActionGroup;
 use LotGD2\Entity\Mapped\Scene;
 use LotGD2\Entity\Paragraph;
 use LotGD2\Game\Campaign\CampaignContent;
+use LotGD2\Game\Campaign\CampaignBus;
 use LotGD2\Game\Campaign\EmergencyEndorsement;
 use LotGD2\Game\Scene\SceneTemplate\ForestDiscoveryTemplate;
 use LotGD2\Game\Scene\SceneTemplate\PoliticalEventTemplate;
@@ -21,6 +22,7 @@ use Psr\Log\LoggerInterface;
 
 class SpecialService
 {
+    public const string BusVisit = 'lots.busTavernVisit';
     public const string StageReferrerProperty = "lotgd2.specialService.referrer";
 
     public function __construct(
@@ -97,15 +99,8 @@ class SpecialService
         // One percent each, before checking the normal political event pool.
         $roll = $this->diceBag->throw(100);
         if ($roll === 3 && EmergencyEndorsement::find($stage->owner)) {
-            $stage->title = 'The Centre Street Dairy Queen';
-            $stage->addParagraph(new Paragraph(
-                id: Stage::SceneText,
-                text: 'The trees give way to Centre Street. There it is: the Dairy Queen, its red sign lit,'
-                    . ' the drive-through window open. Today’s sign says burgers are 79 cents.'
-                    . ' At the window, they turn your Blizzard upside down. It holds. You tuck it away.'
-                    . ' This Emergency Blizzard will save you from one defeat in the Wilderness.',
-            ));
-            $stage->addAction(ActionGroup::EMPTY, new Action($stage->scene, 'Continue'));
+            CampaignBus::discover($stage->owner, 'dq');
+            $this->showDairyQueen($stage, true);
             return true;
         }
 
@@ -118,12 +113,40 @@ class SpecialService
             return false;
         }
 
+        return $this->visitDiscovery($stage, $destination);
+    }
+
+    public function showDairyQueen(Stage $stage, bool $blizzard, bool $byBus = false): void
+    {
+        $stage->title = 'The Centre Street Dairy Queen';
+        $arrival = $byBus ? 'You pull up in the Campaign Bus.' : 'The trees give way to Centre Street.';
+        $reward = $blizzard
+            ? 'They turn your Blizzard upside down. It holds. You tuck it away. This Emergency Blizzard will save you from one defeat in the Wilderness.'
+            : 'No Emergency Blizzard this stop. You can carry only one and pick up only one per news cycle.';
+        $stage->addParagraph(new Paragraph(
+            id: Stage::SceneText,
+            text: $arrival . ' There it is: the Dairy Queen, its red sign lit and its drive-through window open.'
+                . ' You pull one of the spoon-shaped handles and step inside.'
+                . ' Today’s sign says burgers are 79 cents. ' . $reward,
+        ));
+        if ($byBus) {
+            $stage->addParagraph(new Paragraph(id: CampaignBus::DQ_VISIT, text: 'The bus is waiting outside.'));
+        }
+        $stage->addAction(ActionGroup::EMPTY, new Action($stage->scene, $byBus ? 'Return to the Political District' : 'Continue'));
+    }
+
+    public function visitDiscovery(Stage $stage, string $destination, bool $byBus = false): bool
+    {
         foreach ($this->sceneRepository->findByTag('lots.' . $destination) as $scene) {
             if ($scene->getProperty('lots.location') !== $destination || $scene->templateClass !== ForestDiscoveryTemplate::class) {
                 continue;
             }
 
             $stage->setProperty(self::StageReferrerProperty, $stage->scene->id);
+            $stage->setProperty(self::BusVisit, $byBus);
+            if (!$byBus) {
+                CampaignBus::discover($stage->owner, $destination);
+            }
             $this->renderer->render($stage, $scene);
             $this->renderer->renderOnSceneChange($stage, $scene, new Action());
             return true;

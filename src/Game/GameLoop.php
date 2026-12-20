@@ -12,6 +12,7 @@ use LotGD2\Entity\Mapped\Scene;
 use LotGD2\Entity\Mapped\Stage;
 use LotGD2\Entity\Paragraph;
 use LotGD2\Event\StageChangeEvent;
+use LotGD2\Game\Campaign\CampaignBus;
 use LotGD2\Game\Error\InvalidActionError;
 use LotGD2\Game\GameTime\NewDay;
 use LotGD2\Game\Rest\CampaignRest;
@@ -53,6 +54,7 @@ class GameLoop
         readonly private NewDay $newDay,
         readonly private CampaignRest $rest,
         readonly private ?PatronRoomAccess $patronAccess = null,
+        readonly private ?CampaignBus $campaignBus = null,
     ) {
         $this->container = $this->kernel->getContainer();
     }
@@ -110,8 +112,12 @@ class GameLoop
             $stage->setProperty("lots.restMenu", false);
             $this->rest->addActions($stage);
             $this->save($stage);
-        } elseif ($this->rest->addActions($stage) || $created) {
-            $this->save($stage);
+        } else {
+            $restChanged = !isset($stage->paragraphs[CampaignBus::DQ_VISIT]) && $this->rest->addActions($stage);
+            $busChanged = $this->campaignBus?->sync($stage);
+            if ($restChanged || $busChanged || $created) {
+                $this->save($stage);
+            }
         }
 
         $oldExileText = $stage->paragraphs['lotgd2.paragraph.fightTemplate.tooTired'] ?? null;
@@ -223,6 +229,11 @@ class GameLoop
             throw new InvalidActionError('Finish the player fight first.');
         }
 
+        if ($this->campaignBus?->handle($stage, $selectedAction)) {
+            $this->save($stage);
+            return $stage;
+        }
+
         $this->stopwatch->start("lotgd.GameLoop.takeAction");
         $restNotice = $this->rest->handle($stage, $selectedAction);
         $targetScene = $this->sceneRepository->find($selectedAction->sceneId);
@@ -265,6 +276,7 @@ class GameLoop
             }
             $stage->setProperty('lots.restMenu', false);
             $this->rest->present($stage, $selectedAction, $restNotice);
+            $this->campaignBus?->sync($stage);
         }
 
         $this->save($stage);

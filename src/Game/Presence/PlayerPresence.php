@@ -6,6 +6,7 @@ namespace LotGD2\Game\Presence;
 use Doctrine\DBAL\Connection;
 use LotGD2\Entity\Mapped\Character;
 use LotGD2\Entity\Mapped\Stage;
+use LotGD2\Game\Campaign\CampaignBus;
 
 final readonly class PlayerPresence
 {
@@ -19,6 +20,7 @@ final readonly class PlayerPresence
     public static function availableAt(Stage $stage): bool
     {
         return $stage->scene?->getProperty('lots.location') === 'village'
+            && !isset($stage->paragraphs[CampaignBus::DQ_VISIT])
             && !$stage->getProperty('lots.sleeping') && !$stage->getProperty('lots.restDuel');
     }
 

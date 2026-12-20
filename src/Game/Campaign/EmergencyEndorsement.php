@@ -24,6 +24,11 @@ final class EmergencyEndorsement
         return true;
     }
 
+    public static function wasFound(Character $character): bool
+    {
+        return $character->getProperty(self::DiscoveryDay) !== null;
+    }
+
     public static function rescue(BattleState $battle): bool
     {
         $character = $battle->character;

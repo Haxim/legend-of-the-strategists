@@ -42,7 +42,8 @@ final class ForestDiscoveryTemplate implements SceneTemplateInterface
             };
         }
 
-        $this->specials->addReturnAction($this->stage, 'Return to the Political Wilderness');
+        $this->specials->addReturnAction($this->stage, $this->stage->getProperty(SpecialService::BusVisit)
+            ? 'Return to the Political District' : 'Return to the Political Wilderness');
     }
 
     private function restAmongFlowers(): void

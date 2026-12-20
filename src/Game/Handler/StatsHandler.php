@@ -9,6 +9,7 @@ use LotGD2\Entity\Character\LootPosition;
 use LotGD2\Entity\Mapped\Character;
 use LotGD2\Event\CharacterChangeEvent;
 use LotGD2\Event\LootBagEvent;
+use LotGD2\Game\Campaign\CampaignBus;
 use LotGD2\Game\Scene\SceneTemplate\DragonTemplate;
 use LotGD2\Game\Scene\SceneTemplate\FightTemplate;
 use LotGD2\Game\Scene\SceneTemplate\TrainingTemplate;
@@ -126,7 +127,8 @@ readonly class StatsHandler
     {
         $legacy = $this->legacyAttributes($character);
         $defenceBonus = round($legacy['con'] * .375 + $legacy['dex'] * .1875 + $legacy['int'] * .09375 + $legacy['wis'] * .25);
-        return (int) $defenceBonus + $this->getDefense($character) + ($this->equipment->getItemInSlot($character, EquipmentHandler::ArmorSlot)?->getStrength() ?? 0);
+        return (int) $defenceBonus + $this->getDefense($character) + (CampaignBus::owns($character) ? 1 : 0)
+            + ($this->equipment->getItemInSlot($character, EquipmentHandler::ArmorSlot)?->getStrength() ?? 0);
     }
 
     private function legacyAttributes(Character $character): array
