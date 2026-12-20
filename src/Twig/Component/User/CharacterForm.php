@@ -12,6 +12,7 @@ use LotGD2\Twig\Component\ComponentWithSaveStatusTrait;
 use LotGD2\Twig\Component\ModalFormInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormInterface;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
@@ -52,7 +53,7 @@ class CharacterForm extends AbstractController implements ModalFormInterface
     public function save(
         EntityManagerInterface $entityManager,
         CharacterService $characterService,
-    ): void {
+    ): ?Response {
         $this->access->account();
         if ($this->entity !== null) {
             $this->access->requireOwnership($this->entity);
@@ -64,15 +65,14 @@ class CharacterForm extends AbstractController implements ModalFormInterface
 
         if ($character->id === null) {
             $characterService->saveNewCharacter($character, $entityManager);
-            $this->resetForm();
-            $this->new = false;
-        } else {
-            $this->access->requireOwnership($character);
-            $entityManager->flush();
+            return $this->redirectToRoute('lotgd_main', status: Response::HTTP_SEE_OTHER);
         }
 
+        $this->access->requireOwnership($character);
+        $entityManager->flush();
         $this->emitUp("characterAdded", ["character" => $character->id]);
         $this->saved = true;
+        return null;
     }
 
     /**
