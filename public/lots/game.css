@@ -400,9 +400,31 @@ html[data-lots-theme="dark"]:has(.lots-gamepage) {
 }
 
 .lots-board-link { display: block; margin: .55rem .4rem; color: var(--lots-accent); font-weight: 650; }
+.lots-board { overflow-wrap: anywhere; }
 .lots-board .lots-access-card { margin: .9rem 0; }
+.lots-board .lots-access-card h2 { margin-bottom: .9rem; }
 .lots-board label { display: block; margin-bottom: .35rem; font-weight: 650; }
-.lots-board textarea { display: block; width: 100%; padding: .55rem; background: var(--lots-bg); color: var(--lots-ink); border: 1px solid var(--lots-muted); border-radius: .25rem; font: inherit; }
+.lots-board input:not([type="hidden"]), .lots-board textarea {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 44px;
+    margin-bottom: .75rem;
+    padding: .55rem;
+    background: var(--lots-bg);
+    color: var(--lots-ink);
+    border: 1px solid var(--lots-muted);
+    border-radius: .25rem;
+    font: inherit;
+}
+.lots-board textarea { resize: vertical; }
+.lots-mail-inbox { padding: 0; margin: .65rem 0; list-style: none; }
+.lots-mail-inbox li { border-bottom: 1px solid var(--lots-rule); }
+.lots-mail-inbox a { display: flex; align-items: center; min-height: 44px; font-weight: 650; }
+.lots-mail-meta { margin: 0 0 .55rem; font-size: .85rem; color: var(--lots-muted); }
+.lots-mail-meta strong { color: var(--lots-accent); }
+.lots-mail-note h1 { font-size: clamp(2rem, 6vw, 4rem); }
+.lots-mail-note form { margin-top: 1rem; }
 .lots-board time { color: var(--lots-muted); font-size: .85rem; }
 .lots-board time { margin-inline-start: .5rem; }
 .lots-comment-text { white-space: pre-wrap; overflow-wrap: anywhere; margin-bottom: 0; }

@@ -5,7 +5,7 @@
     <a href="{{ path('lots_character_mail', {character: character.id}) }}">Back to inbox</a>
 {% endblock %}
 {% block body %}
-<main id="lots-main" class="lots-console lots-board" tabindex="-1">
+<main id="lots-main" class="lots-console lots-board lots-mail-note" tabindex="-1">
     <h1>{{ entry.subject }}</h1>
     <p>From {{ entry.system_message ? 'System notification' : entry.sender_name }} · {{ entry.posted_at|date('M j H:i', 'UTC') }} UTC</p>
     <p class="lots-comment-text">{{ entry.body }}</p>
