@@ -165,19 +165,61 @@ class GameLoopOnboardingTest extends TestCase
         self::assertSame(7, $next->sceneId);
     }
 
-    public function testRolloverWaitsForAnActiveBattle(): void
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function testExpiredBattleGivesWayToNewDayBeforeAnyOldAction(bool $submitOldAction): void
     {
         $character = new Character(properties: [NewDay::LastNewDayProperty => time() - 1900]);
+        $scene = new Scene(title: 'The Political Wilderness');
+        $scene->setProperty('lots.location', 'forest');
+        (new \ReflectionProperty(Scene::class, 'id'))->setRawValue($scene, 9);
+        $battle = $this->createStub(BattleState::class);
+        $battle->method('isOver')->willReturn(false);
+        $character->stage = $stage = new Stage(owner: $character, scene: $scene, title: 'In battle');
+        $stage->addAttachment(new Attachment(), [], ['battleState' => $battle]);
+        $stage->addParagraph(new Paragraph(id: 'battle', text: 'The old opponent attacks.'));
+        $actions = new ActionService();
+        $actions->resetActionGroups($stage);
+        $attack = new Action(scene: $scene, title: 'Attack', parameters: ['op' => 'fight']);
+        $stage->addAction(ActionGroup::EMPTY, $attack);
+
+        $db = $this->createStub(Connection::class);
+        $db->method('isTransactionActive')->willReturn(true);
+        $em = $this->createMock(EntityManagerInterface::class);
+        $em->method('getConnection')->willReturn($db);
+        $em->expects(self::once())->method('flush');
+        $dispatch = new EventDispatcher();
+        $rollovers = 0;
+        $dispatch->addListener(NewDay::OnNewDayAfter, static function () use (&$rollovers): void { ++$rollovers; });
+        $loop = $this->loop($this->createStub(SceneRenderer::class), new NewDay(new NullLogger(), $actions, $dispatch), $em);
+
+        $result = $submitOldAction ? $loop->takeAction($character, $attack->id) : $loop->getStage($character);
+        self::assertSame('It is a new day!', $result->title);
+        self::assertSame([], $result->attachments);
+        self::assertArrayNotHasKey('battle', $result->paragraphs);
+        $continue = array_values($result->actionGroups[ActionGroup::EMPTY]->getActions());
+        self::assertCount(1, $continue);
+        self::assertSame('Continue', $continue[0]->title);
+        self::assertSame(9, $continue[0]->sceneId);
+        self::assertSame([], $continue[0]->parameters);
+        self::assertSame($result, $loop->getStage($character));
+        self::assertSame(1, $rollovers);
+    }
+
+    public function testBattleWithinTheSameDayIsPreserved(): void
+    {
+        $character = new Character(properties: [NewDay::LastNewDayProperty => time()]);
         $scene = new Scene(title: 'The Political Wilderness');
         $scene->setProperty('lots.location', 'forest');
         $battle = $this->createStub(BattleState::class);
         $battle->method('isOver')->willReturn(false);
         $character->stage = $stage = new Stage(owner: $character, scene: $scene);
         $stage->addAttachment(new Attachment(), [], ['battleState' => $battle]);
-        $newDay = $this->createMock(NewDay::class);
-        $newDay->expects($this->never())->method('render');
+        $newDay = new NewDay(new NullLogger(), new ActionService(), new EventDispatcher());
         $loop = $this->loop($this->createStub(SceneRenderer::class), $newDay, $this->createStub(EntityManagerInterface::class));
+
         self::assertSame($scene, $loop->getStage($character)->scene);
+        self::assertSame($battle, $stage->attachments[0]['data']['battleState']);
     }
 
     public function testSavedPurgatoryNoticeNoLongerMentionsTurns(): void

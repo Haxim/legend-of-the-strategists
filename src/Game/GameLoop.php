@@ -7,7 +7,6 @@ use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use LotGD2\Entity\Action;
 use LotGD2\Entity\ActionGroup;
-use LotGD2\Entity\Battle\BattleState;
 use LotGD2\Entity\Mapped\Character;
 use LotGD2\Entity\Mapped\Scene;
 use LotGD2\Entity\Mapped\Stage;
@@ -141,20 +140,13 @@ class GameLoop
     private function shouldRollOver(Stage $stage): bool
     {
         $scene = $stage->scene;
-        // Do not replace an existing onboarding/legacy/new-day screen, active encounter,
-        // sleeping or PvP screen, or the final challenge and its victory epilogue.
+        // Preserve onboarding, special events, sleeping and PvP, and the final challenge.
+        // A new day dismisses ordinary encounters without resolving them as wins or losses.
         if ($scene === null || $scene->templateClass === DragonTemplate::class
             || $scene->getProperty('lots.event') !== null
             || $this->rest->isSleeping($stage) || $this->rest->isDueling($stage)
         ) {
             return false;
-        }
-
-        foreach ($stage->attachments ?? [] as $attachment) {
-            $battle = $attachment['data']['battleState'] ?? null;
-            if ($battle instanceof BattleState && !$battle->isOver()) {
-                return false;
-            }
         }
 
         return $this->newDay->isNewDay($stage->owner);
