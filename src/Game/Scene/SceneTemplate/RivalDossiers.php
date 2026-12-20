@@ -57,7 +57,8 @@ final readonly class RivalDossiers
 
             if ($operation === 'quote-dossier') {
                 $this->describe($stage,
-                    sprintf('Corey quotes %d money for {{ name }}’s public campaign record and equipped tactics. No private information.', self::Price),
+                    'Corey taps the folder. “Well, good strategy comes from good analysis, and good analysis is only possible with good data. I can get you the data for twenty.”'
+                    . "\n\n{{ name }}’s public campaign record and equipped tactics. No private information.",
                     ['name' => $name]);
                 $this->offer($stage, 'Buy dossier for ' . self::Price . ' money', 'buy-dossier', ['lots.dossierTarget' => $id]);
                 return;
@@ -73,7 +74,7 @@ final readonly class RivalDossiers
             ];
             $this->wealth->removeGold($viewer, self::Price);
             $viewer->setProperty(self::CycleProperty, $this->cycle($viewer));
-            $this->describe($stage, 'Corey slides the dossier across the table. “This is what we know. What it means is your job.”'
+            $this->describe($stage, 'Corey slides the dossier across the table.'
                 . "\n\n{{ name }} · {{ career }} · Level {{ level }} · {{ wins }} campaign victories."
                 . "\n\nEquipped offensive tactic: {{ offense }}. Equipped defensive tactic: {{ defense }}."
                 . "\n\nYou paid " . self::Price . ' money.', $record);

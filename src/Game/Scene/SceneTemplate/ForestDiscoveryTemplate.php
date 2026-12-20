@@ -66,7 +66,7 @@ final class ForestDiscoveryTemplate implements SceneTemplateInterface
         $this->stage->addParagraph(new Paragraph(
             id: Stage::SceneText,
             text: 'The Stalkinghorse Tavern’s sign creaks in the wind. Corey Hogan is at the far end of'
-                . ' the bar, with the riding map spread over the menus. “Good strategy comes from good analysis.”'
+                . ' the bar, with the riding map spread over the menus.'
                 . ' He pulls a stack of public campaign records out from under the map.',
         ));
         $operation = $this->action->getParameter(self::DiscoveryAction);

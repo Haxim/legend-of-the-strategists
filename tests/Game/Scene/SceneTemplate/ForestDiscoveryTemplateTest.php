@@ -145,7 +145,7 @@ final class ForestDiscoveryTemplateTest extends TestCase
         self::assertSame(7, $this->actionNamed('Return to the Political Wilderness')->sceneId);
         if ($location === 'stalkinghorse') {
             self::assertStringContainsString('Corey Hogan', $this->stage->paragraphs[Stage::SceneText]->text);
-            self::assertStringContainsString('Good strategy comes from good analysis', $this->stage->paragraphs[Stage::SceneText]->text);
+            self::assertStringNotContainsString('good strategy comes from good analysis', $this->stage->paragraphs[Stage::SceneText]->text);
         }
         self::assertCount(0, $this->forest->sourcedConnections);
         self::assertCount(0, $this->forest->targetingConnections);
@@ -227,11 +227,16 @@ final class ForestDiscoveryTemplateTest extends TestCase
         $this->take($this->actionNamed('Previous rivals'));
         $this->take($this->actionNamed('Rival  Demo (Lv 3)'));
         self::assertSame(50, $this->wealth->getGold($this->character));
+        $pitch = $this->stage->paragraphs['lots.discovery.dossier']->text;
+        self::assertStringContainsString('good strategy comes from good analysis, and good analysis is only possible with good data.', $pitch);
+        self::assertStringContainsString('I can get you the data for twenty.', $pitch);
         $payment = $this->actionNamed('Buy dossier for 20 money');
         $this->take($payment);
         self::assertSame(30, $this->wealth->getGold($this->character));
 
         $record = $this->stage->paragraphs['lots.discovery.dossier'];
+        self::assertStringStartsWith('Corey slides the dossier across the table.', $record->text);
+        self::assertStringNotContainsString('good strategy', $record->text);
         self::assertSame(['name', 'career', 'level', 'wins', 'offense', 'defense'], array_keys($record->context));
         self::assertSame('Door Knocking', $record->context['offense']);
         self::assertSame('Press Office', $record->context['defense']);
@@ -256,6 +261,9 @@ final class ForestDiscoveryTemplateTest extends TestCase
         self::assertTrue($this->specials->tryForestDiscovery($this->stage));
         $this->take($this->actionNamed('Rival dossiers (20 money each)'));
         $this->take($this->actionNamed('Rival  Demo (Lv 3)'));
+        $pitch = $this->stage->paragraphs['lots.discovery.dossier']->text;
+        self::assertStringContainsString('good strategy comes from good analysis, and good analysis is only possible with good data.', $pitch);
+        self::assertStringContainsString('I can get you the data for twenty.', $pitch);
         $payment = $this->actionNamed('Buy dossier for 20 money');
         $this->rival = null;
         $this->take($payment);

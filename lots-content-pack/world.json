@@ -76,6 +76,7 @@
       "name": "Campaign Training",
       "description": "Zain Velji has a rundown and a timer. He puts you in the chair and asks for a short answer. You can see three follow-ups pencilled in under your name.",
       "proprietor": "Zain Velji",
+      "ready_greeting": "“Okay. You’ve got the experience. So the practical question is, are you going to challenge your mentor? The other question, which I said I wasn’t going to ask, is whether you think having enough experience and being ready are the same thing. But let’s start with the practical one.”",
       "mentor_review": "Zain calls it a lightning round. He turns your notes over and asks what you’d actually do.",
       "live_scene_copy": true
     },

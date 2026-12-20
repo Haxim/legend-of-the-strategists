@@ -173,7 +173,8 @@ class TrainingTemplate implements SceneTemplateInterface
         $xp = $stats->getExperience($this->character);
         $required = $stats->getRequiredExperience($this->character);
         $next = $this->character->level + 1;
-        $status = $this->getSeenMaster($this->character) ? 'You’ve already attempted training this news cycle.'
+        $seen = $this->getSeenMaster($this->character);
+        $status = $seen ? 'You’ve already attempted training this news cycle.'
             : ($xp >= $required ? 'You’re ready to challenge your mentor. Win to level up.'
                 : sprintf('Earn %d more XP before challenging your mentor.', $required - $xp));
         $this->stage->addParagraph(new Paragraph(id: 'lots.training.progress',
@@ -181,6 +182,12 @@ class TrainingTemplate implements SceneTemplateInterface
                 $this->character->level, $next, $xp, $required, $mentor, $status),
             kwargs: ['plainText' => true],
         ));
+        if (!$seen && $xp >= $required) {
+            $greeting = $this->campaignContent?->location('training')['ready_greeting'] ?? null;
+            if ($greeting !== null) {
+                $this->stage->addParagraph(new Paragraph(id: 'lots.training.zain-ready', text: $greeting));
+            }
+        }
     }
 
     public function askAction(): void
