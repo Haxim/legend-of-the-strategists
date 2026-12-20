@@ -311,7 +311,7 @@ html[data-lots-theme="dark"]:has(.lots-gamepage) {
 .lots-board .lots-access-card { margin: .9rem 0; }
 .lots-board label { display: block; margin-bottom: .35rem; font-weight: 650; }
 .lots-board textarea { display: block; width: 100%; padding: .55rem; background: var(--lots-bg); color: var(--lots-ink); border: 1px solid var(--lots-muted); border-radius: .25rem; font: inherit; }
-.lots-board #lots-colour-help, .lots-board time { color: var(--lots-muted); font-size: .85rem; }
+.lots-board time { color: var(--lots-muted); font-size: .85rem; }
 .lots-board time { margin-inline-start: .5rem; }
 .lots-comment-text { white-space: pre-wrap; overflow-wrap: anywhere; margin-bottom: 0; }
 .lots-colour-blue { color: light-dark(#17499c, #6889bf); }

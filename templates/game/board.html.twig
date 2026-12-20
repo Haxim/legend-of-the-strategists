@@ -22,8 +22,7 @@
         <form method="post" action="{{ path('lots_comment_board', {character: character.id, location: location}) }}" class="lots-access-card">
             <input type="hidden" name="_token" value="{{ csrf_token(csrf) }}">
             <label for="lots-comment">Post as {{ character.name }}</label>
-            <textarea id="lots-comment" name="comment" rows="3" maxlength="400" required aria-describedby="lots-colour-help">{{ app.flashes('lots-board-draft')|first|default('') }}</textarea>
-            <p id="lots-colour-help"><code>`4</code> red, <code>`2</code> green, <code>`0</code> reset. Type two backticks for a literal backtick.</p>
+            <textarea id="lots-comment" name="comment" rows="3" maxlength="400" required>{{ app.flashes('lots-board-draft')|first|default('') }}</textarea>
             <button type="submit" class="lots-control lots-control-primary">Post</button>
         </form>
         <h2>Recent Posts</h2>
