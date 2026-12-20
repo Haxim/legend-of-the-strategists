@@ -262,7 +262,8 @@ class FightTemplate implements SceneTemplateInterface
         $health = $this->handlerRegistry->get(HealthHandler::class);
         if ($health->isAlive($character) !== $exile
             && (!$exile || ($health->getExileTurns($character) > 0 && $health->getSpirit($character) > 0))) {
-            $actionGroup = new ActionGroup(self::ActionGroupSearch, $scene->title);
+            $actionGroup = new ActionGroup(self::ActionGroupSearch, $scene->title,
+                weight: $scene->getProperty('lots.location') === 'forest' ? -100 : 0);
 
             $actionGroup->addAction(
                 new Action(

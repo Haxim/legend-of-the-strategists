@@ -135,17 +135,18 @@ test('an account without characters gets a direct website button', () => {
   assert.equal(rowsOf(roster([],0,'https://game.example'))[0][0].url, 'https://game.example');
 });
 
-test('the Wilderness keeps a pine tree and pins routes through a change in local actions', () => {
+test('the Wilderness opens with encounter choices, then healing and town', () => {
   const stage = {...state, scene: 'forest', title: 'The Political Wilderness'};
   const district = {label:'The Public Square', key:'01', reference:'lots.location.village'};
   const healer = {label:'Crisis Management', key:'02', reference:'lots.location.healer'};
-  const ask = {label:'Look for a political encounter', key:'03'};
-  const after = view({...stage,battle:{name:'A rival',hp:0,max:10},actions:[ask,healer,district]},0,42);
-  const before = view({...stage,actions:[district,healer]},0,42);
+  const encounter = {label:'Look for a political encounter', key:'03', kind:'search'};
+  const tougher = {label:'Take on a tougher opponent', key:'04', kind:'search'};
+  const after = view({...stage,battle:{name:'A rival',hp:0,max:10},actions:[district,healer,encounter,tougher]},0,42);
   assert.equal(after.embeds[0].toJSON().title, '🌲 The Political Wilderness');
-  assert.deepEqual(rowsOf(after).slice(0,2),rowsOf(before).slice(0,2));
-  assert.deepEqual(rowsOf(after)[0].map(button => button.label), ['Refresh', 'Characters']);
-  assert.equal(rowsOf(after)[2][0].label,'Look for an encounter');
+  assert.deepEqual(rowsOf(after).map(row => row.map(button => button.label)), [
+    ['Refresh', 'Characters'], ['Look for an encounter', 'Take on a tougher opponent'],
+    ['Crisis Management', 'The Public Square'],
+  ]);
 });
 
 test('boss combat keeps Attack in place and marks Flee unavailable', () => {

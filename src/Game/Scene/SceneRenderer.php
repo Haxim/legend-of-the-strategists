@@ -28,6 +28,7 @@ use Psr\Log\LoggerInterface;
  */
 readonly class SceneRenderer
 {
+    public const string WILDERNESS_ROUTES = "lots.wilderness.routes";
 
     public function __construct(
         private SceneRepository $sceneRepository,
@@ -164,6 +165,16 @@ readonly class SceneRenderer
 
         $allKnownConnection = $scene->getConnections();
         $addedConnections = [];
+        $wildernessRoutes = $scene->getProperty('lots.location') === 'forest'
+            ? ['lots.location.healer' => null, 'lots.location.village' => null]
+            : [];
+        $captureWildernessRoute = static function (Action $action) use (&$wildernessRoutes): bool {
+            if ($action->reference === null || !array_key_exists($action->reference, $wildernessRoutes)) {
+                return false;
+            }
+            $wildernessRoutes[$action->reference] = $action;
+            return true;
+        };
 
         foreach ($scene->actionGroups as $sceneActionGroup) {
             $actionGroup = new ActionGroup(
@@ -176,7 +187,7 @@ readonly class SceneRenderer
                 if (!isset($addedConnections[$connection->id])) {
                     $action = $this->createActionFromConnection($scene, $connection, $character);
 
-                    if ($action !== null) {
+                    if ($action !== null && !$captureWildernessRoute($action)) {
                         $actionGroup->addAction($action);
                     }
 
@@ -192,12 +203,16 @@ readonly class SceneRenderer
             if (!isset($addedConnections[$connection->id])) {
                 $action = $this->createActionFromConnection($scene, $connection, $character);
 
-                if ($action !== null) {
+                if ($action !== null && !$captureWildernessRoute($action)) {
                     $stage->addAction(ActionGroup::EMPTY, $action);
                 }
 
                 $addedConnections[$connection->id] = true;
             }
+        }
+        if ($wildernessRoutes !== []) {
+            $stage->addActionGroup(new ActionGroup(self::WILDERNESS_ROUTES, weight: 100,
+                actions: array_filter($wildernessRoutes)));
         }
     }
 

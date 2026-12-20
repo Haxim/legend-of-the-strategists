@@ -420,7 +420,10 @@ class Battle
             $simpleStageEvent = $this->eventDispatcher->dispatch($simpleStageEvent, self::OnFightFlee);
 
             if ($simpleStageEvent->params["success"] === true) {
-                // If character has fled successfully, we emit another event allowing scenes to reset navigation
+                // Restore the Wilderness's usual routes before the scene adds its encounter actions.
+                if ($event->scene->getProperty('lots.location') === 'forest') {
+                    $this->sceneRenderer->addActions($event->stage, $event->scene);
+                }
                 $fightFledEvent = new SimpleStageParameterEvent($event->stage, $event->action, $event->scene);
                 $fightFledEvent = $this->eventDispatcher->dispatch($fightFledEvent, self::OnFightFled);
 

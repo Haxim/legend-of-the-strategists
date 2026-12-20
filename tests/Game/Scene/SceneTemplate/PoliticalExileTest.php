@@ -14,6 +14,7 @@ use LotGD2\Entity\Mapped\Character;
 use LotGD2\Entity\Mapped\Scene;
 use LotGD2\Entity\Mapped\Stage;
 use LotGD2\Event\StageChangeEvent;
+use LotGD2\Event\SimpleStageParameterEvent;
 use LotGD2\Game\Battle\Battle;
 use LotGD2\Game\Battle\BattleStateStatusEnum;
 use LotGD2\Game\Battle\BattleTurn;
@@ -30,12 +31,14 @@ use LotGD2\Game\Random\DiceBag;
 use LotGD2\Game\Random\DiceBagInterface;
 use LotGD2\Game\Scene\SceneAttachment\BattleAttachment;
 use LotGD2\Game\Scene\SceneRenderer;
+use LotGD2\Game\Scene\SceneService;
 use LotGD2\Game\Scene\SceneTemplate\FightTemplate;
 use LotGD2\Game\Scene\SceneTemplate\PoliticalWorldTemplate;
 use LotGD2\Game\Scene\SpecialService;
 use LotGD2\Game\Stage\ActionService;
 use LotGD2\Repository\AttachmentRepository;
 use LotGD2\Repository\CreatureRepository;
+use LotGD2\Repository\SceneRepository;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Psr\Log\NullLogger;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -50,6 +53,8 @@ final class PoliticalExileTest extends KernelTestCase
     private Stage $stage;
     private Scene $scene;
     private ActionService $actions;
+    private SceneRenderer $renderer;
+    private EventDispatcher $dispatcher;
 
     protected function setUp(): void
     {
@@ -59,7 +64,7 @@ final class PoliticalExileTest extends KernelTestCase
         // Defender survives a real hit: outgoing 4-1, incoming 2-0.
         $damageDice = $this->createStub(DiceBagInterface::class);
         $damageDice->method('pseudoBell')->willReturnOnConsecutiveCalls(4, 1, 2, 0);
-        $dispatcher = new EventDispatcher();
+        $dispatcher = $this->dispatcher = new EventDispatcher();
         $handlers = new HandlerRegistry();
         $this->health = new HealthHandler($game, $logger);
         $equipment = $this->createStub(EquipmentHandler::class);
@@ -69,10 +74,14 @@ final class PoliticalExileTest extends KernelTestCase
         $handlers->addHandler(DragonCounterHandler::class, $this->createStub(DragonCounterHandler::class));
         $handlers->addHandler(BuffHandler::class, new BuffHandler($logger, $dice, new ExpressionService($logger, $handlers)));
         $this->actions = new ActionService();
+        $this->renderer = new SceneRenderer(
+            $this->createStub(SceneRepository::class), $dice, $this->actions, $logger,
+            $this->createStub(SceneService::class), new ExpressionService($logger, $handlers), $handlers
+        );
         $attachments = $this->createStub(AttachmentRepository::class);
         $attachments->method('__call')->willReturn(new Attachment('Battle', BattleAttachment::class));
         $this->battle = new Battle($logger, null, $dispatcher, new ObjectNormalizer(),
-            new BattleTurn($damageDice, $logger), $this->createStub(SceneRenderer::class),
+            new BattleTurn($damageDice, $logger), $this->renderer,
             $this->actions, $attachments, $dice, $handlers);
         $this->fight = new FightTemplate($this->createStub(Security::class), $logger, $dispatcher, $attachments,
             $dice, $this->createStub(CreatureRepository::class), $this->battle, $handlers,
@@ -147,6 +156,49 @@ final class PoliticalExileTest extends KernelTestCase
         $this->useAction('restore-spirit');
         self::assertSame(0, $this->health->getSpirit($this->stage->owner));
         self::assertSame(12, $this->stage->owner->getProperty(PoliticalWorldTemplate::FAVOUR));
+    }
+
+    public function testWildernessKeepsHealAndTownAfterSuccessfulWithdrawal(): void
+    {
+        $this->scene->setProperty('lots.location', 'forest');
+        $this->scene->title = 'The Political Wilderness';
+        $this->scene->description = 'The Wilderness.';
+        $town = new Scene(title: 'The Public Square');
+        $town->id = 13;
+        $town->setProperty('lots.location', 'village');
+        $healer = new Scene(title: 'Crisis Management');
+        $healer->id = 14;
+        $healer->setProperty('lots.location', 'healer');
+        $town->connectTo($this->scene)->id = 15;
+        $this->scene->connectTo($healer)->id = 16;
+        $character = $this->stage->owner;
+        $this->health->setHealth($character, 6);
+        $this->renderer->addActions($this->stage, $this->scene);
+        self::assertSame(['Crisis Management', 'The Public Square'], array_values(array_column(
+            $this->stage->actionGroups[SceneRenderer::WILDERNESS_ROUTES]->getActions(), 'title'
+        )));
+
+        $this->useAction('search');
+        $flee = $this->actions->getActionById($this->stage, Battle::FightActionFlee);
+        self::assertInstanceOf(Action::class, $flee);
+        self::assertNull($this->actions->getActionById($this->stage, 'lots.location.healer'));
+        $this->dispatcher->addListener(Battle::OnFightFlee,
+            static function (SimpleStageParameterEvent $event): void { $event->params['success'] = true; });
+        $this->dispatcher->addListener(Battle::OnFightFled, $this->fight->onFightFled(...));
+
+        $this->battle->onBeforeSameSceneChange(new StageChangeEvent($this->stage, $flee, $this->scene));
+
+        self::assertSame('You withdrew from the encounter.',
+            $this->stage->paragraphs['lotgd.paragraph.DefaultFightTrait.onFlightFlee']->text);
+        $groups = $this->stage->actionGroups;
+        self::assertLessThan($groups[SceneRenderer::WILDERNESS_ROUTES]->getWeight(),
+            $groups[FightTemplate::ActionGroupSearch]->getWeight());
+        self::assertSame(['lots.location.healer', 'lots.location.village'], array_values(array_column(
+            $groups[SceneRenderer::WILDERNESS_ROUTES]->getActions(), 'reference'
+        )));
+        self::assertSame(14, $this->actions->getActionById($this->stage, 'lots.location.healer')?->sceneId);
+        self::assertSame(13, $this->actions->getActionById($this->stage, 'lots.location.village')?->sceneId);
+        self::assertSame(6, $this->health->getHealth($character));
     }
 
     private function useAction(?string $operation = null): void

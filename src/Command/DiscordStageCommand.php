@@ -173,9 +173,11 @@ final class DiscordStageCommand extends Command
                         'duel-attack' => 'attack',
                         'duel-flee' => 'flee',
                         'duel-skill' => 'skill',
-                        default => $action->getParameter(Battle::FightActionParam) === Battle::SkillFightActionParamValue
-                            ? 'skill'
-                            : 'other',
+                        default => match (true) {
+                            $action->getParameter(Battle::FightActionParam) === Battle::SkillFightActionParamValue => 'skill',
+                            $action->getParameter('op') === 'search' => 'search',
+                            default => 'other',
+                        },
                     },
                 };
                 $buttons[] = [

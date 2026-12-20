@@ -103,7 +103,7 @@ function sceneIcon(title, scene) {
   return locations[title.toLowerCase()]?.[1] || '🧭';
 }
 
-function actionRowsFor(actions, combat, actionButton, disabledButton) {
+function actionRowsFor(actions, combat, scene, actionButton, disabledButton) {
   const rows = [];
   const travel = actions.filter(a => travelRank(a) >= 0)
     .sort((a, b) => travelRank(a) - travelRank(b));
@@ -117,6 +117,11 @@ function actionRowsFor(actions, combat, actionButton, disabledButton) {
     appendRows(rows, actions.filter(a => a.kind !== 'skill' && a.kind !== 'attack' &&
       a.kind !== 'flee' && travelRank(a) < 0).map(actionButton));
     appendRows(rows, travel.map(actionButton));
+  } else if (scene === 'forest' && actions.some(a => a.kind === 'search')) {
+    appendRows(rows, actions.filter(a => a.kind === 'search').map(actionButton));
+    appendRows(rows, actions.filter(a => a.kind !== 'search' && travelRank(a) < 0).map(actionButton));
+    appendRows(rows, [...travel.filter(a => travelRank(a) !== 0),
+      ...travel.filter(a => travelRank(a) === 0)].map(actionButton));
   } else {
     // Sleep is an explicit exit, ahead of travel and other local actions.
     const sleep = actions.filter(a => a.reference === 'lots.rest.sleep');
@@ -143,7 +148,7 @@ export function view(stage, requestedPage, characterId, gameUrl) {
     ? [...stage.actions, {key:'who', label:"Who's Around"},
       {key:'mail', label:stage.mailUnread ? 'Mail (' + stage.mailUnread + ')' : 'Mail'}]
     : stage.actions;
-  const actionGrid = actionRowsFor(actions, combat, actionButton, disabled);
+  const actionGrid = actionRowsFor(actions, combat, stage.scene, actionButton, disabled);
   const pinned = combat ? actionGrid.shift() : null;
   const pageSize = actionRows - (pinned ? 1 : 0);
   const pages = Math.max(1, Math.ceil(actionGrid.length / pageSize));

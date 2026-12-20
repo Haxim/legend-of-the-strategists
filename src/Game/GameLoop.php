@@ -141,7 +141,21 @@ class GameLoop
         } else {
             $restChanged = !isset($stage->paragraphs[CampaignBus::DQ_VISIT]) && $this->rest->addActions($stage);
             $busChanged = $this->campaignBus?->sync($stage);
-            if ($restChanged || $busChanged || $created) {
+            // Reconnect saved Wilderness stages rendered before the flee-navigation fix.
+            $wildernessChanged = $location === 'forest'
+                && isset($stage->actionGroups[FightTemplate::ActionGroupSearch])
+                && !isset($stage->actionGroups[SceneRenderer::WILDERNESS_ROUTES]);
+            if ($wildernessChanged) {
+                if (isset($stage->actionGroups[ActionGroup::EMPTY])) {
+                    $empty = $stage->actionGroups[ActionGroup::EMPTY];
+                    $empty->setActions(array_filter($empty->getActions(),
+                        static fn (Action $action): bool => !in_array($action->reference,
+                            ['lots.location.healer', 'lots.location.village'], true)));
+                }
+                $this->renderer->addActions($stage, $scene);
+                $stage->actionGroups[FightTemplate::ActionGroupSearch]->setWeight(-100);
+            }
+            if ($restChanged || $busChanged || $wildernessChanged || $created) {
                 $this->save($stage);
             }
         }
