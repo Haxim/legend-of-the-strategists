@@ -41,6 +41,8 @@
 
                 {% endfor %}
 
+                {{ include('component/Live/_PodcastSigns.html.twig', {signs: this.podcastSigns(stage)}, with_context = false) }}
+
                 {# Attachments #}
                 {% for attachment in stage.attachments ?? [] %}
                     {% if is_granted("ROLE_DEBUG") and app.environment == "dev" %}

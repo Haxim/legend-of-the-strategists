@@ -1,0 +1,12 @@
+{% if signs is not empty %}
+    <aside class="lots-podcast-signs" aria-label="Podcast signs">
+        {% for sign in signs %}
+            <p class="lots-podcast-sign-label">{{ sign.label }}</p>
+            <ul>
+                {% for show in sign.shows %}
+                    <li><a href="{{ show.url }}" target="_blank" rel="noopener noreferrer">{{ show.title }}<span class="lots-visually-hidden"> (opens in a new tab)</span></a></li>
+                {% endfor %}
+            </ul>
+        {% endfor %}
+    </aside>
+{% endif %}

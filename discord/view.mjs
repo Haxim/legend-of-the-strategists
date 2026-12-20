@@ -236,6 +236,12 @@ export function view(stage, requestedPage, characterId, gameUrl) {
     {name: '🪙 Money', value: '**' + stage.gold + '**', inline: true},
   );
 
+  // These descriptive links are not game controls; they consume no action slots.
+  for (const sign of stage.podcastSigns ?? []) {
+    const links = sign.shows.map(show => '[' + readable(show.title, 80) + '](' + show.url + ')');
+    embed.addFields({name: readable(sign.label, 120), value: links.join(' · ')});
+  }
+
   return {content: null, embeds: [embed], components: rows, allowedMentions: {parse: []}};
 }
 

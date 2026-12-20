@@ -313,3 +313,19 @@ test('private mail views escape formatting, suppress mentions, and support older
   assert.match(message.embeds[0].toJSON().description, /System notification/);
   assert.deepEqual(message.allowedMentions.parse, []);
 });
+
+test('podcast signs are clickable Discord embed links without changing game action slots', () => {
+  const square = {...state, scene: 'village', title: 'The Public Square',
+    actions: [{key: '1', label: "Chester's", reference: 'lots.location.inn'}]};
+  const before = view(square, 0, 42);
+  const sign = {label: 'Public Square noticeboard', shows: [
+    {title: 'The Strategists', url: 'https://podcasts.apple.com/ca/podcast/the-strategists/id1514440943'},
+    {title: 'Balance of Power', url: 'https://podcasts.apple.com/ca/podcast/balance-of-power/id1876456828'},
+    {title: 'Ministry of Podcasts', url: 'https://podcasts.apple.com/ca/podcast/ministry-of-podcasts/id1896704843'},
+  ]};
+  const after = view({...square, podcastSigns: [sign]}, 0, 42);
+  const field = after.embeds[0].toJSON().fields.at(-1);
+  assert.equal(field.name, sign.label);
+  assert.deepEqual(field.value.split(' · '), sign.shows.map(show => '[' + show.title + '](' + show.url + ')'));
+  assert.deepEqual(rowsOf(after), rowsOf(before));
+});

@@ -70,10 +70,14 @@ $check($roster['status'] === 'characters' && array_column($roster['characters'],
 $check($run([$v->getDiscordId(), (string) $player->id])['status'] === 'unavailable', 'other account denied');
 $view = $run([$u->getDiscordId(), (string) $player->id]);
 $check($view['status'] === 'stage' && $view['scene'] === 'village' && $view['turns'] === 15, 'square opens with 15 base turns');
+$check(array_column($view['podcastSigns'][0]['shows'] ?? [], 'title') === [
+    'The Strategists', 'Balance of Power', 'Ministry of Podcasts',
+], 'Public Square noticeboard lists the three podcasts');
 $action = array_find($view['actions'], static fn (array $row): bool => $row['label'] === 'Test Trail');
 $check(is_array($action), 'travel button emitted');
 $moved = $run([$u->getDiscordId(), (string) $player->id, $action['key']]);
 $check($moved['title'] === 'Test Trail' && $moved['stale'] === false, 'travel action persists');
+$check($moved['podcastSigns'] === [], 'signs remain at their own locations');
 $again = $run([$u->getDiscordId(), (string) $player->id, $action['key']]);
 $check($again['title'] === 'Test Trail' && $again['stale'] === true, 'old button does not repeat the action');
 

@@ -144,6 +144,11 @@ html[data-lots-theme="dark"]:has(.lots-gamepage) {
 .lots-scene-body .card { border-color: var(--lots-rule); }
 .lots-scene-body .card-header { color: var(--lots-ink); }
 .lots-scene-body table { max-width: 100%; }
+.lots-podcast-signs { margin-block: .85rem; padding-block: .5rem; border-block: 1px solid var(--lots-rule); }
+.lots-podcast-sign-label { margin: 0; color: var(--lots-muted); font-size: .82rem; }
+.lots-podcast-signs ul { display: flex; flex-wrap: wrap; gap: 0 .85rem; margin: 0; padding: 0; list-style: none; }
+.lots-podcast-signs a { display: inline-flex; align-items: center; min-height: 44px; color: var(--lots-ink); text-decoration: underline; }
+
 .lots-jump-actions, .lots-mobile-fight { display: none; }
 .lots-battle-fighters {
     display: grid;
