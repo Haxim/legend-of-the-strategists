@@ -6,6 +6,11 @@
     <a href="{{ path('lotgd_game_stage', {character: character.id}) }}">Back to game</a>
 {% endblock %}
 
+{% block stylesheets %}
+    {{ parent() }}
+    <script src="{{ asset('lots/board.js') }}" defer></script>
+{% endblock %}
+
 {% block body %}
     <main id="lots-main" class="lots-console lots-board" tabindex="-1">
         <p class="lots-kicker">{{ heading }}</p>
@@ -17,18 +22,14 @@
         <form method="post" action="{{ path('lots_comment_board', {character: character.id, location: location}) }}" class="lots-access-card">
             <input type="hidden" name="_token" value="{{ csrf_token(csrf) }}">
             <label for="lots-comment">Post as {{ character.name }}</label>
-            <textarea id="lots-comment" name="comment" rows="3" maxlength="400" required aria-describedby="lots-colour-help"></textarea>
+            <textarea id="lots-comment" name="comment" rows="3" maxlength="400" required aria-describedby="lots-colour-help">{{ app.flashes('lots-board-draft')|first|default('') }}</textarea>
             <p id="lots-colour-help"><code>`4</code> red, <code>`2</code> green, <code>`0</code> reset. Type two backticks for a literal backtick.</p>
             <button type="submit" class="lots-control lots-control-primary">Post</button>
         </form>
         <h2>Recent Posts</h2>
-        {% for post in posts %}
-            <article class="lots-access-card">
-                <strong>{{ post.name }}</strong> <time datetime="{{ post.created_at|replace({' ': 'T'}) }}Z">{{ post.created_at|slice(0, 16) }} UTC</time>
-                <p class="lots-comment-text">{% for part in post.segments %}<span{% if part.colour %} class="lots-colour-{{ part.colour }}"{% endif %}>{{ part.text }}</span>{% endfor %}</p>
-            </article>
-        {% else %}
-            <p>No posts yet.</p>
-        {% endfor %}
+        <div id="lots-board-posts" data-lots-feed="{{ path('lots_comment_board_feed', {character: character.id, location: location}) }}">
+            {% include 'game/_board_posts.html.twig' %}
+        </div>
+        <p id="lots-board-refresh-status" role="status" class="lots-kicker"></p>
     </main>
 {% endblock %}

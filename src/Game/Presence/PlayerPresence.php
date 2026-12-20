@@ -1,0 +1,49 @@
+<?php
+declare(strict_types=1);
+
+namespace LotGD2\Game\Presence;
+
+use Doctrine\DBAL\Connection;
+use LotGD2\Entity\Mapped\Character;
+
+final readonly class PlayerPresence
+{
+    private const int ACTIVE_SECONDS = 900;
+    private const int SLEEP_SECONDS = 86400;
+
+    public function __construct(private Connection $db)
+    {
+    }
+
+    public function touch(Character $character): void
+    {
+        if ($character->id === null) {
+            return;
+        }
+
+        $this->db->executeStatement(
+            'INSERT INTO character_presence (character_id, last_active) VALUES (?, ?)
+             ON DUPLICATE KEY UPDATE last_active = GREATEST(last_active, VALUES(last_active))',
+            [$character->id, time()],
+        );
+    }
+
+    /** @return list<array{name: string, level: int, status: string}> */
+    public function list(): array
+    {
+        $now = time();
+        $rows = $this->db->fetchAllAssociative(
+            "SELECT c.name, c.level, CASE WHEN s.character_id IS NULL THEN 'active' ELSE 'asleep' END AS status
+             FROM character_presence p
+             INNER JOIN " . chr(96) . "character" . chr(96) . " c ON c.id = p.character_id
+             LEFT JOIN campaign_sleep s ON s.character_id = c.id
+             WHERE (s.character_id IS NULL AND p.last_active >= ?) OR s.started_at >= ?
+             ORDER BY (s.character_id IS NOT NULL), p.last_active DESC, c.id ASC LIMIT 30",
+            [$now - self::ACTIVE_SECONDS, $now - self::SLEEP_SECONDS],
+        );
+
+        return array_map(static fn (array $row): array => [
+            'name' => (string) $row['name'], 'level' => (int) $row['level'], 'status' => $row['status'],
+        ], $rows);
+    }
+}

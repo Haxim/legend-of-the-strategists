@@ -16,6 +16,7 @@ use LotGD2\Game\Handler\StatsHandler;
 use LotGD2\Game\GameLoop;
 use LotGD2\Game\Campaign\CampaignContent;
 use LotGD2\Game\Commentary\CommentBoard;
+use LotGD2\Game\Presence\PlayerPresence;
 use LotGD2\Repository\RaceRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
@@ -40,6 +41,7 @@ class Game extends AbstractController
         private readonly HandlerRegistry $handlerRegistry,
         private readonly CampaignContent $campaignContent,
         private readonly CommentBoard $commentBoard,
+        private readonly PlayerPresence $presence,
     ) {
     }
 
@@ -47,6 +49,7 @@ class Game extends AbstractController
     public function getStage(): Stage
     {
         $this->access->requireOwnership($this->character);
+        $this->presence->touch($this->character);
         return $this->game->getStage($this->character);
     }
 

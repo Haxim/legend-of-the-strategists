@@ -97,11 +97,20 @@ price. Explicitly choose to sleep, then open the same character on web or Discor
 and select **Wake up**. Sleeping itself does not advance the news cycle, refill
 turns, or sign your account out. Characters not explicitly asleep are never targets.
 
-Look for field sleepers in the District, or choose **Break into a room** at
-Chester's. Only sleepers from another account within one level who went to sleep
-in the last 24 hours are eligible. A challenge uses one turn, once per news cycle.
-Field challenges succeed 70% of the time; rooms reduce that to 30%. Success
-earns experience and costs the sleeper a little credibility when they wake;
-failure costs the challenger credibility. These encounters cannot kill a
-character or touch their money. Run the Doctrine migrations before using these
-features. No content re-import is required.
+Look for field sleepers in the District or ask Chester for the keys (level 2+).
+The fields are free; using the keys costs four times what a room would cost
+the challenger. Only sleepers from another account within one level who went
+to sleep in the last 24 hours are eligible. Players have one separate PvP
+fight per news cycle; it doesn't consume forest turns. The fight plays out in
+rounds using equipment and stats. A challenger facing a higher-level rival
+can use one specialty manoeuvre if they have a specialty. The rival may
+wake before the fight ends; an unresolved fight expires after 15 minutes.
+Winning earns experience and costs the sleeper some credibility on waking.
+These encounters cannot kill either character or loot the sleeper’s money.
+Run the Doctrine migrations before using these features. No content re-import
+is required.
+
+At Chester's, two Political Capital buys a permanent point of attack, defense
+or maximum credibility (one drink per campaign, three over the character's
+career). The fundraiser apple barrel costs five money once per news cycle;
+rare apples can improve or worsen defense for up to 12 PvE combat rounds.

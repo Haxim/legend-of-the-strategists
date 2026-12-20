@@ -10,32 +10,55 @@ use LotGD2\Entity\Mapped\Scene;
 use LotGD2\Entity\Mapped\Stage;
 use LotGD2\Entity\Paragraph;
 use LotGD2\Game\Campaign\CampaignContent;
+use LotGD2\Game\ExpressionService;
 use LotGD2\Game\GameStateService;
+use LotGD2\Game\GameTime\NewDay;
+use LotGD2\Game\Handler\BuffHandler;
 use LotGD2\Game\Handler\CharmHandler;
+use LotGD2\Game\Handler\DragonCounterHandler;
+use LotGD2\Game\Handler\EquipmentHandler;
 use LotGD2\Game\Handler\HandlerRegistry;
+use LotGD2\Game\Handler\HealthHandler;
+use LotGD2\Game\Handler\StatsHandler;
 use LotGD2\Game\Handler\WealthHandler;
 use LotGD2\Game\Random\DiceBag;
+use LotGD2\Game\Random\DiceBagInterface;
+use LotGD2\Game\Scene\SceneTemplate\InnPastimes;
 use LotGD2\Game\Scene\SceneTemplate\PoliticalInnTemplate;
 use LotGD2\Game\Stage\ActionService;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
 #[CoversClass(PoliticalInnTemplate::class)]
+#[CoversClass(InnPastimes::class)]
 final class PoliticalInnTemplateTest extends TestCase
 {
     private Character $character;
     private CampaignContent $content;
     private PoliticalInnTemplate $inn;
     private WealthHandler $wealth;
+    private HealthHandler $health;
+    private StatsHandler $stats;
+    private BuffHandler $buffs;
+    private int $appleRoll = 5;
 
     protected function setUp(): void
     {
         $dice = new DiceBag();
         $this->content = new CampaignContent(new HandlerRegistry(), $dice);
         $this->character = new Character(name: 'Player', level: 1);
-        $this->wealth = new WealthHandler($this->createStub(GameStateService::class), null);
-        $this->inn = new PoliticalInnTemplate($this->content, new CharmHandler(new NullLogger()), $this->wealth, $dice);
+        $logger = new NullLogger();
+        $gameState = $this->createStub(GameStateService::class);
+        $this->wealth = new WealthHandler($gameState, $logger);
+        $this->health = new HealthHandler($gameState, $logger);
+        $this->stats = new StatsHandler($logger, $this->createStub(EquipmentHandler::class));
+        $this->buffs = new BuffHandler($logger, $dice, $this->createStub(ExpressionService::class));
+        $appleDice = $this->createStub(DiceBagInterface::class);
+        $appleDice->method('throw')->willReturnCallback(fn () => $this->appleRoll);
+        $pastimes = new InnPastimes($this->wealth, $this->health, $this->stats, $this->buffs, $appleDice);
+        $this->inn = new PoliticalInnTemplate($this->content, new CharmHandler($logger), $this->wealth, $dice, $pastimes);
     }
 
     public function testOpeningAndChesterActionsUseDistinctCopyOnAnExistingScene(): void
@@ -66,6 +89,87 @@ final class PoliticalInnTemplateTest extends TestCase
         self::assertStringContainsString('The door sticks', $this->visit('pay-room')->paragraphs['lots.inn.room']->text);
         $this->visit('pay-room');
         self::assertSame(10, $this->wealth->getGold($this->character));
+    }
+
+    public function testElixirsChargeTwoCapitalAndRespectCampaignAndLifetimeLimits(): void
+    {
+        self::assertContains('Chester’s special drinks', $this->labels($this->visit()));
+        self::assertStringContainsString('Two Political Capital', $this->pastime('elixirs'));
+        $this->visit('elixir-attack');
+        self::assertSame(1, $this->stats->getAttack($this->character));
+
+        $this->wealth->setGems($this->character, 10);
+        self::assertContains('Talking Point (+1 attack, 2 Capital)', $this->labels($this->visit('elixirs')));
+        $this->visit('elixir-attack');
+        self::assertSame(2, $this->stats->getAttack($this->character));
+        self::assertSame(8, $this->wealth->getGems($this->character));
+
+        self::assertStringContainsString('already had one', $this->pastime('elixir-defense'));
+        self::assertSame(1, $this->stats->getDefense($this->character));
+        self::assertSame(8, $this->wealth->getGems($this->character));
+
+        $this->character->setProperty(DragonCounterHandler::CounterPropertyName, 1);
+        $this->visit('elixir-defense');
+        self::assertSame(2, $this->stats->getDefense($this->character));
+        $this->character->setProperty(DragonCounterHandler::CounterPropertyName, 2);
+        $this->visit('elixir-health');
+        self::assertSame(11, $this->health->getMaxHealth($this->character));
+        self::assertSame(4, $this->wealth->getGems($this->character));
+
+        $this->character->setProperty(DragonCounterHandler::CounterPropertyName, 3);
+        self::assertStringContainsString('Three’s the limit', $this->pastime('elixir-health'));
+        self::assertSame(11, $this->health->getMaxHealth($this->character));
+        self::assertSame(4, $this->wealth->getGems($this->character));
+    }
+
+    #[DataProvider('appleOutcomes')]
+    public function testAppleOutcomeCostsOnlyGoldAndUsesANativeTemporaryBuff(int $roll, ?float $defense): void
+    {
+        $this->appleRoll = $roll;
+        $this->wealth->setGold($this->character, 10);
+        $this->wealth->setGems($this->character, 3);
+        self::assertContains('Bob for an apple (5 money)', $this->labels($this->visit('apple-bobbing')));
+        $this->visit('bob-apple');
+        self::assertSame(5, $this->wealth->getGold($this->character));
+        self::assertSame(3, $this->wealth->getGems($this->character));
+        $buffs = $this->buffs->getBuffs($this->character);
+        if ($defense === null) {
+            self::assertSame([], $buffs);
+        } else {
+            self::assertCount(1, $buffs);
+            self::assertSame($defense, $buffs[0]->goodGuyDefenseModifier);
+            self::assertSame(12, $buffs[0]->rounds);
+            self::assertTrue($buffs[0]->expiresOnNewDay);
+            self::assertFalse($buffs[0]->expiresAfterBattle);
+        }
+
+        self::assertStringContainsString('Once per news cycle', $this->pastime('bob-apple'));
+        self::assertSame(5, $this->wealth->getGold($this->character));
+
+        $this->character->setProperty(NewDay::LastNewDayProperty, 1);
+        self::assertContains('Bob for an apple (5 money)', $this->labels($this->visit('apple-bobbing')));
+    }
+
+    public static function appleOutcomes(): iterable
+    {
+        yield 'blue ribbon' => [1, 1.1];
+        yield 'regular' => [5, null];
+        yield 'sour' => [10, 0.9];
+    }
+
+    public function testUnfundedAppleChoiceDoesNotChargeOrGrantABuff(): void
+    {
+        $this->appleRoll = 1;
+        $this->wealth->setGold($this->character, 4);
+        self::assertNotContains('Bob for an apple (5 money)', $this->labels($this->visit('apple-bobbing')));
+        $this->visit('bob-apple');
+        self::assertSame(4, $this->wealth->getGold($this->character));
+        self::assertSame([], $this->buffs->getBuffs($this->character));
+    }
+
+    private function pastime(string $operation): string
+    {
+        return $this->visit($operation)->paragraphs['lots.inn.pastime']->text;
     }
 
     private function visit(?string $operation = null): Stage

@@ -12,6 +12,7 @@ use LotGD2\Game\Battle\Battle;
 use LotGD2\Game\GameLoop;
 use LotGD2\Game\Campaign\CampaignContent;
 use LotGD2\Game\Commentary\CommentBoard;
+use LotGD2\Game\Presence\PlayerPresence;
 use LotGD2\Game\Scene\SceneAttachment\SimpleShopAttachment;
 use LotGD2\Game\Handler\HealthHandler;
 use LotGD2\Game\Handler\WealthHandler;
@@ -34,6 +35,7 @@ final class DiscordStageCommand extends Command
         private readonly WealthHandler $wealth,
         private readonly CampaignContent $campaignContent,
         private readonly CommentBoard $commentBoard,
+        private readonly PlayerPresence $presence,
     ) {
         parent::__construct();
     }
@@ -44,7 +46,8 @@ final class DiscordStageCommand extends Command
             ->addArgument('character', InputArgument::OPTIONAL)
             ->addArgument('choice', InputArgument::OPTIONAL)
             ->addOption('board', null, InputOption::VALUE_REQUIRED)
-            ->addOption('post', null, InputOption::VALUE_NONE);
+            ->addOption('post', null, InputOption::VALUE_NONE)
+            ->addOption('presence', null, InputOption::VALUE_NONE);
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
@@ -75,20 +78,27 @@ final class DiscordStageCommand extends Command
         $choice = $input->getArgument('choice');
         $board = $input->getOption('board');
         $post = $input->getOption('post');
-        if (($board !== null && ($choice !== null || !isset(CommentBoard::LOCATIONS[$board]))) || ($post && $board === null)) {
+        $presence = $input->getOption('presence');
+        if (($board !== null && ($choice !== null || !isset(CommentBoard::LOCATIONS[$board]))) || ($post && $board === null)
+            || ($presence && ($board !== null || $choice !== null))) {
             return Command::INVALID;
         }
         $body = $post ? (string) stream_get_contents(STDIN, 1601) : null;
         $db = $this->em->getConnection();
-        $json = $db->transactional(function () use ($db, $id, $choice, $user, $board, $body): string {
+        $json = $db->transactional(function () use ($db, $id, $choice, $user, $board, $body, $presence): string {
             // Serialize Discord requests before Doctrine loads the character or stage.
             if (!$db->fetchOne('SELECT id FROM `character` WHERE id = ? AND account_id = ? FOR UPDATE', [$id, $user->getId()])) {
                 return '{"status":"unavailable"}';
             }
             $character = $this->em->find(Character::class, $id);
+            $this->presence->touch($character);
             $this->game->setCharacter($character);
             $stage = $this->game->getStage($character);
             $boardLocation = $this->commentBoard->location($stage);
+            if ($presence && $boardLocation === 'village') {
+                return json_encode(['status' => 'presence', 'players' => $this->presence->list()],
+                    JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
+            }
             if ($board !== null && $board === $boardLocation) {
                 $error = $body === null ? null : $this->commentBoard->post($character, $board, $body);
                 return json_encode([
@@ -135,14 +145,26 @@ final class DiscordStageCommand extends Command
                     'round' => $round?->round, 'messages' => $messages,
                 ];
             }
+            $duel = $stage->getProperty('lots.restDuel');
+            if ($battle === null && is_array($duel)) {
+                $battle = [
+                    'name' => $duel['name'], 'level' => $duel['level'],
+                    'hp' => $duel['hp'], 'max' => $duel['max'], 'round' => null, 'messages' => [],
+                ];
+            }
             $buttons = [];
             foreach ($choices as $key => ['action' => $action, 'group' => $group]) {
                 $kind = match ($action->reference) {
                     Battle::FightActionAttack => 'attack',
                     Battle::FightActionFlee => 'flee',
-                    default => $action->getParameter(Battle::FightActionParam) === Battle::SkillFightActionParamValue
-                        ? 'skill'
-                        : 'other',
+                    default => match ($action->getParameter('lots.rest')) {
+                        'duel-attack' => 'attack',
+                        'duel-flee' => 'flee',
+                        'duel-skill' => 'skill',
+                        default => $action->getParameter(Battle::FightActionParam) === Battle::SkillFightActionParamValue
+                            ? 'skill'
+                            : 'other',
+                    },
                 };
                 $buttons[] = [
                     'key' => (string) $key,

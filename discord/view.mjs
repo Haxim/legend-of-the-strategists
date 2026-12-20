@@ -57,6 +57,7 @@ function getActionLabel(action) {
   if (action.kind === 'skill') return [action.label || 'Use skill', '✨'];
   const label = action.label?.trim() || 'Continue';
   const normalized = label.toLowerCase();
+  if (normalized === "who's around") return [label, '👥'];
   if (Object.hasOwn(locations, normalized)) return locations[normalized];
   if (/^(sleep|go to sleep)/.test(normalized)) return [label, '💤'];
   if (normalized === 'wake up') return [label, '☀️'];
@@ -129,7 +130,9 @@ export function view(stage, requestedPage, characterId, gameUrl) {
     return button(action.key, label, emoji, style);
   };
   const disabled = kind => button('unavailable-' + kind, kind === 'attack' ? 'Attack' : 'Flee', kind === 'attack' ? '⚔️' : '🏃').setDisabled(true);
-  const actionGrid = actionRowsFor(stage.actions, combat, actionButton, disabled);
+  const presence = stage.board === 'village' && !combat;
+  const actions = presence ? [...stage.actions, {key:'who', label:"Who's Around"}] : stage.actions;
+  const actionGrid = actionRowsFor(actions, combat, actionButton, disabled);
   const pinned = combat ? actionGrid.shift() : null;
   const pageSize = actionRows - (pinned ? 1 : 0);
   const pages = Math.max(1, Math.ceil(actionGrid.length / pageSize));
@@ -176,6 +179,20 @@ export function view(stage, requestedPage, characterId, gameUrl) {
   );
 
   return {content: null, embeds: [embed], components: rows, allowedMentions: {parse: []}};
+}
+
+export function presenceView(result, characterId) {
+  const lines = result.players.slice(0, 30).map(player =>
+    '**' + readable(player.name, 55) + '** · Lv ' + Number(player.level) +
+    (player.status === 'asleep' ? ' · Asleep' : ' · Recently active'),
+  );
+  const embed = new EmbedBuilder().setColor(brandOrange).setTitle("👥 Who's Around")
+    .setDescription('Active in the last 15 minutes or recently asleep. This is not a PvP target list.\n\n' +
+      (lines.length ? lines.join('\n') : 'Nobody around yet.'));
+  return {content: null, embeds: [embed], components: [new ActionRowBuilder().addComponents(
+    makeButton('lots:' + characterId + ':p0', 'Back to game', '↩️'),
+    makeButton('lots:' + characterId + ':who', 'Refresh', '🔄'),
+  )], allowedMentions: {parse: []}};
 }
 
 export function boardView(board, characterId) {

@@ -19,7 +19,7 @@ final class PoliticalInnTemplate implements SceneTemplateInterface
 {
     use DefaultSceneTemplate;
 
-    public const int VERSION = 2;
+    public const int VERSION = 3;
 
     private const array RAPPORT = [
         'introduce' => [2, 4],
@@ -33,7 +33,13 @@ final class PoliticalInnTemplate implements SceneTemplateInterface
         private readonly CharmHandler $charm,
         private readonly WealthHandler $wealth,
         private readonly DiceBagInterface $dice,
+        private readonly InnPastimes $pastimes,
     ) {
+    }
+
+    public static function roomPrice(int $level): int
+    {
+        return (int) round($level * (10 + log($level)));
     }
 
     public function onSceneChange(): void
@@ -81,7 +87,7 @@ final class PoliticalInnTemplate implements SceneTemplateInterface
                 break;
             }
         } elseif ($operation === 'room' || $operation === 'pay-room') {
-            $cost = (int) round($this->character->level * (10 + log($this->character->level)));
+            $cost = self::roomPrice($this->character->level);
             $paid = $this->character->getProperty('lots.roomDay', -1) === $day;
             $affordable = $this->wealth->getGold($this->character) >= $cost;
             if ($operation === 'pay-room' && !$paid && $affordable) {
@@ -102,6 +108,7 @@ final class PoliticalInnTemplate implements SceneTemplateInterface
         $this->offer($labels['talk_annalise'], 'annalise');
         $this->offer($labels['socialize'], 'socialize');
         $this->offer($labels['room'], 'room');
+        $this->pastimes->render($this->stage, $this->character, is_string($operation) ? $operation : null);
     }
 
     private function describe(string $id, string $text): void

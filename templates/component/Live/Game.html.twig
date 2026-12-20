@@ -69,6 +69,9 @@
                 {% else %}
                     {% if ungrouped is empty %}<p class="lots-no-actions">No actions available.</p>{% endif %}
                 {% endfor %}
+                {% if boardLocation == 'village' %}
+                    <a class="lots-board-link" href="{{ path('lots_player_presence', {character: character.id}) }}">👥 Who's Around</a>
+                {% endif %}
                 {% if boardLocation %}
                     <a class="lots-board-link" href="{{ path('lots_comment_board', {character: character.id, location: boardLocation}) }}">💬 Comment board</a>
                 {% endif %}

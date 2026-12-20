@@ -12,6 +12,10 @@ use LotGD2\Entity\Paragraph;
 use LotGD2\Game\GameTime\NewDay;
 use LotGD2\Game\Handler\HealthHandler;
 use LotGD2\Game\Handler\StatsHandler;
+use LotGD2\Game\Handler\SpecialtyHandler;
+use LotGD2\Game\Handler\WealthHandler;
+use LotGD2\Game\Scene\SceneTemplate\PoliticalInnTemplate;
+use LotGD2\Repository\CharacterRepository;
 use LotGD2\Game\Random\DiceBagInterface;
 use LotGD2\Game\Stage\ActionService;
 
@@ -21,6 +25,8 @@ class CampaignRest
     private const string DAY_RAIDED = 'lots.restDayRaided';
     private const string DAY_ATTACK = 'lots.restDayAttack';
     private const int RAID_WINDOW = 86400;
+    private const int DUEL_WINDOW = 900;
+    private const string DUEL = 'lots.restDuel';
 
     public function __construct(
         private readonly Connection $db,
@@ -28,6 +34,8 @@ class CampaignRest
         private readonly StatsHandler $stats,
         private readonly DiceBagInterface $dice,
         private readonly ActionService $actions,
+        private readonly WealthHandler $wealth,
+        private readonly CharacterRepository $characters,
     ) {
     }
 
@@ -36,10 +44,15 @@ class CampaignRest
         return in_array($stage->getProperty('lots.sleeping'), ['fields', 'room'], true);
     }
 
+    public function isDueling(Stage $stage): bool
+    {
+        return is_array($stage->getProperty(self::DUEL));
+    }
+
     // Called after normal scene rendering, or once for a saved pre-feature stage.
     public function addActions(Stage $stage): bool
     {
-        if ($stage->getProperty('lots.restMenu') || $stage->attachments || !isset($stage->actionGroups[ActionGroup::EMPTY])
+        if ($stage->getProperty('lots.restMenu') === 2 || $this->isDueling($stage) || $stage->attachments || !isset($stage->actionGroups[ActionGroup::EMPTY])
             || !in_array($this->location($stage), ['village', 'inn'], true)
             || $stage->owner?->id === null || $stage->owner->account?->getId() === null
             || $this->health->getHealth($stage->owner) <= 0
@@ -47,7 +60,14 @@ class CampaignRest
             return false;
         }
 
-        $stage->setProperty('lots.restMenu', true);
+        // Existing stages may contain the former one-roll raid links.
+        if ($stage->getProperty('lots.restMenu') === true) {
+            $group = $stage->actionGroups[ActionGroup::EMPTY];
+            $group->setActions(array_filter($group->getActions(),
+                static fn (Action $action): bool => $action->getParameter(self::OP) === null));
+            $stage->addActionGroup($group);
+        }
+        $stage->setProperty('lots.restMenu', 2);
         if ($this->location($stage) === 'village') {
             $this->offer($stage, 'Sleep in the fields', 'confirm-fields');
             $this->offer($stage, 'Look for sleepers in the fields', 'list-fields');
@@ -55,7 +75,9 @@ class CampaignRest
             if ($this->roomPaid($stage->owner)) {
                 $this->offer($stage, 'Sleep in your room', 'confirm-room');
             }
-            $this->offer($stage, 'Break into a room', 'list-room');
+            if ($stage->owner->level >= 2) {
+                $this->offer($stage, 'Ask Chester for the room keys', 'list-room');
+            }
         }
 
         return true;
@@ -80,6 +102,10 @@ class CampaignRest
                 return "A rival challenged you while you slept. You lost {$applied} credibility.";
             }
             return 'You wake up undisturbed.';
+        }
+
+        if ($this->isDueling($stage)) {
+            return $this->duelRound($stage, (string) $op);
         }
 
         [$kind, $place] = array_pad(explode('-', (string) $op, 2), 2, '');
@@ -109,7 +135,7 @@ class CampaignRest
         }
 
         if ($kind === 'raid') {
-            return $this->raid($character, $place, (int) $action->getParameter('lots.restTarget'));
+            return $this->startDuel($stage, $place, (int) $action->getParameter('lots.restTarget'));
         }
 
         return null;
@@ -131,18 +157,25 @@ class CampaignRest
             return;
         }
 
+        if ($this->isDueling($stage)) {
+            $this->showDuel($stage, $notice);
+            return;
+        }
+
         if ($notice !== null) {
             $this->say($stage, $notice);
         }
 
         if ($kind === 'confirm') {
             $this->say($stage, $place === 'room'
-                ? 'A paid room makes it harder for rivals to get to you, not impossible. Sleeping doesn’t refill turns.'
+                ? 'Rivals need to pay Chester for the keys to reach you. Sleeping doesn’t refill turns.'
                 : 'Sleeping here is free, but nearby rivals can challenge you. Sleeping doesn’t refill turns.');
             $this->offer($stage, 'Go to sleep', 'sleep-' . $place);
         } elseif ($kind === 'list') {
             if (!$this->canRaid($character)) {
-                $this->say($stage, 'You need a turn and an unused raid for this news cycle.');
+                $this->say($stage, 'You have already used your player fight this news cycle.');
+            } elseif ($place === 'room' && ($character->level < 2 || $this->wealth->getGold($character) < $this->bribe($character))) {
+                $this->say($stage, 'Chester taps the ledger. “The room keys are ' . $this->bribe($character) . ' money. Cash.”');
             } else {
                 $targets = $this->db->fetchAllAssociative(
                     'SELECT r.character_id, r.level, c.name FROM campaign_sleep r JOIN ' . chr(96) . 'character' . chr(96) . ' c ON c.id = r.character_id
@@ -151,10 +184,12 @@ class CampaignRest
                     [$character->account->getId(), $place, $character->level - 1, $character->level + 1, time() - self::RAID_WINDOW],
                 );
                 $this->say($stage, $targets === [] ? 'No eligible rivals are asleep here.'
-                    : 'A challenge costs one turn. You can try once per news cycle.');
+                    : ($place === 'room'
+                        ? 'Chester sets down the keys. “' . $this->bribe($character) . ' money if you use them. I didn’t see you.”'
+                        : 'It costs nothing to challenge a rival in the fields. You have one player fight per news cycle.'));
                 foreach ($targets as $target) {
-                    $name = preg_replace('/[^\p{L}\p{N}\p{M} ._-]/u', '', $target['name']) ?: 'Rival';
-                    $this->offer($stage, sprintf('Challenge %s (Lv %d)', mb_substr($name, 0, 26), $target['level']),
+                    $name = $this->displayName($target['name']);
+                    $this->offer($stage, sprintf('Challenge %s (Lv %d)', $name, $target['level']),
                         'raid-' . $place, (int) $target['character_id']);
                 }
             }
@@ -163,41 +198,130 @@ class CampaignRest
         $this->addActions($stage);
     }
 
-    private function raid(Character $character, string $place, int $target): string
+    private function startDuel(Stage $stage, string $place, int $target): string
     {
+        $character = $stage->owner;
         if (!$this->canRaid($character)) {
-            return 'You need a turn and an unused raid for this news cycle.';
+            return 'You have already used your player fight this news cycle.';
         }
+        if ($place === 'room' && $character->level < 2) {
+            return 'Chester only deals with challengers at level 2 or higher.';
+        }
+        if ($place === 'room' && $this->wealth->getGold($character) < $this->bribe($character)) {
+            return 'You cannot afford Chester’s keys.';
+        }
+        $row = $this->availableSleeper($character, $place, $target);
+        $rival = $row ? $this->characters->find($target) : null;
+        if (!$row || !$rival || $this->health->getHealth($rival) <= 0) {
+            return 'That rival is no longer available. No money or player fight spent.';
+        }
+
+        if ($place === 'room') {
+            $this->wealth->removeGold($character, $this->bribe($character));
+        }
+        $character->setProperty(self::DAY_ATTACK, $this->day($character));
+        $stage->setProperty(self::DUEL, [
+            'id' => $target, 'sleepSince' => (int) $row['started_at'], 'shelter' => $place,
+            'began' => time(), 'name' => $this->displayName($rival->name), 'level' => $rival->level,
+            'hp' => $this->health->getHealth($rival), 'max' => $this->health->getMaxHealth($rival),
+            'attack' => $this->stats->getTotalAttack($rival), 'defense' => $this->stats->getTotalDefense($rival),
+            'skill' => $rival->level > $character->level && $character->getProperty(SpecialtyHandler::MainSpecialtyProperty) !== null,
+        ]);
+        return $place === 'room' ? 'Chester pockets the money. “Those keys never left the bar.”' : 'You challenge a sleeping rival in the fields.';
+    }
+
+    private function duelRound(Stage $stage, string $op): string
+    {
+        $character = $stage->owner;
+        $duel = $stage->getProperty(self::DUEL);
+        if ($op === 'duel-flee') {
+            $stage->setProperty(self::DUEL, false);
+            return 'You back out. This news cycle’s player fight is spent.';
+        }
+        if (!in_array($op, ['duel-attack', 'duel-skill'], true)) {
+            return 'Finish the player fight first.';
+        }
+        $row = (int) $duel['began'] >= time() - self::DUEL_WINDOW
+            ? $this->availableSleeper($character, $duel['shelter'], $duel['id']) : null;
+        if (!$row || (int) $row['started_at'] !== $duel['sleepSince']) {
+            $stage->setProperty(self::DUEL, false);
+            return 'The rival is gone or the challenge expired.';
+        }
+        if ($op === 'duel-skill' && !$duel['skill']) {
+            return 'You have already used that manoeuvre.';
+        }
+
+        $attack = $this->stats->getTotalAttack($character);
+        if ($op === 'duel-skill') {
+            $attack += max(2, $character->level);
+            $duel['skill'] = false;
+        }
+        $hit = $this->damage($attack, $duel['defense']);
+        $duel['hp'] -= $hit;
+        if ($duel['hp'] <= 0) {
+            $stage->setProperty(self::DUEL, false);
+            $loss = min(10, $duel['level'] + 2);
+            $this->db->update('campaign_sleep', ['raided' => 1, 'raid_loss' => $loss], ['character_id' => $duel['id']]);
+            $xp = 5 * $duel['level'];
+            $this->stats->addExperience($character, $xp);
+            return "You won the player fight and earned {$xp} experience. Your rival will lose credibility when they wake.";
+        }
+
+        $counter = $this->damage($duel['attack'], $this->stats->getTotalDefense($character));
+        $hp = $this->health->getHealth($character);
+        $this->health->setHealth($character, max(1, $hp - $counter));
+        if ($counter >= $hp) {
+            $stage->setProperty(self::DUEL, false);
+            return 'Your rival wins. You get away with 1 credibility.';
+        }
+        $stage->setProperty(self::DUEL, $duel);
+        return "Your argument lands for {$hit}; their reply costs you {$counter} credibility.";
+    }
+
+    private function damage(int $attack, int $defense): int
+    {
+        return max(1, $attack + $this->dice->throw(6) - intdiv(max(0, $defense), 2));
+    }
+
+    private function showDuel(Stage $stage, ?string $notice): void
+    {
+        $duel = $stage->getProperty(self::DUEL);
+        $stage->clear();
+        $this->actions->resetActionGroups($stage);
+        $stage->title = 'Player Fight';
+        $this->say($stage, ($notice === null ? '' : $notice . ' ') . $duel['name'] . ' has ' . $duel['hp'] . ' credibility left.');
+        $this->offer($stage, 'Attack', 'duel-attack');
+        if ($duel['skill']) {
+            $this->offer($stage, 'Use campaign manoeuvre', 'duel-skill');
+        }
+        $this->offer($stage, 'Withdraw', 'duel-flee');
+    }
+
+    private function availableSleeper(Character $character, string $place, int $target): ?array
+    {
         $row = $this->db->fetchAssociative(
             'SELECT account_id, level, shelter, started_at, raided FROM campaign_sleep WHERE character_id = ? FOR UPDATE',
             [$target],
         );
-        if (!$row || (int) $row['account_id'] === $character->account->getId()
+        return (!$row || (int) $row['account_id'] === $character->account->getId()
             || $row['shelter'] !== $place || abs($character->level - (int) $row['level']) > 1
-            || (int) $row['started_at'] < time() - self::RAID_WINDOW || (int) $row['raided'] !== 0
-        ) {
-            return 'That rival is no longer available. No turn spent.';
-        }
+            || (int) $row['started_at'] < time() - self::RAID_WINDOW || (int) $row['raided'] !== 0)
+            ? null : $row;
+    }
 
-        $character->setProperty(self::DAY_ATTACK, $this->day($character));
-        $this->health->setTurns($character, $this->health->getTurns($character) - 1);
-        if (!$this->dice->chance($place === 'room' ? 30 : 70)) {
-            $loss = min(3, max(0, $this->health->getHealth($character) - 1));
-            $this->health->setHealth($character, $this->health->getHealth($character) - $loss);
-            return ($place === 'room' ? 'Chester catches you. “Wrong room. Wrong floor. Wrong idea.”'
-                : 'The rival’s campaign team runs you off.') . " You lost {$loss} credibility.";
-        }
+    private function displayName(?string $name): string
+    {
+        return mb_substr(preg_replace('/[^\p{L}\p{N}\p{M} ._-]/u', '', $name ?? '') ?: 'Rival', 0, 26);
+    }
 
-        $loss = min(10, (int) $row['level'] + 2);
-        $this->db->update('campaign_sleep', ['raided' => 1, 'raid_loss' => $loss], ['character_id' => $target]);
-        $xp = 5 * (int) $row['level'];
-        $this->stats->addExperience($character, $xp);
-        return "You caught a rival off guard and earned {$xp} experience. They’ll lose credibility when they wake.";
+    private function bribe(Character $character): int
+    {
+        return 4 * PoliticalInnTemplate::roomPrice($character->level);
     }
 
     private function canRaid(Character $character): bool
     {
-        return $character->getProperty(self::DAY_ATTACK) !== $this->day($character) && $this->health->getTurns($character) > 0;
+        return $character->getProperty(self::DAY_ATTACK) !== $this->day($character);
     }
 
     private function roomPaid(Character $character): bool

@@ -1,0 +1,8 @@
+{% for post in posts %}
+    <article class="lots-access-card">
+        <strong>{{ post.name }}</strong> <time datetime="{{ post.created_at|replace({' ': 'T'}) }}Z">{{ post.created_at|slice(0, 16) }} UTC</time>
+        <p class="lots-comment-text">{% for part in post.segments %}<span{% if part.colour %} class="lots-colour-{{ part.colour }}"{% endif %}>{{ part.text }}</span>{% endfor %}</p>
+    </article>
+{% else %}
+    <p>No posts yet.</p>
+{% endfor %}

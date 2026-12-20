@@ -1,0 +1,23 @@
+{% extends 'lots/layout.html.twig' %}
+
+{% block title %}Who's Around | Legend of the Strategists{% endblock %}
+
+{% block lots_navigation %}
+    <a href="{{ path('lotgd_game_stage', {character: character.id}) }}">Back to game</a>
+{% endblock %}
+
+{% block body %}
+    <main id="lots-main" class="lots-console" tabindex="-1">
+        <p class="lots-kicker">The Political District</p>
+        <h1>Who's Around</h1>
+        <p>Up to 30 characters active in the last 15 minutes or recently asleep. This is not a list of PvP targets.</p>
+        <ul>
+            {% for player in players %}
+                <li><strong>{{ player.name }}</strong> · Level {{ player.level }} · {{ player.status == 'asleep' ? 'Asleep' : 'Recently active' }}</li>
+            {% else %}
+                <li>Nobody around yet.</li>
+            {% endfor %}
+        </ul>
+        <a class="lots-control" href="{{ path('lots_player_presence', {character: character.id}) }}">Refresh</a>
+    </main>
+{% endblock %}

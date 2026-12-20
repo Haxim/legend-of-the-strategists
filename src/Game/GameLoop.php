@@ -79,7 +79,7 @@ class GameLoop
         $scene = $stage->scene;
         $location = $scene?->properties["lots.location"] ?? null;
 
-        if ($this->rest->isSleeping($stage)) {
+        if ($this->rest->isSleeping($stage) || $this->rest->isDueling($stage)) {
             return $stage;
         }
 
@@ -140,6 +140,11 @@ class GameLoop
 
         if ($this->rest->isSleeping($stage) && $selectedAction->getParameter('lots.rest') !== 'wake') {
             throw new InvalidActionError('Wake up before taking another action.');
+        }
+
+        if ($this->rest->isDueling($stage) && !in_array($selectedAction->getParameter('lots.rest'),
+            ['duel-attack', 'duel-flee', 'duel-skill'], true)) {
+            throw new InvalidActionError('Finish the player fight first.');
         }
 
         $restNotice = $this->rest->handle($stage, $selectedAction);

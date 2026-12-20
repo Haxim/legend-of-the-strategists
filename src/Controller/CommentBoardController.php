@@ -5,6 +5,7 @@ namespace LotGD2\Controller;
 
 use LotGD2\Entity\Mapped\Character;
 use LotGD2\Game\Commentary\CommentBoard;
+use LotGD2\Game\Presence\PlayerPresence;
 use LotGD2\Security\CharacterAccess;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -16,7 +17,7 @@ final class CommentBoardController extends AbstractController
 {
     #[Route('/game/{character}/board/{location}', 'lots_comment_board', methods: ['GET', 'POST'])]
     #[IsGranted('ROLE_USER')]
-    public function board(Character $character, string $location, Request $request, CharacterAccess $access, CommentBoard $board): Response
+    public function board(Character $character, string $location, Request $request, CharacterAccess $access, CommentBoard $board, PlayerPresence $presence): Response
     {
         $access->requireOwnership($character);
         $route = ['character' => $character->id, 'location' => $location];
@@ -32,10 +33,12 @@ final class CommentBoardController extends AbstractController
             $error = $board->post($character, $location, $request->request->getString('comment'));
             if ($error !== null) {
                 $this->addFlash('lots-board-error', $error);
+                $this->addFlash('lots-board-draft', mb_substr($request->request->getString('comment'), 0, 400));
             }
             return $this->redirectToRoute('lots_comment_board', $route, Response::HTTP_SEE_OTHER);
         }
 
+        $presence->touch($character);
         return $this->render('game/board.html.twig', [
             'character' => $character,
             'location' => $location,
@@ -43,5 +46,19 @@ final class CommentBoardController extends AbstractController
             'csrf' => $csrf,
             'posts' => $board->recent($location),
         ]);
+    }
+
+    #[Route('/game/{character}/board/{location}/feed', 'lots_comment_board_feed', methods: ['GET'])]
+    #[IsGranted('ROLE_USER')]
+    public function feed(Character $character, string $location, CharacterAccess $access, CommentBoard $board): Response
+    {
+        $access->requireOwnership($character);
+        if ($board->location($character->stage) !== $location) {
+            throw $this->createNotFoundException();
+        }
+
+        $response = $this->render('game/_board_posts.html.twig', ['posts' => $board->recent($location)]);
+        $response->headers->set('Cache-Control', 'private, no-store');
+        return $response;
     }
 }

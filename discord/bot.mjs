@@ -2,7 +2,7 @@ import {ActionRowBuilder, Client, Events, GatewayIntentBits, MessageFlags, Modal
   TextInputBuilder, TextInputStyle} from 'discord.js';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
-import {view, roster, boardView, allowed} from './view.mjs';
+import {view, roster, boardView, presenceView, allowed} from './view.mjs';
 
 const config = {
   guild: process.env.LOTS_GUILD,
@@ -30,11 +30,12 @@ async function handle(i) {
   const actionMenu = i.isStringSelectMenu() && /^lots:[1-9]\d{0,9}:actions$/.test(i.customId)
     && /^[a-f0-9]{32}$/.test(i.values[0]);
   const action = i.isButton() && /^lots:[1-9]\d{0,9}:([a-f0-9]{32}|p\d{1,5})$/.test(i.customId);
+  const presence = i.isButton() && /^lots:[1-9]\d{0,9}:who$/.test(i.customId);
   const boardMatch = /^lots:([1-9]\d{0,9}):([bwm])(village|forest|inn)$/.exec(i.customId ?? '');
   const boardOpen = i.isButton() && boardMatch?.[2] === 'b';
   const boardWrite = i.isButton() && boardMatch?.[2] === 'w';
   const boardPost = i.isModalSubmit() && i.isFromMessage() && boardMatch?.[2] === 'm';
-  if (!start && !select && !pick && !rosterPage && !action && !actionMenu && !boardOpen && !boardWrite && !boardPost) return;
+  if (!start && !select && !pick && !rosterPage && !action && !actionMenu && !boardOpen && !boardWrite && !boardPost && !presence) return;
 
   const reply = content => i.reply({content,flags:MessageFlags.Ephemeral});
   if (!allowed(i,config)) return reply('This game is available in its configured server.');
@@ -53,13 +54,14 @@ async function handle(i) {
     if (start) await i.deferReply({flags:MessageFlags.Ephemeral});
     else await i.deferUpdate();
 
-    const [, selectedId, buttonKey] = action || actionMenu ? i.customId.split(':') : [];
+    const [, selectedId, buttonKey] = action || actionMenu || presence ? i.customId.split(':') : [];
     const key = actionMenu ? i.values[0] : buttonKey;
     const characterId = boardOpen || boardPost ? boardMatch[1]
       : pick ? i.customId.slice(7) : select ? i.values[0] : selectedId;
     const args = ['bin/console','lots:discord','--no-interaction','--no-ansi',discordId];
     if (characterId) args.push(characterId);
-    if (key && !key.startsWith('p')) args.push(key);
+    if (presence) args.push('--presence');
+    else if (key && !key.startsWith('p')) args.push(key);
 
     if (boardOpen || boardPost) args.push('--board=' + boardMatch[3]);
     if (boardPost) args.push('--post');
@@ -76,6 +78,8 @@ async function handle(i) {
       await i.editReply(roster(result.characters, rosterPage ? Number(i.customId.slice(6)) : 0, config.gameUrl));
     } else if (result.status === 'unavailable') {
       await i.editReply({content:'That character is unavailable. Run /lots to choose one of your characters.', embeds:[], components:[]});
+    } else if (result.status === 'presence') {
+      await i.editReply(presenceView(result, characterId));
     } else if (result.status === 'board') {
       await i.editReply(boardView(result, characterId));
     } else if (result.status === 'stage') {

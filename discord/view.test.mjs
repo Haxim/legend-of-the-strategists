@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {view, allowed, roster, boardView} from './view.mjs';
+import {view, allowed, roster, boardView, presenceView} from './view.mjs';
 
 const state = {text: '@everyone '.repeat(600), battle: null, name: 'Player', title: 'Forest', actions: []};
 const rowsOf = message => message.components.map(row => row.toJSON().components);
@@ -134,4 +134,21 @@ test('War Chest travel and sleep controls have distinct icons', () => {
     ['Wake up','☀️'], ['Break into a room','⚔️']]) {
     assert.equal(labels.find(b => b.label === label).emoji.name, icon);
   }
+});
+
+
+test('village presence uses a private game interaction and lists players without notifications', () => {
+  const stage = {...state, board:'village', title:'The Political District'};
+  const district = rowsOf(view(stage, 0, 42)).flat();
+  assert.equal(district.find(button => button.label === "Who's Around").custom_id, 'lots:42:who');
+  const list = presenceView({players:[
+    {name:'**Alex**', level:3, status:'active'},
+    {name:'@everyone', level:7, status:'asleep'},
+  ]}, 42);
+  const message = list.embeds[0].toJSON();
+  assert.match(message.description, /Recently active/);
+  assert.match(message.description, /Asleep/);
+  assert.ok(message.description.includes('\\*\\*Alex\\*\\*'));
+  assert.deepEqual(list.allowedMentions.parse, []);
+  assert.equal(rowsOf(list)[0][0].custom_id, 'lots:42:p0');
 });
