@@ -77,6 +77,7 @@ jobs:
           for path in /_profiler/ /_wdt/test-token; do
             test "$(curl --silent --show-error -o /dev/null -w '%{http_code}' "http://127.0.0.1:9040$path")" = 404
           done
+          LOTS_ISOLATED_CI=1 php tests/Smoke/discord-round-trip.php
       - name: Build the Discord image and load its code as www-data
         run: |
           docker pull php:8.5-apache

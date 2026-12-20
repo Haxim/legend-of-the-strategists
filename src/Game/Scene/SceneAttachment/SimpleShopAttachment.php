@@ -39,6 +39,17 @@ final class SimpleShopAttachment implements SceneAttachmentInterface
         $access->requireStageOwnership($this->character, $this->stage->owner);
         $this->checkAttachment();
 
+        // The campaign uses one immutable, server-generated action per stock item on both clients.
+        if (is_array($this->config["stockActionIds"] ?? null)) {
+            $actionId = $this->config["stockActionIds"][$itemNumber] ?? null;
+            $action = is_string($actionId) ? $actionService->getActionById($this->stage, $actionId) : null;
+            if ($action === null || $action->getParameter(self::ActionParameterName) !== $itemNumber) {
+                throw new HttpException(Response::HTTP_CONFLICT, 'That tactic is no longer available. Browse again.');
+            }
+            $this->emit("takeAction", ["actionId" => $actionId]);
+            return;
+        }
+
         $actionId = (string)($this->config["buyActionId"] ?? "");
         $action = $actionService->getActionById($this->stage, $actionId);
 

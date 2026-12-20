@@ -127,7 +127,9 @@ class SimpleShopTemplate implements SceneTemplateInterface
         ];
 
         $inventory = $this->inventory();
+        $stockActionIds = null;
         if ($this->equipmentSet() !== null) {
+            $stockActionIds = [];
             $group = new ActionGroup("lots.shop.discordStock", $this->scene->title);
             $tradeIn = $this->getTradeInValue($oldItem?->getValue() ?? 0);
             $minimumCost = null;
@@ -138,9 +140,12 @@ class SimpleShopTemplate implements SceneTemplateInterface
                     continue;
                 }
                 $stat = $slot === EquipmentHandler::ArmorSlot ? "Defence" : "Attack";
-                $group->addAction(new Action($this->scene,
-                    sprintf("%s · %s +%d · %d money", $item["name"], $stat, $item["strength"], $cost),
-                    ["op" => "buy", "equipmentSet" => $this->equipmentSet(), SimpleShopAttachment::ActionParameterName => $index]));
+                $priceLabel = $cost < 0 ? abs($cost) . " money back" : $cost . " money";
+                $button = new Action($this->scene,
+                    sprintf("%s · %s +%d · %s", $item["name"], $stat, $item["strength"], $priceLabel),
+                    ["op" => "buy", "equipmentSet" => $this->equipmentSet(), SimpleShopAttachment::ActionParameterName => $index]);
+                $group->addAction($button);
+                $stockActionIds[$index] = $button->id;
             }
             if ($group->getActions() === []) {
                 $this->stage->addParagraph(new Paragraph(
@@ -156,6 +161,8 @@ class SimpleShopTemplate implements SceneTemplateInterface
             $attachment, [
                 "buyActionId" => $buyAction->id,
                 "inventory" => $inventory,
+                "tradeIn" => $this->getTradeInValue($oldItem?->getValue() ?? 0),
+                "stockActionIds" => $stockActionIds,
             ]
         );
     }
