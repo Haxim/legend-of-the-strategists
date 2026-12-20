@@ -47,6 +47,11 @@ final class CharacterCreationTest extends WebTestCase
             self::assertNull($client->getResponse()->headers->get('X-Live-Redirect'));
             self::assertSame(0, $em->getRepository(Character::class)->count([]));
 
+            $submit(str_repeat('a', 51));
+            self::assertResponseStatusCodeSame(422);
+            self::assertSelectorTextContains('.modal-body', '50 characters or fewer');
+            self::assertSame(0, $em->getRepository(Character::class)->count([]));
+
             $submit('Casey Example');
             self::assertResponseStatusCodeSame(204);
             self::assertResponseHeaderSame('X-Live-Redirect', '1');
@@ -57,6 +62,11 @@ final class CharacterCreationTest extends WebTestCase
             self::assertCount(0, $roster->filter('dialog[open]'));
             self::assertSelectorTextContains('.lots-roster-grid', 'Casey Example');
             self::assertSelectorTextContains('.lots-roster-tools', '4 of 5 character slots available');
+            self::assertSame(1, $em->getRepository(Character::class)->count([]));
+
+            $submit('Casey Example');
+            self::assertResponseStatusCodeSame(422);
+            self::assertSelectorTextContains('.modal-body', 'That name is already taken');
             self::assertSame(1, $em->getRepository(Character::class)->count([]));
         } finally {
             self::ensureKernelShutdown();

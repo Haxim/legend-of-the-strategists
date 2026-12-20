@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace LotGD2\Twig\Component\User;
 
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use LotGD2\Entity\Mapped\Character;
 use LotGD2\Form\CharacterType;
@@ -11,8 +12,10 @@ use LotGD2\Security\CharacterAccess;
 use LotGD2\Twig\Component\ComponentWithSaveStatusTrait;
 use LotGD2\Twig\Component\ModalFormInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
@@ -64,7 +67,18 @@ class CharacterForm extends AbstractController implements ModalFormInterface
         $character = $this->getForm()->getData();
 
         if ($character->id === null) {
-            $characterService->saveNewCharacter($character, $entityManager);
+            $nameUnavailable = 'That name is already taken. Try a different one.';
+            if ($entityManager->getRepository(Character::class)->findOneBy(['name' => $character->name]) !== null) {
+                $this->getForm()->get('name')->addError(new FormError($nameUnavailable));
+                $this->formView = null; // Rebuild the view with this field error, keeping the submitted name.
+                throw new UnprocessableEntityHttpException('Form validation failed in component.');
+            }
+            try {
+                $characterService->saveNewCharacter($character, $entityManager);
+            } catch (UniqueConstraintViolationException) {
+                // A different player may have claimed the name after the precheck.
+                $this->addFlash('error', $nameUnavailable);
+            }
             return $this->redirectToRoute('lotgd_main', status: Response::HTTP_SEE_OTHER);
         }
 

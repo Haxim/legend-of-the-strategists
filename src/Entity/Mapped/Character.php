@@ -29,7 +29,7 @@ class Character implements Stringable
     public function __construct(
         #[ORM\Column(length: 50, unique: true)]
         #[Assert\NotBlank]
-        #[Assert\Length(min: 2)]
+        #[Assert\Length(min: 2, max: 50, maxMessage: 'Use a name that is 50 characters or fewer.')]
         public ?string $name = null {
             get => $this->name;
             set => $value;
