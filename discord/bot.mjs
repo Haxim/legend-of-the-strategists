@@ -38,7 +38,7 @@ async function handle(i) {
   const mailMatch = /^lots:([1-9]\d{0,9}):mail(compose|send|read[1-9]\d{0,9}|older[1-9]\d{0,9})?$/.exec(i.customId ?? '');
   const mailOpen = Boolean(mailMatch && i.isButton() && mailMatch[2] !== 'send');
   const mailSend = Boolean(mailMatch?.[2] === 'send' && i.isModalSubmit() && i.isFromMessage());
-  const boardMatch = /^lots:([1-9]\d{0,9}):([bwm])(village|forest|inn|flowers|stalkinghorse|patronroom)$/.exec(i.customId ?? '');
+  const boardMatch = /^lots:([1-9]\d{0,9}):([bwm])(village|forest|inn|flowers|stalkinghorse|patronroom|graveyard)$/.exec(i.customId ?? '');
   const boardOpen = i.isButton() && boardMatch?.[2] === 'b';
   const boardWrite = i.isButton() && boardMatch?.[2] === 'w';
   const boardPost = i.isModalSubmit() && i.isFromMessage() && boardMatch?.[2] === 'm';

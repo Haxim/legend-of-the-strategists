@@ -81,7 +81,7 @@ Docker Compose installations can use `./game/discord/lots up -d --build discord`
 
 ### Local comment boards
 
-Chester’s, the Field of Flowers and Stalkinghorse Tavern each have their own board shared by web and Discord players. The District and ordinary Wilderness have no boards. Older posts there are retained but no longer shown. The Discord board opens privately from the utility row, but the posts themselves are visible to players visiting that location. Discord embeds show plain text. The Patreon Back Room at Chester’s has a separate board for linked accounts with an assigned Discord role other than `@everyone`.
+Chester’s, the Field of Flowers and Stalkinghorse Tavern each have their own board shared by web and Discord players. The Purgatory Board is separate and only open to characters in political exile while they’re in Political Purgatory and out of combat. The District and ordinary Wilderness have no boards. Older posts there are retained but no longer shown. The Discord board opens privately from the utility row, but the posts themselves are visible to players visiting that location. Discord embeds show plain text. The Patreon Back Room at Chester’s has a separate board for linked accounts with an assigned Discord role other than `@everyone`.
 
 Update an existing deployment with normal Doctrine migrations (no fixture reload) before enabling the new boards. Rebuild the Discord bot from the new checkout so it picks up the controls:
 
@@ -111,8 +111,8 @@ Run the Doctrine migrations before using these features. No content re-import
 is required.
 
 At Chester's, two Political Capital buys a permanent point of attack, defense
-or maximum credibility (one drink per campaign, three over the character's
-career). The leader’s fundraising dinner costs five Money a plate, once per
+or maximum credibility (one drink per campaign, no lifetime cap). The leader’s
+fundraising dinner costs five Money a plate, once per
 news cycle; advice there can improve or worsen defence for up to 12 PvE
 combat rounds.
 

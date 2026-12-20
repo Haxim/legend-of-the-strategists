@@ -7,15 +7,19 @@ use Doctrine\DBAL\Connection;
 use LotGD2\Entity\Battle\BattleState;
 use LotGD2\Entity\Mapped\Character;
 use LotGD2\Entity\Mapped\Stage;
+use LotGD2\Game\Handler\HealthHandler;
 use LotGD2\Game\Scene\SceneTemplate\PoliticalInnTemplate;
 use LotGD2\Security\PatronRoomAccess;
 
 final readonly class CommentBoard
 {
+    public const string PURGATORY = 'graveyard';
+
     public const array LOCATIONS = [
         'inn' => 'Chester’s',
         'flowers' => 'Field of Flowers',
         'stalkinghorse' => 'Stalkinghorse Tavern',
+        self::PURGATORY => 'Political Purgatory',
         PatronRoomAccess::BOARD => 'Patreon Back Room',
     ];
 
@@ -23,11 +27,20 @@ final readonly class CommentBoard
         'inn' => 'Bar Talk',
         'flowers' => 'Read the Flowers',
         'stalkinghorse' => 'Table Notes',
+        self::PURGATORY => 'Purgatory Board',
         PatronRoomAccess::BOARD => 'Back Room Board',
     ];
 
-    public function __construct(private Connection $db, private ?PatronRoomAccess $patronAccess = null)
+    public function __construct(
+        private Connection $db,
+        private HealthHandler $health,
+        private ?PatronRoomAccess $patronAccess = null,
+    ) {
+    }
+
+    public static function isRestricted(string $location): bool
     {
+        return in_array($location, [PatronRoomAccess::BOARD, self::PURGATORY], true);
     }
 
     public function location(?Stage $stage): ?string
@@ -45,13 +58,17 @@ final readonly class CommentBoard
             return $this->patronAccess?->allows($stage->owner) ? PatronRoomAccess::BOARD : null;
         }
         $location = $stage?->scene?->getProperty('lots.location');
+        if ($location === self::PURGATORY) {
+            $owner = $stage->owner;
+            return $owner instanceof Character && !$this->health->isAlive($owner) ? $location : null;
+        }
         return is_string($location) && isset(self::LOCATIONS[$location]) ? $location : null;
     }
 
     /** @return list<array<string, mixed>> */
     public function recent(string $location, int $limit = 20, ?Character $viewer = null): array
     {
-        if ($location === PatronRoomAccess::BOARD && $this->location($viewer?->stage) !== $location) {
+        if (self::isRestricted($location) && $this->location($viewer?->stage) !== $location) {
             return [];
         }
         $limit = max(1, min(20, $limit));
@@ -71,7 +88,7 @@ final readonly class CommentBoard
     public function post(Character $character, string $location, string $body): ?string
     {
         if (!isset(self::LOCATIONS[$location]) || $character->id === null || $character->account?->getId() === null
-            || ($location === PatronRoomAccess::BOARD && $this->location($character->stage) !== $location)
+            || (self::isRestricted($location) && $this->location($character->stage) !== $location)
         ) {
             return 'That board is not available.';
         }

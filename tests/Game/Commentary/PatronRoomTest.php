@@ -9,6 +9,8 @@ use LotGD2\Entity\Mapped\Scene;
 use LotGD2\Entity\Mapped\Stage;
 use LotGD2\Entity\Mapped\User;
 use LotGD2\Game\Commentary\CommentBoard;
+use LotGD2\Game\GameStateService;
+use LotGD2\Game\Handler\HealthHandler;
 use LotGD2\Security\PatronRoomAccess;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -29,7 +31,7 @@ final class PatronRoomTest extends TestCase
         $db = $this->createMock(Connection::class);
         $db->expects(self::never())->method('fetchAllAssociative');
         $db->expects(self::never())->method('transactional');
-        $board = new CommentBoard($db, $access);
+        $board = new CommentBoard($db, new HealthHandler($this->createStub(GameStateService::class), null), $access);
         $viewer = $this->character();
 
         self::assertNull($board->location($viewer->stage));
@@ -52,7 +54,7 @@ final class PatronRoomTest extends TestCase
         $db = $this->createMock(Connection::class);
         $db->expects(self::once())->method('fetchAllAssociative')->with(self::stringContains('WHERE p.location'), [PatronRoomAccess::BOARD])
             ->willReturn([['name' => 'Viewer', 'body' => 'Private discussion', 'created_at' => '2026-12-20 01:00:00']]);
-        $board = new CommentBoard($db, new PatronRoomAccess($http, 'http://discord:9797', 'test-secret'));
+        $board = new CommentBoard($db, new HealthHandler($this->createStub(GameStateService::class), null), new PatronRoomAccess($http, 'http://discord:9797', 'test-secret'));
         $viewer = $this->character();
         self::assertSame(PatronRoomAccess::BOARD, $board->location($viewer->stage));
         self::assertSame('Private discussion', $board->recent(PatronRoomAccess::BOARD, viewer: $viewer)[0]['plain']);

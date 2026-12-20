@@ -7,7 +7,6 @@ use LotGD2\Entity\Mapped\Character;
 use LotGD2\Game\Commentary\CommentBoard;
 use LotGD2\Game\Presence\PlayerPresence;
 use LotGD2\Security\CharacterAccess;
-use LotGD2\Security\PatronRoomAccess;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -40,15 +39,17 @@ final class CommentBoardController extends AbstractController
         }
 
         $presence->touch($character);
+        $restrictedBoard = CommentBoard::isRestricted($location);
         $response = $this->render('game/board.html.twig', [
             'character' => $character,
             'location' => $location,
             'heading' => CommentBoard::LOCATIONS[$location],
             'boardLabel' => CommentBoard::LABELS[$location],
             'csrf' => $csrf,
+            'restrictedBoard' => $restrictedBoard,
             'posts' => $board->recent($location, viewer: $character),
         ]);
-        if ($location === PatronRoomAccess::BOARD) {
+        if ($restrictedBoard) {
             $response->headers->set('Cache-Control', 'private, no-store');
         }
         return $response;
