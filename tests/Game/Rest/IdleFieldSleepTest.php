@@ -59,7 +59,8 @@ final class IdleFieldSleepTest extends TestCase
     public function testWakingFromIdlePreservesAFightAndAppliesTheLossOnce(): void
     {
         $db = $this->createMock(Connection::class);
-        $db->method('fetchOne')->willReturnOnConsecutiveCalls(99000, 6, 100000, false);
+        $db->method('fetchOne')->willReturnOnConsecutiveCalls(99000, 100000);
+        $db->method('fetchAssociative')->willReturnOnConsecutiveCalls(['raided' => 1, 'raid_loss' => 6], false);
         $db->expects(self::exactly(2))->method('executeStatement')->with(
             self::stringContains('character_presence'), [4, 100000],
         )->willReturn(1);
@@ -76,6 +77,21 @@ final class IdleFieldSleepTest extends TestCase
         self::assertSame(3, $sleeper->getProperty(HealthHandler::HealthPropertyName));
         self::assertSame(50000, $sleeper->getProperty(CampaignRest::DAY_RAIDED));
         self::assertNull($idle->arrive($sleeper, 100000));
+    }
+
+    public function testCashOnlyRaidProtectsTheDefenderWithoutTouchingCredibilityOrTurns(): void
+    {
+        $db = $this->createMock(Connection::class);
+        $db->method('fetchOne')->willReturn(99000);
+        $db->method('fetchAssociative')->willReturn(['raided' => 1, 'raid_loss' => 0]);
+        $db->expects(self::once())->method('delete')->with('campaign_sleep', ['character_id' => 4, 'shelter' => 'idle']);
+        $sleeper = $this->character();
+        $sleeper->stage = new Stage(owner: $sleeper);
+        $sleeper->setProperty(HealthHandler::Turns, 6);
+        self::assertStringContainsString('character mail', $this->service($db)->arrive($sleeper, 100000));
+        self::assertSame(9, $sleeper->getProperty(HealthHandler::HealthPropertyName));
+        self::assertSame(6, $sleeper->getProperty(HealthHandler::Turns));
+        self::assertSame(50000, $sleeper->getProperty(CampaignRest::DAY_RAIDED));
     }
 
     private function character(): Character

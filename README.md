@@ -115,16 +115,19 @@ to use 30-minute cycles on both web and Discord.
 Look for field sleepers in the Public Square or ask Chester for the keys (level 2+).
 The fields are free; using the keys costs four times what a room would cost
 the challenger. Only sleepers from another account within one level who went
-to sleep in the last 24 hours are eligible. Players have one separate PvP
-fight per news cycle; it doesn't consume forest turns. The fight plays out in
+to sleep in the last 24 hours are eligible. Players have three separate PvP
+attempts per news cycle. These do not consume Wilderness turns. The fight plays out in
 rounds using equipment and stats. A challenger facing a higher-level rival
 can use one specialty manoeuvre if they have a specialty. If the defender
 wakes before the challenge starts, there is no fight. Once it starts, that
 character’s game actions are paused for up to five minutes from the start.
 They can check the challenge or play another character; an expired or
 withdrawn challenge releases the defender without a result.
-Winning earns experience and costs the sleeper some credibility on waking.
-These encounters cannot kill either character or loot the sleeper’s money.
+A winning challenger takes only the defender’s cash on hand and earns the base
+XP of three ordinary same-level Wilderness fights. The defender keeps their
+War Chest, credibility, XP and turns; a loss is reported in Character Mail and
+protects them from another successful raid in that news cycle. Losing a fight
+you started sends you to Political Purgatory.
 Run the Doctrine migrations before using these features. No content re-import
 is required.
 

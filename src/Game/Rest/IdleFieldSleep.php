@@ -119,12 +119,16 @@ final readonly class IdleFieldSleep
         ) {
             return null;
         }
-        $loss = $this->db->fetchOne("SELECT raid_loss FROM campaign_sleep WHERE character_id = ? AND shelter = 'idle' FOR UPDATE", [$character->id]);
-        if ($loss !== false) {
+        $result = $this->db->fetchAssociative("SELECT raided, raid_loss FROM campaign_sleep WHERE character_id = ? AND shelter = 'idle' FOR UPDATE", [$character->id]);
+        $loss = (int) ($result['raid_loss'] ?? 0);
+        if ($result !== false) {
             $this->db->delete('campaign_sleep', ['character_id' => $character->id, 'shelter' => self::SHELTER]);
         }
-        if ((int) $loss > 0) {
+        $raided = (int) ($result['raided'] ?? 0) === 1;
+        if ($raided || $loss > 0) {
             $character->setProperty(CampaignRest::DAY_RAIDED, (int) $character->getProperty(NewDay::LastNewDayProperty, 0));
+        }
+        if ($loss > 0) {
             $oldHealth = $this->health->getHealth($character);
             $applied = min((int) $loss, max(0, $oldHealth - 1));
             $this->health->setHealth($character, $oldHealth - $applied);
@@ -144,7 +148,11 @@ final readonly class IdleFieldSleep
             return "You fell asleep in the fields while idle. A rival challenged you, and you lost {$applied} credibility.";
         }
 
-        return $loss !== false || ($lastActive !== false && (int) $lastActive <= $now - self::SECONDS)
+        if ($raided) {
+            return 'You fell asleep in the fields while idle. A rival beat you; your character mail has the result.';
+        }
+
+        return $result !== false || ($lastActive !== false && (int) $lastActive <= $now - self::SECONDS)
             ? 'You fell asleep in the fields while idle. You wake up undisturbed.'
             : null;
     }

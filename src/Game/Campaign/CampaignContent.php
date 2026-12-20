@@ -92,6 +92,30 @@ final class CampaignContent
         ], $rows));
     }
 
+    /** Base XP for an ordinary same-level Wilderness win, before special or random bonuses. */
+    public function typicalWildernessXp(Character $character): int
+    {
+        $level = max(1, min(16, $character->level));
+        $wins = $this->victories($character);
+        $distance = PHP_INT_MAX;
+        $rewards = [];
+        foreach ($this->table('opponents.tsv') as $row) {
+            if ((int) $row['forest'] !== 1 || (int) $row['minimum_victories'] > $wins || (int) $row['level'] > 16) {
+                continue;
+            }
+            $delta = abs((int) $row['level'] - $level);
+            if ($delta < $distance) {
+                $distance = $delta;
+                $rewards = [];
+            }
+            if ($delta === $distance) {
+                $rewards[] = (int) $row['experience'];
+            }
+        }
+        sort($rewards, SORT_NUMERIC);
+        return max(1, $rewards[intdiv(count($rewards), 2)] ?? 1);
+    }
+
     /** @return list<Fighter> */
     public function encounter(Character $character, int $difficulty, string $area = 'forest'): array
     {

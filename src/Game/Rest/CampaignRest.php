@@ -27,6 +27,8 @@ class CampaignRest
     private const string QUICK_SLEEP = 'lots.rest.quick';
     public const string DAY_RAIDED = 'lots.restDayRaided';
     private const string DAY_ATTACK = 'lots.restDayAttack';
+    private const string ATTACK_COUNT = 'lots.restAttacksUsed';
+    public const int ATTEMPTS_PER_CYCLE = 3;
     private const int RAID_WINDOW = 86400;
     private const string DUEL = 'lots.restDuel';
 
@@ -38,6 +40,7 @@ class CampaignRest
         private readonly ActionService $actions,
         private readonly WealthHandler $wealth,
         private readonly CharacterRepository $characters,
+        private readonly PvpOutcome $pvpOutcome,
         private readonly ?MorningBriefing $briefing = null,
         private readonly ?IdleFieldSleep $idle = null,
         private readonly ?PvpChallengeLock $challengeLock = null,
@@ -97,16 +100,21 @@ class CampaignRest
             if ($op !== 'wake') {
                 return 'You are asleep.';
             }
-            $loss = $this->db->fetchOne('SELECT raid_loss FROM campaign_sleep WHERE character_id = ? FOR UPDATE', [$character->id]);
+            $result = $this->db->fetchAssociative('SELECT raided, raid_loss FROM campaign_sleep WHERE character_id = ? FOR UPDATE', [$character->id]);
+            $loss = (int) ($result['raid_loss'] ?? 0);
             $this->db->delete('campaign_sleep', ['character_id' => $character->id]);
             $stage->setProperty('lots.sleeping', false);
-            if ((int) $loss > 0) {
+            if ((int) ($result['raided'] ?? 0) === 1 || $loss > 0) {
                 $character->setProperty(self::DAY_RAIDED, $this->day($character));
-                $applied = min((int) $loss, max(0, $this->health->getHealth($character) - 1));
+            }
+            if ($loss > 0) {
+                $applied = min($loss, max(0, $this->health->getHealth($character) - 1));
                 $this->health->setHealth($character, $this->health->getHealth($character) - $applied);
                 return "A rival challenged you while you slept. You lost {$applied} credibility.";
             }
-            return 'You wake up undisturbed.';
+            return (int) ($result['raided'] ?? 0) === 1
+                ? 'A rival beat you while you slept. Your character mail has the result.'
+                : 'You wake up undisturbed.';
         }
 
         if ($this->isDueling($stage)) {
@@ -167,13 +175,24 @@ class CampaignRest
             return;
         }
 
+        if ($kind === 'duel' && !$this->health->isAlive($character)) {
+            $stage->clear();
+            $this->actions->resetActionGroups($stage);
+            $stage->title = 'Political Exile';
+            $this->say($stage, $notice ?? 'You lost the challenge and are in political exile.');
+            if (($scene = $this->pvpOutcome->purgatory()) !== null) {
+                $stage->addAction(ActionGroup::EMPTY, new Action($scene, 'Enter Political Purgatory'));
+            }
+            return;
+        }
+
         if ($notice !== null) {
             $this->say($stage, $notice);
         }
 
         if ($kind === 'list') {
             if (!$this->canRaid($character)) {
-                $this->say($stage, 'You have already used your player fight this news cycle.');
+                $this->say($stage, 'You have already used all three player fights this news cycle.');
             } elseif ($place === 'room' && ($character->level < 2 || $this->wealth->getGold($character) < $this->bribe($character))) {
                 $this->say($stage, 'Chester taps the ledger. “The room keys are ' . $this->bribe($character) . ' money. Cash.”');
             } else {
@@ -187,7 +206,9 @@ class CampaignRest
                 $this->say($stage, $targets === [] ? 'No eligible rivals are asleep here.'
                     : ($place === 'room'
                         ? 'Chester sets down the keys. “' . $this->bribe($character) . ' money if you use them. I didn’t see you.”'
-                        : 'It costs nothing to challenge a rival in the fields. You have one player fight per news cycle.'));
+                        : 'It costs nothing to challenge a rival in the fields.')
+                    . sprintf(' PvP attempts left this news cycle: %d.', self::ATTEMPTS_PER_CYCLE - $this->attacksUsed($character))
+                    . ' Win to take their cash on hand and earn bonus experience. Lose and you go into political exile.');
                 foreach ($targets as $target) {
                     $name = $this->displayName($target['name']);
                     $this->offer($stage, sprintf('Challenge %s (Lv %d)', $name, $target['level']),
@@ -203,7 +224,7 @@ class CampaignRest
     {
         $character = $stage->owner;
         if (!$this->canRaid($character)) {
-            return 'You have already used your player fight this news cycle.';
+            return 'You have already used all three player fights this news cycle.';
         }
         if ($place === 'room' && $character->level < 2) {
             return 'Chester only deals with challengers at level 2 or higher.';
@@ -231,7 +252,9 @@ class CampaignRest
         if ($place === 'room') {
             $this->wealth->removeGold($character, $this->bribe($character));
         }
+        $used = $this->attacksUsed($character) + 1;
         $character->setProperty(self::DAY_ATTACK, $this->day($character));
+        $character->setProperty(self::ATTACK_COUNT, $used);
         $stage->setProperty(self::DUEL, [
             'id' => $target, 'sleepSince' => (int) $row['started_at'], 'shelter' => $place,
             'began' => $began, 'name' => $this->displayName($rival->name), 'level' => $rival->level,
@@ -250,10 +273,15 @@ class CampaignRest
         if ($op === 'duel-flee') {
             $this->challengeLock?->release($duel['id'], $character->id, $deadline);
             $stage->setProperty(self::DUEL, false);
-            return 'You back out. This news cycle’s player fight is spent.';
+            return 'You back out. That PvP attempt is spent.';
         }
         if (!in_array($op, ['duel-attack', 'duel-skill'], true)) {
             return 'Finish the player fight first.';
+        }
+        if ($deadline > time() && $this->challengeLock !== null
+            && !$this->challengeLock->lockTarget($duel['id'], $character->account->getId())
+        ) {
+            return 'The challenge is updating. Try the action again.';
         }
         $row = $deadline > time()
             ? $this->availableSleeper($character, $duel['shelter'], $duel['id']) : null;
@@ -278,23 +306,25 @@ class CampaignRest
         $duel['hp'] -= $hit;
         if ($duel['hp'] <= 0) {
             $stage->setProperty(self::DUEL, false);
-            $loss = min(10, $duel['level'] + 2);
-            $this->db->update('campaign_sleep', ['raided' => 1, 'raid_loss' => $loss], ['character_id' => $duel['id']]);
+            $rewards = $this->pvpOutcome->attackerWin($character, $duel['id']);
             $this->challengeLock?->release($duel['id'], $character->id, $deadline);
-            $xp = 5 * $duel['level'];
-            $this->stats->addExperience($character, $xp);
+            if ($rewards === null) {
+                return 'The rival is no longer available. No reward was paid.';
+            }
+            $this->db->update('campaign_sleep', ['raided' => 1, 'raid_loss' => 0], ['character_id' => $duel['id']]);
             $this->briefing?->duel($character, $duel['id'], $duel['name'], true, $duel['shelter'] === 'room');
-            return "You won the player fight and earned {$xp} experience. Your rival will lose credibility when they wake.";
+            return sprintf('You won the player fight and earned %d experience. You took %d Money from your rival’s cash on hand.',
+                $rewards['xp'], $rewards['cash']);
         }
 
         $counter = $this->damage($duel['attack'], $this->stats->getTotalDefense($character));
         $hp = $this->health->getHealth($character);
-        $this->health->setHealth($character, max(1, $hp - $counter));
+        $this->health->setHealth($character, max(0, $hp - $counter));
         if ($counter >= $hp) {
             $this->challengeLock?->release($duel['id'], $character->id, $deadline);
             $stage->setProperty(self::DUEL, false);
             $this->briefing?->duel($character, $duel['id'], $duel['name'], false, $duel['shelter'] === 'room');
-            return 'Your rival wins. You get away with 1 credibility.';
+            return 'Your rival wins. Your credibility runs out, and you are sent into political exile.';
         }
         $stage->setProperty(self::DUEL, $duel);
         return "Your argument lands for {$hit}; their reply costs you {$counter} credibility.";
@@ -344,7 +374,14 @@ class CampaignRest
 
     private function canRaid(Character $character): bool
     {
-        return $character->getProperty(self::DAY_ATTACK) !== $this->day($character);
+        return $this->attacksUsed($character) < self::ATTEMPTS_PER_CYCLE;
+    }
+
+    private function attacksUsed(Character $character): int
+    {
+        return $character->getProperty(self::DAY_ATTACK) === $this->day($character)
+            ? max(1, (int) $character->getProperty(self::ATTACK_COUNT, 1))
+            : 0;
     }
 
     private function roomPaid(Character $character): bool

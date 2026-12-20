@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace LotGD2\Tests\Game\Rest;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
 use LotGD2\Entity\Action;
 use LotGD2\Entity\ActionGroup;
 use LotGD2\Entity\Mapped\Character;
@@ -11,15 +12,21 @@ use LotGD2\Entity\Mapped\Scene;
 use LotGD2\Entity\Mapped\Stage;
 use LotGD2\Entity\Mapped\User;
 use LotGD2\Game\GameStateService;
+use LotGD2\Game\Campaign\CampaignContent;
 use LotGD2\Game\GameTime\NewDay;
 use LotGD2\Game\Handler\EquipmentHandler;
 use LotGD2\Game\Handler\HealthHandler;
+use LotGD2\Game\Handler\DragonCounterHandler;
+use LotGD2\Game\Handler\HandlerRegistry;
 use LotGD2\Game\Handler\StatsHandler;
 use LotGD2\Game\Handler\WealthHandler;
 use LotGD2\Game\Scene\SceneTemplate\PoliticalInnTemplate;
 use LotGD2\Repository\CharacterRepository;
 use LotGD2\Game\Random\DiceBagInterface;
 use LotGD2\Game\Rest\CampaignRest;
+use LotGD2\Game\Rest\PvpOutcome;
+use LotGD2\Game\Social\CharacterMail;
+use LotGD2\Repository\SceneRepository;
 use LotGD2\Game\Stage\ActionService;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -32,7 +39,7 @@ final class CampaignRestTest extends TestCase
         $db = $this->createMock(Connection::class);
         $db->expects(self::once())->method('insert')->with('campaign_sleep',
             self::callback(static fn (array $row) => $row['shelter'] === 'fields' && $row['character_id'] === 4));
-        $db->expects(self::once())->method('fetchOne')->willReturn(6);
+        $db->expects(self::once())->method('fetchAssociative')->willReturn(['raided' => 1, 'raid_loss' => 6]);
         $db->expects(self::once())->method('delete')->with('campaign_sleep', ['character_id' => 4]);
         $rest = $this->service($db);
         $stage = $this->stage('village');
@@ -104,12 +111,16 @@ final class CampaignRestTest extends TestCase
         $db->expects(self::exactly(2))->method('fetchAssociative')->with(self::stringContains('FOR UPDATE'), [12])->willReturn([
             'account_id' => 7, 'level' => 4, 'shelter' => 'room', 'started_at' => time(), 'raided' => 0,
         ]);
-        $db->expects(self::once())->method('update')->with('campaign_sleep', ['raided' => 1, 'raid_loss' => 6], ['character_id' => 12]);
+        $db->expects(self::once())->method('update')->with('campaign_sleep', ['raided' => 1, 'raid_loss' => 0], ['character_id' => 12]);
         $dice = $this->createMock(DiceBagInterface::class);
         $dice->expects(self::once())->method('throw')->with(6)->willReturn(6);
         $rivals = $this->createStub(CharacterRepository::class);
-        $rivals->method('find')->willReturn(new Character(name: 'Rival', level: 4,
-            properties: [HealthHandler::HealthPropertyName => 3]));
+        $defender = new Character(name: 'Rival', level: 4, properties: [
+            HealthHandler::HealthPropertyName => 3, HealthHandler::Turns => 6,
+            StatsHandler::ExperiencePropertyName => 800, WealthHandler::GoldPropertyName => 37,
+            'bank' => ['defaults' => 921],
+        ]);
+        $rivals->method('find')->willReturn($defender);
         $wealth = new WealthHandler($this->createStub(GameStateService::class), null);
         $rest = $this->service($db, $dice, $wealth, $rivals);
         $stage = $this->stage('inn');
@@ -124,11 +135,15 @@ final class CampaignRestTest extends TestCase
         self::assertSame(['Attack', 'Withdraw'], $this->labels($stage));
         $this->runAction($rest, $stage, $this->action($stage, 'Attack'));
         self::assertFalse($rest->isDueling($stage));
-        self::assertStringContainsString('earned 20 experience', $stage->paragraphs['lots.rest.message']->text);
+        self::assertStringContainsString('earned 135 experience', $stage->paragraphs['lots.rest.message']->text);
         self::assertSame(8, $stage->owner->getProperty(HealthHandler::Turns));
-        $this->runAction($rest, $stage, $raid);
-        self::assertSame(9, $wealth->getGold($stage->owner));
-        self::assertStringContainsString('already used', $stage->paragraphs['lots.rest.message']->text);
+        self::assertSame(46, $wealth->getGold($stage->owner));
+        self::assertSame(0, $wealth->getGold($defender));
+        self::assertSame(6, $defender->getProperty(HealthHandler::Turns));
+        self::assertSame(3, $defender->getProperty(HealthHandler::HealthPropertyName));
+        self::assertSame(800, $defender->getProperty(StatsHandler::ExperiencePropertyName));
+        self::assertSame(['defaults' => 921], $defender->getProperty('bank'));
+        self::assertSame(1, $stage->owner->getProperty('lots.restAttacksUsed'));
     }
 
     public function testRivalWhoWakesBeforeNextRoundCannotBeHit(): void
@@ -151,7 +166,7 @@ final class CampaignRestTest extends TestCase
         self::assertSame(8, $stage->owner->getProperty(HealthHandler::Turns));
     }
 
-    public function testRoundsUseRivalAttackAndLeaveYouAbleToPlay(): void
+    public function testLosingAsTheChallengerSendsYouToPurgatory(): void
     {
         $db = $this->createMock(Connection::class);
         $db->expects(self::exactly(3))->method('fetchAssociative')->willReturn([
@@ -174,8 +189,37 @@ final class CampaignRestTest extends TestCase
         self::assertSame(5, $stage->owner->getProperty(HealthHandler::HealthPropertyName));
         $this->runAction($rest, $stage, $this->action($stage, 'Attack'));
         self::assertFalse($rest->isDueling($stage));
-        self::assertSame(1, $stage->owner->getProperty(HealthHandler::HealthPropertyName));
-        self::assertContains('Sleep in the fields', $this->labels($stage));
+        self::assertSame(0, $stage->owner->getProperty(HealthHandler::HealthPropertyName));
+        self::assertSame(['Enter Political Purgatory'], $this->labels($stage));
+        self::assertSame(8, $stage->owner->getProperty(HealthHandler::Turns));
+    }
+
+    public function testThreeSeparatePlayerAttemptsCapAndResetWithoutUsingWildernessTurns(): void
+    {
+        $db = $this->createMock(Connection::class);
+        $db->expects(self::exactly(4))->method('fetchAssociative')->willReturn([
+            'account_id' => 7, 'level' => 4, 'shelter' => 'fields', 'started_at' => time(), 'raided' => 0,
+        ]);
+        $rivals = $this->createStub(CharacterRepository::class);
+        $rivals->method('find')->willReturn(new Character(name: 'Rival', level: 4));
+        $stage = $this->stage('village');
+        $stage->owner->setProperty(HealthHandler::Turns, 0);
+        $rest = $this->service($db, rivals: $rivals);
+        $raid = new Action($stage->scene, parameters: ['lots.rest' => 'raid-fields', 'lots.restTarget' => 12]);
+        for ($i = 1; $i <= 3; ++$i) {
+            $this->runAction($rest, $stage, $raid);
+            self::assertTrue($rest->isDueling($stage));
+            self::assertSame($i, $stage->owner->getProperty('lots.restAttacksUsed'));
+            $this->runAction($rest, $stage, $this->action($stage, 'Withdraw'));
+        }
+        $this->runAction($rest, $stage, $raid);
+        self::assertFalse($rest->isDueling($stage));
+        self::assertStringContainsString('used all three', $stage->paragraphs['lots.rest.message']->text);
+        $stage->owner->setProperty(NewDay::LastNewDayProperty, 102);
+        $this->runAction($rest, $stage, $raid);
+        self::assertTrue($rest->isDueling($stage));
+        self::assertSame(1, $stage->owner->getProperty('lots.restAttacksUsed'));
+        self::assertSame(0, $stage->owner->getProperty(HealthHandler::Turns));
     }
 
     public function testStaleOrSameAccountTargetDoesNotCostATurn(): void
@@ -196,11 +240,23 @@ final class CampaignRestTest extends TestCase
     private function service(Connection $db, ?DiceBagInterface $dice = null,
         ?WealthHandler $wealth = null, ?CharacterRepository $rivals = null): CampaignRest
     {
-        return new CampaignRest($db, new HealthHandler($this->createStub(GameStateService::class), null),
-            new StatsHandler(null, $this->createStub(EquipmentHandler::class)),
-            $dice ?? $this->createStub(DiceBagInterface::class), new ActionService(),
-            $wealth ?? new WealthHandler($this->createStub(GameStateService::class), null),
-            $rivals ?? $this->createStub(CharacterRepository::class));
+        $state = $this->createStub(GameStateService::class);
+        $health = new HealthHandler($state, null);
+        $stats = new StatsHandler(null, $this->createStub(EquipmentHandler::class));
+        $dice ??= $this->createStub(DiceBagInterface::class);
+        $wealth ??= new WealthHandler($state, null);
+        $rivals ??= $this->createStub(CharacterRepository::class);
+        $em = $this->createStub(EntityManagerInterface::class);
+        $em->method('find')->willReturnCallback(static fn ($class, $id) => $rivals->find($id));
+        $scenes = $this->createStub(SceneRepository::class);
+        $graveyard = new Scene(title: 'Political Purgatory');
+        $graveyard->setProperty('lots.location', 'graveyard');
+        (new \ReflectionProperty(Scene::class, 'id'))->setRawValue($graveyard, 2);
+        $scenes->method('findByTag')->willReturn([$graveyard]);
+        $registry = new HandlerRegistry();
+        $registry->addHandler(DragonCounterHandler::class, new DragonCounterHandler(null, null, null, $health, $stats, new ActionService()));
+        $pvp = new PvpOutcome($em, $wealth, $stats, new CampaignContent($registry, $dice), new CharacterMail($db), $scenes);
+        return new CampaignRest($db, $health, $stats, $dice, new ActionService(), $wealth, $rivals, $pvp);
     }
 
     private function stage(string $place): Stage
