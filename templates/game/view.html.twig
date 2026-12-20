@@ -2,13 +2,16 @@
 
 {% block stylesheets %}
     {{ parent() }}
-    <script src="{{ asset('lots/shortcuts.js') }}" defer></script>
+    <script src="{{ asset('lots/shortcuts.js', 'lots') }}" defer></script>
 {% endblock %}
+
+{% block body_attributes %} class="lots-gamepage lots-stage-page"{% endblock %}
 
 {% block lots_skip_target %}lots-scene{% endblock %}
 
 {% block lots_navigation %}
     <a href="{{ path('lotgd_main') }}">Characters</a>
+    <button type="button" data-lots-shortcuts-toggle aria-pressed="true" hidden>Classic shortcuts</button>
 {% endblock %}
 
 {% block body %}

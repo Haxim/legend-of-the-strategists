@@ -19,7 +19,7 @@ final class LotsAssetVersion implements VersionStrategyInterface
 
     public function getVersion(string $path): string
     {
-        if (!in_array($path, ['lots/game.css', 'lots/theme.js'], true)) {
+        if (!in_array($path, ['lots/game.css', 'lots/theme.js', 'lots/shortcuts.js'], true)) {
             return '';
         }
 

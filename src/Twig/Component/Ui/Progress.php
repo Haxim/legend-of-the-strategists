@@ -10,6 +10,7 @@ use Symfony\UX\TwigComponent\Attribute\ExposeInTemplate;
 class Progress
 {
     public ?string $label = null;
+    public ?string $accessibleLabel = null;
     public int|float $min = 0;
     public int|float $max;
     public int|float $current;

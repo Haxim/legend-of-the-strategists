@@ -277,9 +277,14 @@ class CampaignRest
         if ($place === 'fields' && $this->idle !== null && !$this->idle->materialize($character, $target)) {
             return 'That rival is no longer available. No money or player fight spent.';
         }
-        $row = $this->availableSleeper($character, $place, $target);
+        $tooLow = false;
+        $row = $this->availableSleeper($character, $place, $target, $tooLow);
         $rival = $row ? $this->characters->find($target) : null;
-        if (!$row || !$rival || $rival->level < self::minimumTargetLevel($character->level)
+        if ($tooLow || ($rival !== null && $rival->level < self::minimumTargetLevel($character->level))) {
+            return $place === 'room' ? 'No. Pick on someone your own size.'
+                : 'Your campaign manager pulls you aside. “Punching down is lousy optics.”';
+        }
+        if (!$row || !$rival
             || $this->health->getHealth($rival) <= 0
         ) {
             return 'That rival is no longer available. No money or player fight spent.';
@@ -391,17 +396,22 @@ class CampaignRest
         $this->offer($stage, 'Withdraw', 'duel-flee');
     }
 
-    private function availableSleeper(Character $character, string $place, int $target): ?array
+    private function availableSleeper(Character $character, string $place, int $target, ?bool &$tooLow = null): ?array
     {
         $row = $this->db->fetchAssociative(
             'SELECT account_id, level, shelter, started_at, raided, challenger_id, challenge_until FROM campaign_sleep WHERE character_id = ? FOR UPDATE',
             [$target],
         );
-        return (!$row || (int) $row['account_id'] === $character->account->getId()
+        if (!$row || (int) $row['account_id'] === $character->account->getId()
             || ($row['shelter'] !== $place && !($place === 'fields' && $row['shelter'] === IdleFieldSleep::SHELTER))
-            || $character->level < self::FIRST_PVP_LEVEL || (int) $row['level'] < self::minimumTargetLevel($character->level)
-            || (int) $row['started_at'] < time() - self::RAID_WINDOW || (int) $row['raided'] !== 0)
-            ? null : $row;
+            || $character->level < self::FIRST_PVP_LEVEL
+            || (int) $row['started_at'] < time() - self::RAID_WINDOW || (int) $row['raided'] !== 0
+        ) {
+            return null;
+        }
+
+        $tooLow = (int) $row['level'] < self::minimumTargetLevel($character->level);
+        return $tooLow ? null : $row;
     }
 
     private function displayName(?string $name): string

@@ -60,7 +60,8 @@ final class CharacterCreationTest extends WebTestCase
             foreach (['corey_hogan', 'Carter'] as $reserved) {
                 $submit($reserved);
                 self::assertResponseStatusCodeSame(422);
-                self::assertSelectorTextContains('.modal-body', 'That name is reserved');
+                self::assertSelectorTextContains('.modal-body', 'That name’s spoken for. Pick another.');
+                self::assertSelectorExists('#character_name[aria-invalid="true"][aria-describedby~="character_name_error1"]');
                 self::assertSame(0, $em->getRepository(Character::class)->count([]));
             }
 

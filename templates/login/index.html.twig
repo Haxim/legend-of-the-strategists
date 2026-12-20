@@ -25,7 +25,7 @@
                     <button type="submit" class="lots-control lots-control-primary">Sign in with Discord</button>
                 </form>
             {% else %}
-                <form action="{{ path('lotgd_login') }}" method="post" class="lots-login-form">
+                <form action="{{ path('lotgd_login') }}" method="post" class="lots-login-form" data-turbo="false">
                     <label for="username">Email</label>
                     <input type="email" id="username" name="_username" autocomplete="username" value="{{ last_username }}" required>
 

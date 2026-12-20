@@ -1,4 +1,18 @@
 {%- block form_row -%}
+    {%- set descriptions = [] -%}
+    {%- if help -%}
+        {%- set descriptions = [id ~ '_help'] -%}
+    {%- endif -%}
+    {%- if errors|length -%}
+        {%- set descriptions = descriptions|merge(errors|map((_, index) => id ~ '_error' ~ (index + 1))) -%}
+    {%- endif -%}
+    {%- set widgetAttrs = attr -%}
+    {%- if descriptions|length -%}
+        {%- set widgetAttrs = widgetAttrs|merge({'aria-describedby': [attr['aria-describedby']|default(''), descriptions|join(' ')]|join(' ')|trim}) -%}
+    {%- endif -%}
+    {%- if errors|length -%}
+        {%- set widgetAttrs = widgetAttrs|merge({'aria-invalid': 'true'}) -%}
+    {%- endif -%}
     <div class="form-grid">
         <div class="col-label">
             {{ form_label(form) }}
@@ -6,7 +20,7 @@
         <div class="col-input">
             {{ form_help(form) }}
             {{ form_errors(form) }}
-            {{ form_widget(form) }}
+            {{ form_widget(form, {attr: widgetAttrs}) }}
         </div>
     </div>
 {%- endblock -%}

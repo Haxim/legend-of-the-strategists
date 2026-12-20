@@ -314,6 +314,11 @@ final class CampaignRestTest extends TestCase
                 $this->runAction($rest, $stage, new Action($stage->scene,
                     parameters: ['lots.rest' => 'raid-' . $place, 'lots.restTarget' => 12]));
                 self::assertFalse($rest->isDueling($stage));
+                self::assertSame(
+                    $place === 'room' ? 'No. Pick on someone your own size.'
+                        : 'Your campaign manager pulls you aside. “Punching down is lousy optics.”',
+                    $stage->paragraphs['lots.rest.message']->text,
+                );
                 self::assertSame(10000, $wealth->getGold($stage->owner));
                 self::assertNull($stage->owner->getProperty('lots.restAttacksUsed'));
             }

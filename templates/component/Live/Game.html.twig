@@ -1,4 +1,4 @@
-<div {{ attributes.defaults(stimulus_controller('tooltip')) }}>
+<div {{ attributes.defaults(stimulus_controller('tooltip')|stimulus_controller('stage-access')|merge({class: 'lots-stage-root'})) }}>
     {% set stage = this.stage %}
     {% set stats = this.charStats %}
     {% set boardLocation = this.boardLocation(stage) %}
@@ -6,10 +6,11 @@
     {% set fightActions = duel ? (stage.actionGroups['lotgd.actionGroup.empty'].actions ?? [])
         : (stage.actionGroups['lotgd2.actionGroup.battle'].actions ?? []) %}
 
+    <p class="lots-visually-hidden" role="status" aria-atomic="true" data-live-ignore data-lots-stage-status></p>
     <div class="lots-layout">
         <main id="lots-scene" class="lots-scene" tabindex="-1">
             <header class="lots-scene-header">
-                <h1>{{ stage.title }}</h1>
+                <h1 id="lots-scene-title" tabindex="-1">{{ stage.title }}</h1>
                 <a class="lots-jump-actions" href="#lots-actions">Jump to actions</a>
             </header>
             {% if fightActions is not empty %}
@@ -25,9 +26,9 @@
                     </ul>
                 </nav>
             {% endif %}
-            <div class="lots-scene-body">
+            <div class="lots-scene-body" tabindex="0" role="region" aria-label="Scene details">
                 {% if this.actionNotice %}
-                    <p class="lots-notice" role="status">{{ this.actionNotice }}</p>
+                    <p class="lots-notice">{{ this.actionNotice }}</p>
                 {% endif %}
                 {% for paragraph in stage.paragraphs %}
                     {% do [component_name, component_vars] = paragraph|getComponent %}
@@ -70,47 +71,39 @@
 
         <aside id="lots-actions" class="lots-actions" aria-labelledby="lots-actions-title" tabindex="-1" data-lots-shortcut-scope>
             <h2 class="lots-panel-title" id="lots-actions-title">Actions</h2>
-            <nav aria-label="Scene actions">
-                {% if stage.getProperty('lots.challengeWaiting') %}
-                    <a class="lots-board-link" href="{{ path('lotgd_game_stage', {character: character.id}) }}">Refresh challenge</a>
-                {% endif %}
-                {% set quickSleep = stage.actionGroups['lots.rest.quick'].actions ?? [] %}
-                {% if quickSleep is not empty %}
-                    <h3 class="lots-action-group">Rest &amp; Leave</h3>
-                    <ul>
-                        {% for action in quickSleep %}
-                            <twig:Action :action="action" :character="character" />
-                        {% endfor %}
-                    </ul>
-                {% endif %}
-                {% set ungrouped = stage.actionGroups['lotgd.actionGroup.empty'].actions ?? [] %}
-                {% if ungrouped is not empty %}
-                    <ul{% if duel %} class="lots-desktop-fight"{% endif %}>
-                        {% for action in ungrouped %}
-                            <twig:Action :action="action" :character="character" />
-                        {% endfor %}
-                    </ul>
-                {% endif %}
-                {% for group in stage.actionGroups|filter(g => g.actions is not empty and g.id not in ['lotgd.actionGroup.empty', 'lotgd.actionGroup.hidden', 'lots.shop.discordStock', 'lots.rest.quick'])|sort((a, b) => a.weight <=> b.weight) %}
-                    {% set fightClass = group.id == 'lotgd2.actionGroup.battle' ? ' lots-desktop-fight' : '' %}
-                    {% if group.title %}<h3 class="lots-action-group{{ fightClass }}">{{ group.title }}</h3>{% endif %}
-                    <ul{% if fightClass %} class="lots-desktop-fight"{% endif %}>
-                        {% for action in group.actions %}
-                            <twig:Action :action="action" :character="character" />
-                        {% endfor %}
-                    </ul>
-                {% else %}
-                    {% if ungrouped is empty and quickSleep is empty and not stage.getProperty('lots.challengeWaiting') %}<p class="lots-no-actions">No actions available.</p>{% endif %}
+            {% set squarePrimary = [] %}
+            {% if stage.title == 'The Public Square' and stage.paragraphs['lots.rest.message'] is not defined %}
+                {% set squareRefs = ['lots.location.forest', 'lots.rest.list-fields', 'lots.location.training',
+                    'lots.location.bank', 'lots.location.inn', 'lots.rest.sleep'] %}
+                {% set squareActions = [] %}
+                {% for group in stage.actionGroups %}
+                    {% for action in group.actions %}
+                        {% if action.reference in squareRefs %}
+                            {% set squareActions = squareActions|merge({(action.reference): action}) %}
+                        {% endif %}
+                    {% endfor %}
                 {% endfor %}
-                {% if this.presenceAvailable(stage) %}
-                    <a class="lots-board-link" href="{{ path('lots_player_presence', {character: character.id}) }}">👥 Who's Around</a>
-                {% endif %}
-                {% set unreadMail = this.unreadMail() %}
-                <a class="lots-board-link" href="{{ path('lots_character_mail', {character: character.id}) }}">✉️ Mail{% if unreadMail %} ({{ unreadMail }} unread){% endif %}</a>
-                {% if boardLocation %}
-                    <a class="lots-board-link" href="{{ path('lots_comment_board', {character: character.id, location: boardLocation}) }}">💬 {{ this.boardLabel(boardLocation) }}</a>
-                {% endif %}
-            </nav>
+                {% set squarePrimary = squareRefs|filter(ref => squareActions[ref] is defined)|map(ref => squareActions[ref]) %}
+            {% endif %}
+            {% if squarePrimary is not empty %}
+                <div class="lots-square-desktop">{{ include('component/Live/_GameActions.html.twig', {excludedReferences: []}) }}</div>
+                <div class="lots-square-mobile">
+                    <nav aria-label="Quick actions">
+                        <ul>
+                            {% for action in squarePrimary %}
+                                <twig:Action :action="action" :character="character" />
+                            {% endfor %}
+                        </ul>
+                    </nav>
+                    <details class="lots-square-more">
+                        <summary>More actions</summary>
+                        <div class="lots-square-popover">{{ include('component/Live/_GameActions.html.twig', {excludedReferences: squareRefs}) }}</div>
+                    </details>
+                </div>
+            {% else %}
+                {{ include('component/Live/_GameActions.html.twig', {excludedReferences: []}) }}
+            {% endif %}
+
         </aside>
 
         <aside class="lots-stats" aria-labelledby="lots-stats-title">
@@ -133,11 +126,27 @@
                     {% endif %}
                 {% endfor %}
             </div>
-            <dl class="lots-details">
-                {% for stat in ['attack', 'defense', 'gold', 'capital', 'weapon', 'armor', 'wins'] %}
-                    <div><dt>{{ stats[stat][0] }}</dt><dd>{{ stats[stat][1] }}</dd></div>
-                {% endfor %}
-            </dl>
+            {% set characterDetails %}
+                <dl class="lots-details">
+                    {% for stat in ['attack', 'defense', 'gold', 'capital', 'weapon', 'armor', 'wins'] %}
+                        <div><dt>{{ stats[stat][0] }}</dt><dd>{{ stats[stat][1] }}</dd></div>
+                    {% endfor %}
+                </dl>
+            {% endset %}
+            <div class="lots-desktop-character-details">{{ characterDetails }}</div>
+            <details class="lots-mobile-character-details">
+                <summary>Stats</summary>
+                <div class="lots-mobile-character-popover">
+                    <div class="lots-character">
+                        <h3>{{ stats.name[1] }}</h3>
+                        <p>Level {{ stats.level[1] }} · {{ stats.career[1] }}{% if stats.race[1] %} · {{ stats.race[1] }}{% endif %}</p>
+                        {% if character.getProperty('lots.emergencyEndorsement') == true %}
+                            <p class="lots-kicker">Emergency Blizzard ready</p>
+                        {% endif %}
+                    </div>
+                    {{ characterDetails }}
+                </div>
+            </details>
         </aside>
     </div>
 </div>

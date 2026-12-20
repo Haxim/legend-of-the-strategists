@@ -5,7 +5,7 @@
     <div class="label">{{ label }}</div>
     {% endif %}
 
-    <div class="progress">
+    <div class="progress"{% if accessibleLabel %} role="progressbar" aria-label="{{ accessibleLabel }}" aria-valuemin="{{ min }}" aria-valuemax="{{ max }}" aria-valuenow="{{ max(min, min(max, current)) }}"{% endif %}>
         <div class="bar {{ this.color }}" style="width: {{ barLength*100|round(2) }}%;">&nbsp;</div>
         <div class="meter-text">
             {{ text }}

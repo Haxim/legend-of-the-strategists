@@ -7,7 +7,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 final readonly class ReservedCharacterNames
 {
-    public const string MESSAGE = 'That name is reserved for The Strategists cast or an in-game character. Try a different one.';
+    public const string MESSAGE = 'That name’s spoken for. Pick another.';
 
     /** Keys are deployment configuration keys; aliases are normalized full-name matches. */
     private const array ALIASES = [
