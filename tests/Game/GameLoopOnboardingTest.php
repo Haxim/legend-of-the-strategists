@@ -152,6 +152,20 @@ class GameLoopOnboardingTest extends TestCase
         self::assertSame($scene, $loop->getStage($character)->scene);
     }
 
+    public function testSavedPurgatoryNoticeNoLongerMentionsTurns(): void
+    {
+        $character = new Character();
+        $scene = new Scene(title: 'Political Purgatory');
+        $scene->setProperty('lots.location', 'graveyard');
+        $character->stage = $stage = new Stage(owner: $character, scene: $scene);
+        $id = 'lotgd2.paragraph.fightTemplate.tooTired';
+        $stage->addParagraph(new Paragraph(id: $id, text: 'You are out of relevance or exile turns.'));
+        $loop = $this->loop($this->createStub(SceneRenderer::class),
+            $this->createStub(NewDay::class), $this->createStub(EntityManagerInterface::class));
+        self::assertStringNotContainsString('exile turns', $loop->getStage($character)->paragraphs[$id]->text);
+        self::assertStringContainsString('relevance', $stage->paragraphs[$id]->text);
+    }
+
     private function loop(SceneRenderer $renderer, NewDay $newDay, EntityManagerInterface $manager): GameLoop
     {
         $kernel = $this->createStub(Kernel::class);

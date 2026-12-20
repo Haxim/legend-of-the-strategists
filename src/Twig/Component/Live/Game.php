@@ -59,7 +59,7 @@ class Game extends AbstractController
     }
 
     /**
-     * @return array<array{string}|array{string, mixed}|array{string, numeric, numeric}>
+     * @return array<array{string}|array{string, mixed}|array{string, numeric, numeric}|null>
      */
     #[ExposeInTemplate]
     public function getCharStats(): array
@@ -80,8 +80,7 @@ class Game extends AbstractController
             "race" => ["Party Alignment", $this->handlerRegistry->get(RaceHandler::class)->getRaceName($this->character)],
             "level" => ["Level", $this->character->level],
             "experience" => ["Experience", $this->handlerRegistry->get(StatsHandler::class)->getExperience($this->character), $this->handlerRegistry->get(StatsHandler::class)->getRequiredExperience($this->character)],
-            "turns" => $exile === null ? ["Turns", $health->getTurns($this->character), $health->getMaxTurns($this->character)]
-                : ["Exile turns", $exile['turns'], $exile['turnMax']],
+            "turns" => $exile === null ? ["Turns", $health->getTurns($this->character), $health->getMaxTurns($this->character)] : null,
             "health" => $exile === null ? ["Credibility", $health->getHealth($this->character), $health->getMaxHealth($this->character)]
                 : ["Relevance", $exile['hp'], $exile['max']],
             ["Stats"],

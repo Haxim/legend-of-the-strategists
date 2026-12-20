@@ -49,6 +49,7 @@ class FightTemplate implements SceneTemplateInterface
     use DefaultSceneTemplate;
     use DefaultFightTrait { onFightWon as private applyFightWin; onFightLost as private applyFightLoss; }
 
+    public const string ExileExhaustedText = "There’s nothing more to fight for here this news cycle. Restore your relevance, make a comeback, or wait for the next cycle.";
     const string ActionGroupSearch = "lotgd2.actionGroup.fightTemplate.search";
 
     public function __construct(
@@ -138,7 +139,7 @@ class FightTemplate implements SceneTemplateInterface
                 new Paragraph(
                     id: "lotgd2.paragraph.fightTemplate.tooTired",
                     text: $exile
-                        ? "You are out of relevance or exile turns. If you can’t get back in the headlines or make a comeback, wait for the next news cycle."
+                        ? self::ExileExhaustedText
                         : ($battleText["no_turns"] ?? "You are too tired to search the forest any longer today. Perhaps tomorrow you will have more energy."),
                 )
             ];

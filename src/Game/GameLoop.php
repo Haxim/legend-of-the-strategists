@@ -11,12 +11,14 @@ use LotGD2\Entity\Battle\BattleState;
 use LotGD2\Entity\Mapped\Character;
 use LotGD2\Entity\Mapped\Scene;
 use LotGD2\Entity\Mapped\Stage;
+use LotGD2\Entity\Paragraph;
 use LotGD2\Event\StageChangeEvent;
 use LotGD2\Game\Error\InvalidActionError;
 use LotGD2\Game\GameTime\NewDay;
 use LotGD2\Game\Rest\CampaignRest;
 use LotGD2\Game\Scene\SceneRenderer;
 use LotGD2\Game\Scene\SceneTemplate\DragonTemplate;
+use LotGD2\Game\Scene\SceneTemplate\FightTemplate;
 use LotGD2\Game\Scene\SceneTemplate\PoliticalInnTemplate;
 use LotGD2\Game\Scene\SceneTemplate\SceneTemplateInterface;
 use LotGD2\Game\Stage\ActionService;
@@ -109,6 +111,13 @@ class GameLoop
             $this->save($stage);
         } elseif ($this->rest->addActions($stage) || $created) {
             $this->save($stage);
+        }
+
+        $oldExileText = $stage->paragraphs['lotgd2.paragraph.fightTemplate.tooTired'] ?? null;
+        if ($stage->scene?->getProperty('lots.location') === 'graveyard' && $oldExileText !== null
+            && str_starts_with($oldExileText->text, 'You are out of relevance or exile turns.')
+        ) {
+            $stage->addParagraph(new Paragraph(id: $oldExileText->id, text: FightTemplate::ExileExhaustedText));
         }
 
         return $stage;
