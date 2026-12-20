@@ -54,7 +54,7 @@ class CampaignRest
     // Called after normal scene rendering, or once for a saved pre-feature stage.
     public function addActions(Stage $stage): bool
     {
-        if ($stage->getProperty('lots.restMenu') === 2 || $this->isDueling($stage) || $stage->attachments || !isset($stage->actionGroups[ActionGroup::EMPTY])
+        if (PoliticalInnTemplate::isTalkingShop($stage) || $stage->getProperty('lots.restMenu') === 2 || $this->isDueling($stage) || $stage->attachments || !isset($stage->actionGroups[ActionGroup::EMPTY])
             || !in_array($this->location($stage), ['village', 'inn'], true)
             || $stage->owner?->id === null || $stage->owner->account?->getId() === null
             || $this->health->getHealth($stage->owner) <= 0

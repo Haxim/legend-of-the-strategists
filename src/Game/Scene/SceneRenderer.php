@@ -79,11 +79,11 @@ readonly class SceneRenderer
         Scene $scene,
     ): Stage {
         $stage->scene = $scene;
-        $stage->title = $scene->title;
+        $location = $scene->getProperty('lots.location');
+        $copy = $this->content?->liveLocationCopy($location);
+        $stage->title = $location === 'training' ? ($copy['name'] ?? $scene->title) : $scene->title;
 
         $stage->clear();
-
-        $copy = $this->content?->liveLocationCopy($scene->getProperty('lots.location'));
         $stage->addParagraph(new Paragraph(
             id: Stage::SceneText,
             text: $copy['description'] ?? $scene->description,
@@ -142,6 +142,9 @@ readonly class SceneRenderer
         }
         if ($key !== null) {
             $action->reference = "lots.location." . $key;
+            if ($key === 'training') {
+                $action->title = $this->content?->liveLocationCopy($key)['name'] ?? $action->title;
+            }
         }
         return $add ? $action : null;
     }

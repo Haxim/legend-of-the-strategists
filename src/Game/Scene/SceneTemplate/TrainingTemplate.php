@@ -156,12 +156,31 @@ class TrainingTemplate implements SceneTemplateInterface
 
             $sceneParagraph = $this->stage->paragraphs[Stage::SceneText] ?? null;
             $sceneParagraph->addContext("master", $master->name);
+            if ($this->scene->getProperty('lots.location') === 'training') {
+                $this->showLevelProgress($master->name);
+            }
 
             $context = $this->getContext();
             array_walk($context, function ($value, $key) use ($sceneParagraph) {
                 $sceneParagraph->addContext($key, $value);
             });
         }
+    }
+
+    private function showLevelProgress(string $mentor): void
+    {
+        $stats = $this->handlerRegistry->get(StatsHandler::class);
+        $xp = $stats->getExperience($this->character);
+        $required = $stats->getRequiredExperience($this->character);
+        $next = $this->character->level + 1;
+        $status = $this->getSeenMaster($this->character) ? 'You’ve already attempted training this news cycle.'
+            : ($xp >= $required ? 'You’re ready to challenge your mentor. Win to level up.'
+                : sprintf('Earn %d more XP before challenging your mentor.', $required - $xp));
+        $this->stage->addParagraph(new Paragraph(id: 'lots.training.progress',
+            text: sprintf('Level %d → %d: %d / %d XP. Mentor: %s. %s',
+                $this->character->level, $next, $xp, $required, $mentor, $status),
+            kwargs: ['plainText' => true],
+        ));
     }
 
     public function askAction(): void
@@ -375,7 +394,8 @@ class TrainingTemplate implements SceneTemplateInterface
         ));
         $actionGroup->addAction(new Action(
             $scene,
-            title: "Challenge your mentor",
+            title: $scene->getProperty('lots.location') === 'training'
+                ? 'Challenge mentor to level up' : 'Challenge your mentor',
             parameters: ["op" => "challenge"],
             reference: self::ActionChallenge,
         ));

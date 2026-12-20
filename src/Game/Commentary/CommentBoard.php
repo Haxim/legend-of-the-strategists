@@ -7,6 +7,7 @@ use Doctrine\DBAL\Connection;
 use LotGD2\Entity\Battle\BattleState;
 use LotGD2\Entity\Mapped\Character;
 use LotGD2\Entity\Mapped\Stage;
+use LotGD2\Game\Scene\SceneTemplate\PoliticalInnTemplate;
 
 final readonly class CommentBoard
 {
@@ -28,7 +29,7 @@ final readonly class CommentBoard
 
     public function location(?Stage $stage): ?string
     {
-        if ($stage?->getProperty('lots.sleeping') || $stage?->getProperty('lots.restDuel')) {
+        if ($stage?->getProperty('lots.sleeping') || $stage?->getProperty('lots.restDuel') || PoliticalInnTemplate::isTalkingShop($stage)) {
             return null;
         }
         foreach ($stage?->attachments ?? [] as $attachment) {

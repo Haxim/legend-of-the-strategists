@@ -73,7 +73,7 @@
     },
     {
       "upstream_key": "training",
-      "name": "The Backroom",
+      "name": "Campaign Training",
       "description": "Zain Velji has a rundown and a timer. He puts you in the chair and asks for a short answer. You can see three follow-ups pencilled in under your name.",
       "proprietor": "Zain Velji",
       "mentor_review": "Zain calls it a lightning round. He turns your notes over and asks what you’d actually do.",
@@ -188,7 +188,7 @@
       "shop_talk_topics": {
         "shop-training": {
           "label": "How do I level up?",
-          "answer": "“Go to the Backroom and ask your mentor. They’ll tell you exactly how much experience you need. When you’ve got it, challenge them. Don’t ask me to put in a word.”"
+          "answer": "“Go to Campaign Training. It tells you how much experience you’ve got and how much you still need. Once you’re ready, challenge your mentor. Don’t ask me to put in a word.”"
         },
         "shop-capital": {
           "label": "What’s Political Capital good for?",

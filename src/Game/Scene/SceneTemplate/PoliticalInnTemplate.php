@@ -12,6 +12,7 @@ use LotGD2\Game\GameTime\NewDay;
 use LotGD2\Game\Handler\CharmHandler;
 use LotGD2\Game\Handler\WealthHandler;
 use LotGD2\Game\Random\DiceBagInterface;
+use LotGD2\Game\Stage\ActionService;
 use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
 
 #[Autoconfigure(public: true)]
@@ -19,7 +20,8 @@ final class PoliticalInnTemplate implements SceneTemplateInterface
 {
     use DefaultSceneTemplate;
 
-    public const int VERSION = 4;
+    public const int VERSION = 5;
+    public const string TALK_SHOP = 'lots.innTalkShop';
 
     private const array RAPPORT = [
         'introduce' => [2, 4],
@@ -34,12 +36,19 @@ final class PoliticalInnTemplate implements SceneTemplateInterface
         private readonly WealthHandler $wealth,
         private readonly DiceBagInterface $dice,
         private readonly InnPastimes $pastimes,
+        private readonly ActionService $actions,
     ) {
     }
 
     public static function roomPrice(int $level): int
     {
         return (int) round($level * (10 + log($level)));
+    }
+
+    public static function isTalkingShop(?Stage $stage): bool
+    {
+        return $stage?->scene?->getProperty('lots.location') === 'inn'
+            && $stage->getProperty(self::TALK_SHOP) === true;
     }
 
     public function onSceneChange(): void
@@ -56,15 +65,22 @@ final class PoliticalInnTemplate implements SceneTemplateInterface
         $day = $this->character->getProperty(NewDay::LastNewDayProperty, 0);
         $used = $this->character->getProperty('lots.networkDay', -1) === $day;
 
-        if ($operation === 'chester') {
-            $this->describe('chester', $dialogue['chester_greeting']);
-        } elseif ($operation === 'socialize' || (is_string($operation) && isset($dialogue['shop_talk_topics'][$operation]))) {
+        $talkingShop = $operation === 'socialize' || (is_string($operation) && isset($dialogue['shop_talk_topics'][$operation]));
+        $this->stage->setProperty(self::TALK_SHOP, $talkingShop);
+        if ($talkingShop) {
+            $this->actions->resetActionGroups($this->stage);
             $this->describe('chester', $dialogue['shop_talk_topics'][$operation]['answer'] ?? $dialogue['chester_talk_shop']);
             foreach ($dialogue['shop_talk_topics'] as $topic => $copy) {
                 if ($topic !== $operation) {
                     $this->offer($copy['label'], $topic);
                 }
             }
+            $this->offer('Back to the bar', 'back-to-bar');
+            return;
+        }
+
+        if ($operation === 'chester') {
+            $this->describe('chester', $dialogue['chester_greeting']);
         } elseif ($operation === 'annalise') {
             $this->describe('annalise', $dialogue['greeting']);
             if (!$used) {

@@ -52,6 +52,20 @@ final class CampaignRestTest extends TestCase
         self::assertSame(8, $stage->owner->getProperty(HealthHandler::Turns));
     }
 
+    public function testInnRestActionsAreHiddenWhileTalkingShop(): void
+    {
+        $rest = $this->service($this->createStub(Connection::class));
+        $stage = $this->stage('inn');
+        $stage->owner->setProperty('lots.roomDay', 101);
+        $stage->setProperty(PoliticalInnTemplate::TALK_SHOP, true);
+        self::assertFalse($rest->addActions($stage));
+        self::assertSame([], $this->labels($stage));
+
+        $stage->setProperty(PoliticalInnTemplate::TALK_SHOP, false);
+        self::assertTrue($rest->addActions($stage));
+        self::assertContains('Sleep in your room', $this->labels($stage));
+    }
+
     public function testRoomRequiresPaymentBeforeSleepAndRechecksAtConfirmation(): void
     {
         $db = $this->createMock(Connection::class);

@@ -42,7 +42,7 @@ final class PoliticalInnTemplateTest extends TestCase
     private HealthHandler $health;
     private StatsHandler $stats;
     private BuffHandler $buffs;
-    private int $appleRoll = 5;
+    private int $dinnerRoll = 5;
     private int $storyRoll = 3;
 
     protected function setUp(): void
@@ -56,10 +56,10 @@ final class PoliticalInnTemplateTest extends TestCase
         $this->health = new HealthHandler($gameState, $logger);
         $this->stats = new StatsHandler($logger, $this->createStub(EquipmentHandler::class));
         $this->buffs = new BuffHandler($logger, $dice, $this->createStub(ExpressionService::class));
-        $appleDice = $this->createStub(DiceBagInterface::class);
-        $appleDice->method('throw')->willReturnCallback(fn (int $max) => $max === 4 ? $this->storyRoll : $this->appleRoll);
-        $pastimes = new InnPastimes($this->wealth, $this->health, $this->stats, $this->buffs, $appleDice);
-        $this->inn = new PoliticalInnTemplate($this->content, new CharmHandler($logger), $this->wealth, $dice, $pastimes);
+        $pastimeDice = $this->createStub(DiceBagInterface::class);
+        $pastimeDice->method('throw')->willReturnCallback(fn (int $max) => $max === 4 ? $this->storyRoll : $this->dinnerRoll);
+        $pastimes = new InnPastimes($this->wealth, $this->health, $this->stats, $this->buffs, $pastimeDice);
+        $this->inn = new PoliticalInnTemplate($this->content, new CharmHandler($logger), $this->wealth, $dice, $pastimes, new ActionService());
     }
 
     public function testOpeningAndChesterActionsUseDistinctCopyOnAnExistingScene(): void
@@ -80,7 +80,7 @@ final class PoliticalInnTemplateTest extends TestCase
         self::assertStringContainsString('What are you trying to do?', $menu->paragraphs['lots.inn.chester']->text);
 
         $topics = [
-            'shop-training' => ['How do I level up?', 'Backroom'],
+            'shop-training' => ['How do I level up?', 'Campaign Training'],
             'shop-capital' => ['What’s Political Capital good for?', 'one permanent point'],
             'shop-sleep' => ['Where should I sleep?', 'The field is free'],
         ];
@@ -89,9 +89,18 @@ final class PoliticalInnTemplateTest extends TestCase
             $answer = $this->visit($operation);
             self::assertStringContainsString($detail, $answer->paragraphs['lots.inn.chester']->text);
             self::assertNotContains($label, $this->labels($answer));
-            self::assertContains('Ask for an old campaign story', $this->labels($answer));
+            self::assertCount(3, $this->labels($answer));
+            self::assertContains('Back to the bar', $this->labels($answer));
+            self::assertTrue(PoliticalInnTemplate::isTalkingShop($answer));
+            self::assertNotContains('Ask for an old campaign story', $this->labels($answer));
         }
 
+        self::assertCount(4, $this->labels($menu));
+        self::assertTrue(PoliticalInnTemplate::isTalkingShop($menu));
+        $bar = $this->visit('back-to-bar');
+        self::assertFalse(PoliticalInnTemplate::isTalkingShop($bar));
+        self::assertContains('Ask for an old campaign story', $this->labels($bar));
+        self::assertContains('Rent a room', $this->labels($bar));
         self::assertSame(20, $this->wealth->getGold($this->character));
         self::assertSame(3, $this->wealth->getGems($this->character));
         self::assertSame(5, $this->health->getTurns($this->character));
@@ -148,14 +157,16 @@ final class PoliticalInnTemplateTest extends TestCase
         self::assertSame(4, $this->wealth->getGems($this->character));
     }
 
-    #[DataProvider('appleOutcomes')]
-    public function testAppleOutcomeCostsOnlyGoldAndUsesANativeTemporaryBuff(int $roll, ?float $defense): void
+    #[DataProvider('dinnerOutcomes')]
+    public function testDinnerOutcomeCostsOnlyGoldAndUsesANativeTemporaryBuff(int $roll, ?float $defense): void
     {
-        $this->appleRoll = $roll;
+        $this->dinnerRoll = $roll;
         $this->wealth->setGold($this->character, 10);
         $this->wealth->setGems($this->character, 3);
-        self::assertContains('Bob for an apple (5 money)', $this->labels($this->visit('apple-bobbing')));
-        $this->visit('bob-apple');
+        $menu = $this->visit('leader-dinner');
+        self::assertContains('Buy a dinner ticket (5 money)', $this->labels($menu));
+        self::assertStringContainsString('Five Money a plate', $menu->paragraphs['lots.inn.pastime']->text);
+        $this->visit('pay-for-dinner');
         self::assertSame(5, $this->wealth->getGold($this->character));
         self::assertSame(3, $this->wealth->getGems($this->character));
         $buffs = $this->buffs->getBuffs($this->character);
@@ -169,26 +180,26 @@ final class PoliticalInnTemplateTest extends TestCase
             self::assertFalse($buffs[0]->expiresAfterBattle);
         }
 
-        self::assertStringContainsString('Once per news cycle', $this->pastime('bob-apple'));
+        self::assertStringContainsString('Once per news cycle', $this->pastime('pay-for-dinner'));
         self::assertSame(5, $this->wealth->getGold($this->character));
 
         $this->character->setProperty(NewDay::LastNewDayProperty, 1);
-        self::assertContains('Bob for an apple (5 money)', $this->labels($this->visit('apple-bobbing')));
+        self::assertContains('Buy a dinner ticket (5 money)', $this->labels($this->visit('leader-dinner')));
     }
 
-    public static function appleOutcomes(): iterable
+    public static function dinnerOutcomes(): iterable
     {
-        yield 'blue ribbon' => [1, 1.1];
-        yield 'regular' => [5, null];
-        yield 'sour' => [10, 0.9];
+        yield 'useful advice' => [1, 1.1];
+        yield 'just dinner' => [5, null];
+        yield 'bad advice' => [10, 0.9];
     }
 
-    public function testUnfundedAppleChoiceDoesNotChargeOrGrantABuff(): void
+    public function testUnfundedDinnerChoiceDoesNotChargeOrGrantABuff(): void
     {
-        $this->appleRoll = 1;
+        $this->dinnerRoll = 1;
         $this->wealth->setGold($this->character, 4);
-        self::assertNotContains('Bob for an apple (5 money)', $this->labels($this->visit('apple-bobbing')));
-        $this->visit('bob-apple');
+        self::assertNotContains('Buy a dinner ticket (5 money)', $this->labels($this->visit('leader-dinner')));
+        $this->visit('pay-for-dinner');
         self::assertSame(4, $this->wealth->getGold($this->character));
         self::assertSame([], $this->buffs->getBuffs($this->character));
     }
@@ -230,9 +241,11 @@ final class PoliticalInnTemplateTest extends TestCase
         $location = array_find($this->content->table('world.json')['locations'],
             static fn (array $row): bool => $row['upstream_key'] === 'inn');
         $scene = new Scene(title: $location['name'], templateConfig: ['lots.actions' => $location['actions']]);
+        $scene->setProperty('lots.location', 'inn');
         $stage = new Stage(owner: $this->character, scene: $scene);
         $stage->addParagraph(new Paragraph(id: Stage::SceneText, text: 'Old copy stored in the database.'));
         (new ActionService())->resetActionGroups($stage);
+        $stage->addAction(ActionGroup::EMPTY, new Action(title: 'Return to the Political District'));
         $this->inn->setSceneChangeParameter($stage,
             new Action($scene, parameters: $operation === null ? [] : ['hospitality' => $operation]), $scene);
         $this->inn->onSceneChange();

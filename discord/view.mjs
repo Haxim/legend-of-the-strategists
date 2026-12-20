@@ -11,7 +11,8 @@ const locations = {
   'the political wilderness': ['Political Wilderness', '🌲'],
   'field of flowers': ['Field of Flowers', '🌼'],
   'stalkinghorse tavern': ['Stalkinghorse Tavern', '🍺'],
-  'the backroom': ['The Backroom', '🎙️'],
+  'campaign training': ['Campaign Training', '🎯'],
+  'the backroom': ['Campaign Training', '🎯'],
   "carter's war room": ["Carter’s War Room", '📋'],
   'communications office': ['Communications Office', '📣'],
   'party headquarters': ['Party War Chest', '🏦'],
@@ -77,7 +78,7 @@ const travelOrder = [
 const travelLabels = [
   ['the political district', 'back to the village', 'village square'],
   ['the political wilderness', 'the forest', 'back to the forest'],
-  ['the backroom', "bluspring's warrior training"], ['crisis management', "healer's hut"],
+  ['campaign training', 'the backroom', "bluspring's warrior training"], ['crisis management', "healer's hut"],
   ["carter's war room", "mightye's weapons"], ['communications office', 'pegasus armors'],
   ['party war chest', 'party headquarters', 'ye olde bank'], ["chester's", "the boar's head"],
   ['the morning briefing'], ['hall of political legends'], ['face the final campaign challenge'],

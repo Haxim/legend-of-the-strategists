@@ -112,8 +112,9 @@ is required.
 
 At Chester's, two Political Capital buys a permanent point of attack, defense
 or maximum credibility (one drink per campaign, three over the character's
-career). The fundraiser apple barrel costs five money once per news cycle;
-rare apples can improve or worsen defense for up to 12 PvE combat rounds.
+career). The leader’s fundraising dinner costs five Money a plate, once per
+news cycle; advice there can improve or worsen defence for up to 12 PvE
+combat rounds.
 
 ### Old campaign stories, the Centre Street Dairy Queen, dossiers and mail
 

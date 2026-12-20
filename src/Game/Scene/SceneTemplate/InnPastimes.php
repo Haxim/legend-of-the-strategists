@@ -21,11 +21,12 @@ final readonly class InnPastimes
 {
     private const int ELIXIR_COST = 2;
     private const int ELIXIR_CAP = 3;
-    private const int APPLE_COST = 5;
-    private const int APPLE_ROUNDS = 12;
+    private const int DINNER_COST = 5;
+    private const int DINNER_ROUNDS = 12;
     private const string ELIXIR_CAMPAIGN = 'lots.chesterElixirCampaign';
     private const string ELIXIR_COUNT = 'lots.chesterElixirCount';
-    private const string APPLE_CYCLE = 'lots.chesterAppleCycle';
+    // Keep the original key and buff ID so a switch in theme does not grant a second play.
+    private const string DINNER_CYCLE = 'lots.chesterAppleCycle';
     private const string STORY_CYCLE = 'lots.chesterStoryCycle';
     private const array ELIXIRS = [
         'elixir-attack' => ['Talking Point', '+1 attack'],
@@ -45,7 +46,7 @@ final readonly class InnPastimes
     public function render(Stage $stage, Character $character, ?string $operation): void
     {
         $this->offer($stage, 'Chester’s special drinks', 'elixirs');
-        $this->offer($stage, 'Fundraiser apple bobbing', 'apple-bobbing');
+        $this->offer($stage, 'Leader’s fundraising dinner', 'leader-dinner');
         $this->offer($stage, 'Ask for an old campaign story', 'campaign-story');
 
         if ($operation === 'elixirs') {
@@ -60,17 +61,18 @@ final readonly class InnPastimes
             }
         } elseif ($operation !== null && isset(self::ELIXIRS[$operation])) {
             $this->buyElixir($stage, $character, $operation);
-        } elseif ($operation === 'apple-bobbing') {
-            $unavailable = $this->appleUnavailable($character);
+        } elseif ($operation === 'leader-dinner') {
+            $unavailable = $this->dinnerUnavailable($character);
             $this->describe($stage, $unavailable
-                ?? '“No buttons to press on this one.” Chester points to a barrel by the fundraiser table.'
-                    . ' It costs 5 money. One apple in ten gives +10% defense, one in ten gives −10%,'
-                    . ' and the rest do nothing. Effects last up to 12 combat rounds or until the next news cycle.');
+                ?? 'Chester has tickets for the leader’s fundraising dinner. Five Money a plate.'
+                    . ' The seating chart is a gamble: a 10% chance of useful advice (+10% defence),'
+                    . ' a 10% chance of bad advice (−10% defence), otherwise no effect.'
+                    . ' Advice lasts up to 12 combat rounds or until the next news cycle.');
             if ($unavailable === null) {
-                $this->offer($stage, 'Bob for an apple (5 money)', 'bob-apple');
+                $this->offer($stage, 'Buy a dinner ticket (5 money)', 'pay-for-dinner');
             }
-        } elseif ($operation === 'bob-apple') {
-            $this->bobForApple($stage, $character);
+        } elseif ($operation === 'pay-for-dinner') {
+            $this->attendDinner($stage, $character);
         } elseif ($operation === 'campaign-story') {
             $this->tellCampaignStory($stage, $character);
         }
@@ -146,52 +148,52 @@ final readonly class InnPastimes
             $name, $effect, self::ELIXIR_COST));
     }
 
-    private function appleUnavailable(Character $character): ?string
+    private function dinnerUnavailable(Character $character): ?string
     {
         if (!$this->health->isAlive($character)) {
-            return 'Chester covers the barrel. “Come back when you’ve made your comeback.”';
+            return 'Chester puts the tickets away. “Come back when you’ve made your comeback.”';
         }
 
-        if ($character->getProperty(self::APPLE_CYCLE) === $this->newsCycle($character)) {
+        if ($character->getProperty(self::DINNER_CYCLE) === $this->newsCycle($character)) {
             return '“Once per news cycle. Yes, I’m counting.”';
         }
 
-        if ($this->wealth->getGold($character) < self::APPLE_COST) {
+        if ($this->wealth->getGold($character) < self::DINNER_COST) {
             return '“It’s five money. That’s what the sign says.”';
         }
 
         return null;
     }
 
-    private function bobForApple(Stage $stage, Character $character): void
+    private function attendDinner(Stage $stage, Character $character): void
     {
-        if (($unavailable = $this->appleUnavailable($character)) !== null) {
+        if (($unavailable = $this->dinnerUnavailable($character)) !== null) {
             $this->describe($stage, $unavailable);
             return;
         }
 
         $roll = $this->dice->throw(10);
-        $this->wealth->removeGold($character, self::APPLE_COST);
-        $character->setProperty(self::APPLE_CYCLE, $this->newsCycle($character));
+        $this->wealth->removeGold($character, self::DINNER_COST);
+        $character->setProperty(self::DINNER_CYCLE, $this->newsCycle($character));
         if ($roll !== 1 && $roll !== 10) {
-            $this->describe($stage, 'You come up with a regular apple. Chester looks at it. “Local produce.” No combat effect.');
+            $this->describe($stage, 'You get chicken and a speech about the importance of showing up. The person beside you also gives a speech about the importance of showing up. No combat effect.');
             return;
         }
 
         $good = $roll === 1;
         $this->buffs->addBuff($character, new Buff(
             id: 'lots.inn.fundraiserApple',
-            name: $good ? 'Blue Ribbon Apple' : 'Sour Apple',
+            name: $good ? 'Good Advice at Dinner' : 'Bad Advice at Dinner',
             activatesAt: Buff::ACTIVATES_ON_DEFENSE_TURN,
-            rounds: self::APPLE_ROUNDS,
-            startMessage: $good ? 'The blue-ribbon apple steadies your defense.' : 'The sour apple throws off your defense.',
+            rounds: self::DINNER_ROUNDS,
+            startMessage: $good ? 'You remember the useful advice from dinner.' : 'The bad advice from dinner throws you off your game.',
             expiresOnNewDay: true,
             expiresAfterBattle: false,
             goodGuyDefenseModifier: $good ? 1.1 : 0.9,
         ));
         $this->describe($stage, $good
-            ? 'You bring up a blue-ribbon apple. “The judges were right. For once.” +10% defense for up to 12 combat rounds.'
-            : 'The apple tastes like a bad endorsement. “You picked it.” −10% defense for up to 12 combat rounds.');
+            ? 'You’re seated beside a former press secretary. They tell you how to spot the loaded question before you answer it. +10% defence for up to 12 combat rounds.'
+            : 'You sit beside someone who insists the trick is to answer before the question is finished. Unfortunately, you take notes. −10% defence for up to 12 combat rounds.');
     }
 
     private function campaign(Character $character): int

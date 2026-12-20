@@ -9,6 +9,7 @@ use LotGD2\Entity\Mapped\Scene;
 use LotGD2\Entity\Mapped\Stage;
 use LotGD2\Entity\Mapped\User;
 use LotGD2\Game\Commentary\CommentBoard;
+use LotGD2\Game\Scene\SceneTemplate\PoliticalInnTemplate;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
@@ -46,6 +47,18 @@ final class CommentBoardTest extends TestCase
         }
         $stage->setProperty('lots.sleeping', 'room');
         self::assertNull($board->location($stage));
+    }
+
+    public function testInnBoardIsUnavailableUntilThePlayerReturnsToTheBar(): void
+    {
+        $board = new CommentBoard($this->createStub(Connection::class));
+        $scene = new Scene();
+        $scene->setProperty('lots.location', 'inn');
+        $stage = new Stage(scene: $scene);
+        $stage->setProperty(PoliticalInnTemplate::TALK_SHOP, true);
+        self::assertNull($board->location($stage));
+        $stage->setProperty(PoliticalInnTemplate::TALK_SHOP, false);
+        self::assertSame('inn', $board->location($stage));
     }
 
     public function testPostStoresTheOriginalColourCodesForBothClients(): void
