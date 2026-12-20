@@ -16,7 +16,7 @@ use LotGD2\Game\Handler\StatsHandler;
 use LotGD2\Game\Handler\WealthHandler;
 use LotGD2\Repository\SceneRepository;
 
-final readonly class AnnaliseAdvice
+final readonly class LeahAdvice
 {
     public function __construct(
         private CampaignContent $content,
@@ -31,7 +31,7 @@ final readonly class AnnaliseAdvice
     public function render(Stage $stage, Character $character): void
     {
         [$key, $text] = $this->nextMove($character);
-        $stage->addParagraph(new Paragraph(id: 'lots.inn.annalise', text: $text, kwargs: ['plainText' => true]));
+        $stage->addParagraph(new Paragraph(id: 'lots.inn.leah', text: $text, kwargs: ['plainText' => true]));
         if ($key === null) {
             return;
         }
@@ -50,10 +50,10 @@ final readonly class AnnaliseAdvice
     {
         $hp = $this->health->getHealth($character);
         if (!$this->health->isAlive($character)) {
-            return [null, 'Annalise shakes her head. “Get yourself out of political exile first. Then we can talk about what comes next.”'];
+            return [null, 'Leah shakes her head. “Get yourself out of political exile first. Then we can talk about what comes next.”'];
         }
         if (2 * $hp <= $this->health->getMaxHealth($character)) {
-            return ['healer', sprintf('Annalise looks you over. “You’re down to %d credibility. I wouldn’t pick another fight yet. Go to Crisis Management first.”', $hp)];
+            return ['healer', sprintf('Leah checks where you’re at. “You’re down to %d credibility. Go see Annalise at Crisis Management before you pick another fight.”', $hp)];
         }
 
         $xp = $this->stats->getExperience($character);

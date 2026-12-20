@@ -61,7 +61,7 @@ jobs:
           APP_DEBUG: "0"
         run: |
           php bin/console doctrine:migrations:migrate --no-interaction
-          php -S 127.0.0.1:9040 -t public public/index.php > /tmp/lots-ci-web.log 2>&1 &
+          php -d variables_order=EGPCS -S 127.0.0.1:9040 -t public public/index.php > /tmp/lots-ci-web.log 2>&1 &
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true' EXIT
           status=$(curl --silent --show-error --retry 8 --retry-connrefused --max-time 5 -w '%{http_code}' http://127.0.0.1:9040/login -o /tmp/lots-ci-login.html)

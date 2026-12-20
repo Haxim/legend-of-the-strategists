@@ -26,6 +26,19 @@ final readonly class InnPastimes
     // Keep the original key and buff ID so a switch in theme does not grant a second play.
     private const string DINNER_CYCLE = 'lots.chesterAppleCycle';
     private const string STORY_CYCLE = 'lots.chesterStoryCycle';
+    private const string LAST_STORY = 'lots.chesterLastStory';
+    private const array STORIES = [
+        'Chester pulls a brown Zune from under the bar. “Yes, it works. Three exclusives a year. I signed the thing.” He lets you hear the bit about planning a canvass route.',
+        '“Corey once got called by a pollster and started workshopping the questions with them. You can just answer the phone, you know. No rule against it.”',
+        '“Zain said he had one more question. It had three parts. Second part had a follow-up. I closed the till during the third.”',
+        '“Holiday Spectacular. Supposedly presented by Flair. They weren’t paying us, so I don’t know why they got that many reads.”',
+        '“My goddaughter Annalise got handed a statement with six apologies in it. First thing she asked was what we were apologizing for. Took us longer to answer that than it took her to fix the statement.”',
+        '“We booked a room for sixty. Forty people said yes. Six showed up. Put the six chairs in one row next time. At least you’ll have a front row.”',
+        '“We sent two teams down the same street. First team got a promise to vote. Second team got asked if we knew how to read a map. Fair question.”',
+        '“We had a sign crew, a ladder and no signs. The signs were in the candidate’s car. The candidate was at a debate. We put the ladder back.”',
+        '“The speaking notes said pause for applause. Nobody applauded, so the candidate read that bit out loud. They applauded then.”',
+        '“Somebody printed the old phone number on the literature. Nice woman answered it for three weeks. We sent her flowers. Should’ve sent her a cheque.”',
+    ];
     private const array ELIXIRS = [
         'elixir-attack' => ['Talking Point', '+1 attack'],
         'elixir-defense' => ['No Comment', '+1 defense'],
@@ -51,7 +64,7 @@ final readonly class InnPastimes
             $unavailable = $this->elixirUnavailable($character);
             $this->describe($stage, $unavailable
                 ?? 'Chester lifts three bottles. “Two Political Capital. One permanent point. Pick one.”'
-                    . ' You can order once per campaign, up to three times per character.');
+                    . ' You can order once per campaign.');
             if ($unavailable === null) {
                 foreach (self::ELIXIRS as $operation => [$name, $effect]) {
                     $this->offer($stage, sprintf('%s (%s, %d Capital)', $name, $effect, self::ELIXIR_COST), $operation);
@@ -84,23 +97,23 @@ final readonly class InnPastimes
         }
 
         $cycle = $this->newsCycle($character);
-        if ($character->getProperty(self::STORY_CYCLE) === $cycle) {
-            $this->describe($stage, '“I already told you one. If you weren’t listening, you’re ready for management.”');
-            return;
-        }
-
+        $firstStory = $character->getProperty(self::STORY_CYCLE) !== $cycle;
         $character->setProperty(self::STORY_CYCLE, $cycle);
-        $roll = $this->dice->throw(4);
-        $story = match ($roll) {
-            1 => 'Chester pulls a brown Zune from under the bar. “Yes, it works. Three exclusives a year. I signed the thing.” The lost episode finally loads. Somewhere in the middle, between two answers to Zain’s last question, you hear a useful canvassing shortcut.',
-            2 => '“Corey once got called by a pollster and started workshopping the questions with them. You can just answer the phone, you know. No rule against it.”',
-            3 => '“Zain said he had one more question. It had three parts. Second part had a follow-up. I closed the till during the third.”',
-            default => '“Holiday Spectacular. Supposedly presented by Flair. They weren’t paying us, so I don’t know why they got that many reads.”',
-        };
+        $bonusStory = $firstStory && $this->dice->throw(4) === 1;
+        $last = $character->getProperty(self::LAST_STORY);
+        if ($bonusStory) {
+            $index = 0;
+        } else {
+            $available = array_values(array_filter(array_keys(self::STORIES),
+                static fn (int $index): bool => $index !== $last && (!$firstStory || $index !== 0)));
+            $index = $available[$this->dice->throw(count($available)) - 1];
+        }
+        $character->setProperty(self::LAST_STORY, $index);
+        $story = self::STORIES[$index];
 
-        if ($roll === 1 && $this->health->getTurns($character) < $this->health->getMaxTurns($character)) {
+        if ($bonusStory && $this->health->getTurns($character) < $this->health->getMaxTurns($character)) {
             $this->health->addTurns($character, 1);
-            $story .= ' Chester points out the shortcut. You gain one turn.';
+            $story .= ' You gain one turn.';
         }
         $this->describe($stage, $story);
     }

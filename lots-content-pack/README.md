@@ -16,9 +16,9 @@ Use this pack alongside the earlier implementation brief. It supplies actual nam
 
 ## Chester’s and professional networking
 
-Chester runs the bar, provisionally named **Chester’s**. Annalise Klingbeil is his goddaughter and the friendly networking NPC replacing Violet’s role. The relationship is grounded in the episode description supplied by the project owner; all in-game dialogue is fictional.
+Chester runs the bar, provisionally named **Chester’s**. His goddaughter Annalise Klingbeil runs Crisis Management, and Leah Ward helps players decide their next move from a booth at Chester’s. The relationship is grounded in the episode description supplied by the project owner; all in-game dialogue is fictional.
 
-Disable romance entirely in both web and Discord, including any classic Violet/Seth interactions that are ported. Replace them with professional introductions, strategy conversations and rapport. Retain applicable NB-Core mechanical limits, costs, checks and benefits, after auditing the actual inn mechanics. Do not implement marriage, flirting, kissing, sexual rewards, jealousy or gender restrictions. The supplied `world.json` hospitality definition contains dialogue and action labels. Do not invent a parallel relationship simulator; if classic charm is retained, expose it as Professional Rapport. Existing romance state must not surface in the UI. Two additional Chester/Annalise events are provided in `events.json`.
+Disable romance entirely in both web and Discord, including any classic Violet/Seth interactions that are ported. Replace them with professional introductions, strategy conversations and rapport. Retain applicable NB-Core mechanical limits, costs, checks and benefits, after auditing the actual inn mechanics. Do not implement marriage, flirting, kissing, sexual rewards, jealousy or gender restrictions. The supplied `world.json` hospitality definition contains dialogue and action labels. Do not invent a parallel relationship simulator; if classic charm is retained, expose it as Professional Rapport. Existing romance state must not surface in the UI. Chester and Annalise also appear in `events.json`.
 
 ## Implementation requirements
 

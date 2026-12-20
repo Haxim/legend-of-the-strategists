@@ -68,8 +68,9 @@
     {
       "upstream_key": "healer",
       "name": "Crisis Management",
-      "description": "A fictional crisis communications adviser takes one look at your campaign and offers a chair, a coffee and a plan to restore your credibility.",
-      "heal_text": "Your message is clearer and your credibility is restored."
+      "description": "Annalise Klingbeil clears a space on her desk. First, she asks what happened. Then she asks what you’ve already told people.",
+      "heal_text": "Annalise helps you get the facts straight and work out what to say next. You leave with a correction you can stand behind.",
+      "live_scene_copy": true
     },
     {
       "upstream_key": "training",
@@ -88,11 +89,11 @@
     {
       "upstream_key": "inn",
       "name": "Chester's",
-      "description": "Chester has a Zune charging behind the bar. The cord is taped to the wall so nobody can borrow it. His goddaughter Annalise Klingbeil has the booth by the window.",
+      "description": "Chester has a Zune charging behind the bar. The cord is taped to the wall so nobody can borrow it. Leah Ward has the booth by the window, with a campaign calendar open on the table.",
       "proprietor": "Chester",
       "actions": {
         "talk_chester": "Talk to Chester",
-        "talk_annalise": "Ask Annalise about your next move",
+        "talk_leah": "Ask Leah about your next move",
         "socialize": "Talk shop",
         "room": "Rent a room",
         "leave": "Return to the Public Square"
@@ -171,17 +172,21 @@
     },
     {
       "name": "Annalise Klingbeil",
-      "role": "Chester's goddaughter; an ally who can talk you through your next move"
+      "role": "Crisis communications adviser at Crisis Management; Chester’s goddaughter"
+    },
+    {
+      "name": "Leah Ward",
+      "role": "Campaign adviser at Chester’s; helps players pick their next move"
     }
   ],
   "hospitality": {
     "location_key": "inn",
     "proprietor": "Chester",
-    "networking_npc": "Annalise Klingbeil",
-    "lore": "Annalise is Chester’s goddaughter, as stated in the episode description supplied by the project owner.",
+    "networking_npc": "Leah Ward",
+    "lore": "Annalise is Chester’s goddaughter and runs Crisis Management.",
     "romance_enabled": false,
     "legacy_charm_label": "Professional Rapport",
-    "mechanics": "Annalise offers advice based on your current character and a route to the next useful location. Advice costs nothing and never changes character stats.",
+    "mechanics": "Leah offers advice based on your current character and a route to the next useful location. Advice costs nothing and never changes character stats.",
     "dialogue": {
       "chester_greeting": "Chester looks up. “No, I’m not lending you the Zune. I kept the invoice. What else did you want?”",
       "chester_talk_shop": "Chester stops polishing a glass. “All right. What are you trying to do?”",
@@ -192,7 +197,7 @@
         },
         "shop-capital": {
           "label": "What’s Political Capital good for?",
-          "answer": "Chester points to the bottles. “Two Political Capital buys one permanent point. Attack, defence or credibility. One drink per campaign, three in your whole career. No, the big glass doesn’t count as two.”"
+          "answer": "Chester points to the bottles. “Two Political Capital buys one permanent point. Attack, defence or credibility. One drink per campaign. No, the big glass doesn’t count as two.”"
         },
         "shop-sleep": {
           "label": "Where should I sleep?",

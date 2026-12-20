@@ -22,7 +22,7 @@ use LotGD2\Game\Handler\StatsHandler;
 use LotGD2\Game\Handler\WealthHandler;
 use LotGD2\Game\Random\DiceBag;
 use LotGD2\Game\Random\DiceBagInterface;
-use LotGD2\Game\Scene\SceneTemplate\AnnaliseAdvice;
+use LotGD2\Game\Scene\SceneTemplate\LeahAdvice;
 use LotGD2\Game\Scene\SceneTemplate\InnPastimes;
 use LotGD2\Game\Scene\SceneTemplate\PoliticalInnTemplate;
 use LotGD2\Game\Stage\ActionService;
@@ -49,6 +49,7 @@ final class PoliticalInnTemplateTest extends TestCase
     private BuffHandler $buffs;
     private int $dinnerRoll = 5;
     private int $storyRoll = 3;
+    private int $storyIndex = 2;
     private bool $patron = false;
 
     protected function setUp(): void
@@ -68,7 +69,7 @@ final class PoliticalInnTemplateTest extends TestCase
         $this->stats = new StatsHandler($logger, $equipment);
         $this->buffs = new BuffHandler($logger, $dice, $this->createStub(ExpressionService::class));
         $pastimeDice = $this->createStub(DiceBagInterface::class);
-        $pastimeDice->method('throw')->willReturnCallback(fn (int $max) => $max === 4 ? $this->storyRoll : $this->dinnerRoll);
+        $pastimeDice->method('throw')->willReturnCallback(fn (int $max) => match ($max) { 4 => $this->storyRoll, 10 => $this->dinnerRoll, default => $this->storyIndex });
         $pastimes = new InnPastimes($this->wealth, $this->health, $this->stats, $this->buffs, $pastimeDice);
         $scenes = $this->createStub(SceneRepository::class);
         $scenes->method('findByTag')->willReturnCallback(static function (string $tag): array {
@@ -78,7 +79,7 @@ final class PoliticalInnTemplateTest extends TestCase
             (new \ReflectionProperty(Scene::class, 'id'))->setRawValue($scene, 42);
             return [$scene];
         });
-        $advice = new AnnaliseAdvice($this->content, $this->health, $this->stats, $equipment, $this->wealth, $scenes);
+        $advice = new LeahAdvice($this->content, $this->health, $this->stats, $equipment, $this->wealth, $scenes);
         $http = new MockHttpClient(fn () => new MockResponse(json_encode(['allowed' => $this->patron])));
         $access = new PatronRoomAccess($http, 'http://discord:9797', 'test-secret');
         $this->inn = new PoliticalInnTemplate($this->content, $this->wealth, $pastimes, new ActionService(), $advice, $access);
@@ -147,7 +148,7 @@ final class PoliticalInnTemplateTest extends TestCase
     }
 
     #[DataProvider('adviceScenarios')]
-    public function testAnnaliseRecommendsAnExistingSceneWithoutChangingStats(
+    public function testLeahRecommendsAnExistingSceneWithoutChangingStats(
         int $hp, int $xp, int $turns, int $money, ?string $route, string $detail, int $level = 1,
     ): void {
         $this->character->level = $level;
@@ -156,9 +157,9 @@ final class PoliticalInnTemplateTest extends TestCase
         $this->health->setTurns($this->character, $turns);
         $this->wealth->setGold($this->character, $money);
         $this->character->setProperty('charm', 4);
-        self::assertContains('Ask Annalise about your next move', $this->labels($this->visit()));
-        $stage = $this->visit('annalise');
-        self::assertStringContainsString($detail, $stage->paragraphs['lots.inn.annalise']->text);
+        self::assertContains('Ask Leah about your next move', $this->labels($this->visit()));
+        $stage = $this->visit('leah');
+        self::assertStringContainsString($detail, $stage->paragraphs['lots.inn.leah']->text);
         $routes = array_values(array_filter($stage->actionGroups[ActionGroup::EMPTY]->getActions(),
             static fn (Action $action): bool => str_starts_with($action->reference ?? '', 'lots.location.')));
         if ($route === null) {
@@ -295,12 +296,15 @@ final class PoliticalInnTemplateTest extends TestCase
         self::assertStringContainsString('gain one turn', $story);
         self::assertSame(10, $this->health->getTurns($this->character));
         self::assertSame(5, $this->wealth->getGold($this->character));
-        self::assertStringContainsString('already told you one', $this->pastime('campaign-story'));
+        $next = $this->pastime('campaign-story');
+        self::assertStringNotContainsString('gain one turn', $next);
+        self::assertNotSame($story, $next);
         self::assertSame(10, $this->health->getTurns($this->character));
 
         $this->character->setProperty(NewDay::LastNewDayProperty, 1);
         $this->storyRoll = 3;
-        self::assertStringContainsString('It had three parts', $this->pastime('campaign-story'));
+        $this->storyIndex = 3;
+        self::assertStringContainsString('goddaughter Annalise', $this->pastime('campaign-story'));
         self::assertSame(10, $this->health->getTurns($this->character));
 
         $this->storyRoll = 1;

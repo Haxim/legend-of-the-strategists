@@ -94,6 +94,7 @@ class SceneRendererTest extends TestCase
             'weapons' => ['Carter', 'Come here a second.'],
             'armors' => ['Shannon', 'when the other person gets theirs'],
             'training' => ['Zain Velji runs Campaign Training.'],
+            'healer' => ['Annalise Klingbeil clears a space on her desk.'],
             'bank' => ['Database description'],
         ] as $key => $expected) {
             $scene = new Scene(title: 'Existing room', description: 'Database description');

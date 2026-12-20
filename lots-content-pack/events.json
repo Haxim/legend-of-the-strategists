@@ -679,7 +679,7 @@
   {
     "id": "annalise-introduction",
     "title": "A Friend of the Pod",
-    "description": "Chester introduces you to his goddaughter Annalise Klingbeil, who is happy to talk through your campaign’s latest communications problem.",
+    "description": "Chester sends you over to Crisis Management. His goddaughter Annalise has ten minutes before her next call, and she starts by asking what you’ve already said in public.",
     "minimum_victories": 0,
     "choices": [
       {

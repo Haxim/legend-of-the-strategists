@@ -19,7 +19,7 @@ final class PoliticalInnTemplate implements SceneTemplateInterface
 {
     use DefaultSceneTemplate;
 
-    public const int VERSION = 7;
+    public const int VERSION = 8;
     public const string TALK_SHOP = 'lots.innTalkShop';
 
     public function __construct(
@@ -27,7 +27,7 @@ final class PoliticalInnTemplate implements SceneTemplateInterface
         private readonly WealthHandler $wealth,
         private readonly InnPastimes $pastimes,
         private readonly ActionService $actions,
-        private readonly AnnaliseAdvice $annalise,
+        private readonly LeahAdvice $leah,
         private readonly ?PatronRoomAccess $patronAccess = null,
     ) {
     }
@@ -85,8 +85,8 @@ final class PoliticalInnTemplate implements SceneTemplateInterface
 
         if ($operation === 'chester') {
             $this->describe('chester', $dialogue['chester_greeting']);
-        } elseif ($operation === 'annalise') {
-            $this->annalise->render($this->stage, $this->character);
+        } elseif (in_array($operation, ['leah', 'annalise'], true)) {
+            $this->leah->render($this->stage, $this->character);
         } elseif ($operation === 'room' || $operation === 'pay-room') {
             $cost = self::roomPrice($this->character->level);
             $paid = $this->character->getProperty('lots.roomDay', -1) === $day;
@@ -106,7 +106,7 @@ final class PoliticalInnTemplate implements SceneTemplateInterface
         }
 
         $this->offer($labels['talk_chester'], 'chester');
-        $this->offer($labels['talk_annalise'], 'annalise');
+        $this->offer($labels['talk_leah'] ?? 'Ask Leah about your next move', 'leah');
         $this->offer($labels['socialize'], 'socialize');
         $this->offer($labels['room'], 'room');
         $this->offer('Patreon Back Room', 'patron-room');

@@ -11,6 +11,7 @@ use LotGD2\Entity\Mapped\Character;
 use LotGD2\Entity\Paragraph;
 use LotGD2\Form\Scene\SceneTemplate\HealerTemplateType;
 use LotGD2\Game\Handler\HandlerRegistry;
+use LotGD2\Game\Campaign\CampaignContent;
 use LotGD2\Game\Handler\WealthHandler;
 use LotGD2\Game\Handler\HealthHandler;
 use Psr\Log\LoggerInterface;
@@ -47,6 +48,7 @@ class HealerTemplate implements SceneTemplateInterface
         private readonly LoggerInterface $logger,
         private readonly Security        $security,
         private readonly HandlerRegistry $handlerRegistry,
+        private readonly ?CampaignContent $content = null,
     ) {
 
     }
@@ -131,7 +133,8 @@ class HealerTemplate implements SceneTemplateInterface
             $this->stage->paragraphs = [
                 new Paragraph(
                     id: "lotgd2.paragraph.healerTemplate.onHealEnoughGold",
-                    text: $this->scene->templateConfig["text"]["onHealEnoughGold"] ?? "",
+                    text: $this->content?->liveLocationCopy($this->scene->getProperty("lots.location"))["heal_text"]
+                        ?? $this->scene->templateConfig["text"]["onHealEnoughGold"] ?? "",
                     context: [
                         "price" => $price,
                         "amount" => $amount,
