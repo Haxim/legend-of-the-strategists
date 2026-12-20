@@ -92,7 +92,7 @@ class SceneRendererTest extends TestCase
 
         foreach ([
             'weapons' => ['Carter', 'Come here a second.'],
-            'armors' => ['Shannon Phillips', 'actual bill'],
+            'armors' => ['Shannon', 'when the other person gets theirs'],
             'training' => ['Zain Velji', 'three follow-ups'],
             'bank' => ['Database description'],
         ] as $key => $expected) {

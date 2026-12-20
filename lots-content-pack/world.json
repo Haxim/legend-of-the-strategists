@@ -59,9 +59,9 @@
     {
       "upstream_key": "armors",
       "name": "Communications Office",
-      "description": "Shannon Phillips has the draft release on one side of her desk and the actual bill on the other. It’s the bill with the coffee stains. She turns it around and points to the line you’re going to be asked about.",
-      "shop_text": "Shannon pulls a chair over. “Start with what the thing actually does. Then we can worry about the line.” Your current tactic has a trade-in value.",
-      "purchase_text": "Shannon hands over the defensive tactic. “Read the clause tonight. Tomorrow you’ll be answering without the binder.”",
+      "description": "Shannon clears a spot on the table. “Everybody comes in here with a plan for their first move. Fine. Let’s talk about what happens when the other person gets theirs.”",
+      "shop_text": "“Well, you’re going to have a bad round. I don’t care how good your plan is. Somebody’s going to get a shot in. You want that to be a bad round, not the whole fight.”\n\nYour current tactic has a trade-in value.",
+      "purchase_text": "Shannon hands it over. “I hope you spend the whole fight thinking this was a waste of money. That would be an excellent outcome, actually.”",
       "proprietor": "Shannon Phillips",
       "live_scene_copy": true
     },
