@@ -1,4 +1,4 @@
-import {ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, escapeMarkdown} from 'discord.js';
+import {ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, escapeMarkdown, MessageFlags} from 'discord.js';
 
 const brandOrange = 0xee6827;
 const buttonsPerRow = 2;
@@ -46,6 +46,20 @@ const locations = {
 
 export function allowed(interaction, config) {
   return interaction.guildId === config.guild;
+}
+
+export function reportMoveFailure(interaction, start) {
+  if (start) {
+    return interaction.editReply({
+      content: 'Couldn’t open the game. Try /lots again in a moment.', embeds: [], components: [],
+    });
+  }
+  // Leave the source controls intact. The action might have been saved even
+  // if sending its response failed, so ask the player to refresh first.
+  return interaction.followUp({
+    content: 'Couldn’t update this view. Use Refresh, Back to game, or /lots to check where you are before retrying.',
+    flags: MessageFlags.Ephemeral,
+  });
 }
 
 function makeButton(id, label, emoji, style = ButtonStyle.Secondary) {

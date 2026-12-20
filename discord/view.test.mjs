@@ -3,10 +3,25 @@ import {createHmac} from 'node:crypto';
 import {once} from 'node:events';
 import {hasAssignedRole, patronLookup} from './patron-access.mjs';
 import assert from 'node:assert/strict';
-import {view, allowed, roster, boardView, presenceView, mailboxView, mailMessageView} from './view.mjs';
+import {view, allowed, roster, boardView, presenceView, mailboxView, mailMessageView, reportMoveFailure} from './view.mjs';
+import {MessageFlags} from 'discord.js';
 
 const state = {text: '@everyone '.repeat(600), battle: null, name: 'Player', title: 'Forest', actions: []};
 const rowsOf = message => message.components.map(row => row.toJSON().components);
+
+test('a failed Discord move preserves the old controls and sends a private recovery tip', async () => {
+  let message;
+  const interaction = {
+    editReply() { assert.fail('a component failure must not replace the game panel'); },
+    async followUp(payload) { message = payload; },
+  };
+  await reportMoveFailure(interaction, false);
+  assert.equal(message.flags, MessageFlags.Ephemeral);
+  assert.match(message.content, /Refresh.*before retrying/);
+  await reportMoveFailure({async editReply(payload) { message = payload; }}, true);
+  assert.match(message.content, /Try \/lots again/);
+  assert.deepEqual(message.components, []);
+});
 
 test('the Dairy Queen encounter and Blizzard rescue are recognizable in Discord', () => {
   const message = view({...state, scene:'forest', title:'The Centre Street Dairy Queen', text:'The drive-through is open.', endorsement:true}, 0, 42);

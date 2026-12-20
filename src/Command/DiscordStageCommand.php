@@ -121,8 +121,6 @@ final class DiscordStageCommand extends Command
             $choices = $this->choices($stage);
             $stale = $board !== null || ($choice !== null && !isset($choices[$choice]));
             if ($choice !== null && !$stale) {
-                // Rotate even if the game reuses the same action ID for another round.
-                $stage->properties = [...($stage->properties ?? []), 'lots.discord.turn' => bin2hex(random_bytes(12))];
                 $stage = $this->game->takeAction($character, $choices[$choice]['action']->id);
                 if ($this->game->wentToSleep()) {
                     return json_encode($this->roster($user) + ['slept' => true], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
@@ -282,7 +280,7 @@ final class DiscordStageCommand extends Command
                 $ids[$action->id] = ['action' => $action, 'group' => $group->getTitle()];
             }
         }
-        $revision = json_encode([$stage->owner->id, $stage->scene?->id, $stage->properties['lots.discord.turn'] ?? '', array_keys($ids)], JSON_THROW_ON_ERROR);
+        $revision = json_encode([$stage->owner->id, $stage->scene?->id, $stage->getProperty(GameLoop::StageActionRevision, ''), array_keys($ids)], JSON_THROW_ON_ERROR);
         foreach ($ids as $id => $entry) {
             $choices[substr(hash('sha256', $revision . ':' . $id), 0, 32)] = $entry;
         }

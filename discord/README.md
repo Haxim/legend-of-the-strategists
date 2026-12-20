@@ -51,6 +51,20 @@ characters across the website and Discord.
    against the same owned character in sequence. Web and Discord serialize moves on the
    same character, so each platform should show the other’s latest turn and credibility.
 
+### Before inviting beta players
+
+- Confirm Rackbox deployed the SHA on `lots-release`. The GitHub gate verifies
+  an isolated installation; it does not confirm the public server was updated.
+- On a phone, use a signed-out browser to sign in with Discord, create a test
+  character, and make sure the roster, Wilderness fight and shop entry fit
+  without horizontal scrolling. The login page should have no debug toolbar.
+- Open `/lots` in the Discord app with that same test character. Make one move
+  on the web and refresh in Discord, then move in Discord and refresh the web.
+  Check that credibility, turns and location match. A button from an earlier
+  Discord view should show the current scene without playing another move.
+- At Chester’s, check the back room with one role-bearing test account and one
+  account with only `@everyone`. The latter should never see its board.
+
 For a new bot installation, install the Discord application to your test server with the
 bot and applications.commands scopes and View Channels and Send Messages. No privileged
 intents or public bot webhook are required.

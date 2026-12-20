@@ -8,6 +8,8 @@ use LotGD2\Entity\Mapped\Character;
 use LotGD2\Entity\Mapped\Scene;
 use LotGD2\Entity\Mapped\Stage;
 use LotGD2\Entity\Mapped\User;
+use LotGD2\Event\StageChangeEvent;
+use LotGD2\Game\GameLoop;
 use LotGD2\Game\GameTime\NewDay;
 use LotGD2\Game\Stage\ActionService;
 use LotGD2\Kernel;
@@ -74,3 +76,26 @@ $moved = $run([$u->getDiscordId(), (string) $player->id, $action['key']]);
 $check($moved['title'] === 'Test Trail' && $moved['stale'] === false, 'travel action persists');
 $again = $run([$u->getDiscordId(), (string) $player->id, $action['key']]);
 $check($again['title'] === 'Test Trail' && $again['stale'] === true, 'old button does not repeat the action');
+
+// Use the same engine path as a web move, with a same-scene action that keeps its
+// ID after playing, like advancing a combat round.
+$playerId = $player->id;
+$discordId = $u->getDiscordId();
+$em->clear();
+$player = $em->find(Character::class, $playerId);
+$stage = $player->stage;
+$practice = new Action($stage->scene, 'Practise');
+$stage->addAction(ActionGroup::EMPTY, $practice);
+$em->flush();
+$active = $run([$discordId, (string) $playerId]);
+$before = array_find($active['actions'], static fn (array $row): bool => $row['label'] === 'Practise');
+$check(is_array($before), 'same-scene action emitted');
+$kernel->getContainer()->get('event_dispatcher')->addListener(
+    GameLoop::OnBeforeSameSceneChange,
+    static fn (StageChangeEvent $event) => $event->stopPropagation(),
+);
+$kernel->getContainer()->get('lotgd2.game_loop')->takeAction($player, $practice->id);
+$after = $run([$discordId, (string) $playerId, $before['key']]);
+$fresh = array_find($after['actions'], static fn (array $row): bool => $row['label'] === 'Practise');
+$check($after['stale'] === true && is_array($fresh) && $fresh['key'] !== $before['key'],
+    'a web move invalidates Discord buttons even when the same action stays available');

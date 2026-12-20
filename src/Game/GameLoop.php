@@ -40,6 +40,7 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 class GameLoop
 {
     const string OnBeforeSameSceneChange = "lotgd2.event.GameLoop.BeforeSameSceneChange";
+    public const string StageActionRevision = 'lots.discord.turn';
 
     private ContainerInterface $container;
 
@@ -285,6 +286,10 @@ class GameLoop
             ['duel-attack', 'duel-flee', 'duel-skill'], true)) {
             throw new InvalidActionError('Finish the player fight first.');
         }
+
+        // Fight rounds can keep the exact same action IDs. Invalidate Discord buttons
+        // after a move on either client, while holding the shared character lock.
+        $stage->setProperty(self::StageActionRevision, bin2hex(random_bytes(12)));
 
         if ($this->campaignBus?->handle($stage, $selectedAction)) {
             $this->describeIdleWake($stage, $notice);

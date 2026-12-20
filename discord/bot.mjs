@@ -3,7 +3,7 @@ import {ActionRowBuilder, Client, Events, GatewayIntentBits, MessageFlags, Modal
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {patronLookup} from './patron-access.mjs';
-import {view, roster, boardView, presenceView, mailboxView, mailMessageView, allowed} from './view.mjs';
+import {view, roster, boardView, presenceView, mailboxView, mailMessageView, allowed, reportMoveFailure} from './view.mjs';
 
 const config = {
   guild: process.env.LOTS_GUILD,
@@ -119,7 +119,7 @@ async function handle(i) {
     }
   } catch (error) {
     console.error('Stage request failed', error.name, error.code ?? '');
-    if (i.deferred) await i.editReply({content:'Unable to refresh. Use /lots to check your position before retrying.',embeds:[],components:[]});
+    if (i.deferred) await reportMoveFailure(i, start);
   } finally { busy.delete(discordId); }
 }
 client.on(Events.InteractionCreate, i => handle(i).catch(() => console.error('Discord interaction expired')));
