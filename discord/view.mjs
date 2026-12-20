@@ -175,7 +175,7 @@ export function view(stage, requestedPage, characterId, gameUrl) {
   }
   embed.addFields(
     {name: stage.exile ? '📣 Relevance' : '❤️ Credibility', value: '**' + stage.hp + '/' + stage.max + '**', inline: true},
-    ...(stage.exile ? [] : [{name: '⏳ Turns', value: '**' + stage.turns + '**', inline: true}]),
+    {name: stage.exile ? '🎙️ Press Hits' : '⏳ Turns', value: '**' + stage.turns + '**', inline: true},
     {name: '🪙 Money', value: '**' + stage.gold + '**', inline: true},
   );
 
