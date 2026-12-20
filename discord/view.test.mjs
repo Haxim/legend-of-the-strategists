@@ -1,4 +1,7 @@
 import test from 'node:test';
+import {createHmac} from 'node:crypto';
+import {once} from 'node:events';
+import {hasAssignedRole, patronLookup} from './patron-access.mjs';
 import assert from 'node:assert/strict';
 import {view, allowed, roster, boardView, presenceView, mailboxView, mailMessageView} from './view.mjs';
 
@@ -22,6 +25,37 @@ test('all fifteen Morning Briefing entries stay visible even with long text', ()
   assert.ok(description.includes('Event 16 ·'));
   assert.ok(description.includes('Event 30 ·'));
   assert.ok(rowsOf(message).flat().some(button => button.label === 'Newer events'));
+});
+
+test('unassigned Discord members and the guild everyone role do not count', () => {
+  const guild = '111111111111111111';
+  assert.equal(hasAssignedRole(guild, []), false);
+  assert.equal(hasAssignedRole(guild, [guild]), false);
+  assert.equal(hasAssignedRole(guild, ['server-tag']), false);
+  assert.equal(hasAssignedRole(guild, [guild, '222222222222222222']), true);
+});
+
+test('the private role check returns only a boolean and authenticates its caller', async () => {
+  const id = '123456789123456789';
+  let lookups = 0;
+  const server = patronLookup('111111111111111111', 'test-secret', member => {
+    lookups++;
+    assert.equal(member, id);
+    return ['222222222222222222'];
+  }).listen(0, '127.0.0.1');
+  try {
+    await once(server, 'listening');
+    const url = 'http://127.0.0.1:' + server.address().port + '/member/' + id;
+    assert.equal((await fetch(url)).status, 404);
+    assert.equal(lookups, 0);
+    const signature = createHmac('sha256', 'test-secret').update('lots-discord-role:' + id).digest('hex');
+    const response = await fetch(url, {headers: {'X-LOTS-Member-Check': signature}});
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), {allowed: true});
+    assert.equal(lookups, 1);
+  } finally {
+    server.close();
+  }
 });
 
 test('only the configured server', () => {

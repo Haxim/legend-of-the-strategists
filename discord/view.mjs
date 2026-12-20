@@ -11,6 +11,7 @@ const locations = {
   'the political wilderness': ['Political Wilderness', '🌲'],
   'field of flowers': ['Field of Flowers', '🌼'],
   'stalkinghorse tavern': ['Stalkinghorse Tavern', '🍺'],
+  'patreon back room': ['Patreon Back Room', '🔑'],
   'campaign training': ['Campaign Training', '🎯'],
   'the backroom': ['Campaign Training', '🎯'],
   "carter's war room": ["Carter’s War Room", '📋'],

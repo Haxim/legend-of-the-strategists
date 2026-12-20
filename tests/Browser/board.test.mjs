@@ -5,8 +5,8 @@ import { readFile } from 'node:fs/promises';
 
 const source = await readFile(new URL('../../public/lots/board.js', import.meta.url), 'utf8');
 
-function mount(response) {
-  const posts = {innerHTML:'<p>Old posts</p>', dataset:{lotsFeed:'/game/1/board/village/feed'}};
+function mount(response, privateBoard = false) {
+  const posts = {innerHTML:'<p>Old posts</p>', dataset:{lotsFeed:'/game/1/board/village/feed', lotsPrivate: privateBoard ? 'true' : undefined}};
   const status = {textContent:''};
   const draft = {value:'Unfinished post'};
   let interval;
@@ -45,4 +45,11 @@ test('leaving the location or losing auth stops refresh without inserting the re
   assert.match(app.status.textContent, /Live updates stopped/);
   await app.tick();
   assert.equal(app.calls(), 1);
+});
+
+test('losing access clears the displayed text of the private back room board', async () => {
+  const app = mount({ok:false, status:404}, true);
+  await app.tick();
+  assert.equal(app.posts.textContent, '');
+  assert.match(app.status.textContent, /Live updates stopped/);
 });

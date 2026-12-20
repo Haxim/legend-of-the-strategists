@@ -122,7 +122,7 @@ final class DiscordStageCommand extends Command
                     'error' => $error,
                     'posts' => array_map(static fn (array $row): array => [
                         'author' => $row['name'], 'body' => $row['plain'],
-                    ], $this->commentBoard->recent($board, 8)),
+                    ], $this->commentBoard->recent($board, 8, $character)),
                 ], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
             }
             $choices = $this->choices($stage);

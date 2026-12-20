@@ -1,5 +1,8 @@
 # Overlay for /opt/lots/compose.yaml. Relative paths use the FIRST file's directory.
 services:
+  web:
+    environment:
+      LOTS_PATRON_LOOKUP_URL: http://discord:9797
   discord:
     build: ./game/discord
     restart: unless-stopped
@@ -12,6 +15,7 @@ services:
       APP_SECRET: ${APP_SECRET:?missing APP_SECRET}
       DATABASE_URL: "mysql://${MARIADB_USER}:${MARIADB_PASSWORD}@database:3306/${MARIADB_DATABASE}?charset=utf8mb4"
       LOTS_GUILD: ${LOTS_GUILD:-}
+      LOTS_PATRON_LOOKUP_URL: http://127.0.0.1:9797
       LOTS_WEB_URL: ${LOTS_WEB_URL:-https://game.thestrategists.ca}
       LOTS_BOT_TOKEN: ${LOTS_BOT_TOKEN:-}
     volumes:

@@ -26,7 +26,7 @@
             <button type="submit" class="lots-control lots-control-primary">Post</button>
         </form>
         <h2>Recent Posts</h2>
-        <div id="lots-board-posts" data-lots-feed="{{ path('lots_comment_board_feed', {character: character.id, location: location}) }}">
+        <div id="lots-board-posts" {% if location == 'patronroom' %}data-lots-private="true" {% endif %}data-lots-feed="{{ path('lots_comment_board_feed', {character: character.id, location: location}) }}">
             {% include 'game/_board_posts.html.twig' %}
         </div>
         <p id="lots-board-refresh-status" role="status" class="lots-kicker"></p>

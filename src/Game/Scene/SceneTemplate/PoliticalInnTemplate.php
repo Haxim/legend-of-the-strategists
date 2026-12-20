@@ -11,6 +11,7 @@ use LotGD2\Game\Campaign\CampaignContent;
 use LotGD2\Game\GameTime\NewDay;
 use LotGD2\Game\Handler\WealthHandler;
 use LotGD2\Game\Stage\ActionService;
+use LotGD2\Security\PatronRoomAccess;
 use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
 
 #[Autoconfigure(public: true)]
@@ -18,7 +19,7 @@ final class PoliticalInnTemplate implements SceneTemplateInterface
 {
     use DefaultSceneTemplate;
 
-    public const int VERSION = 6;
+    public const int VERSION = 7;
     public const string TALK_SHOP = 'lots.innTalkShop';
 
     public function __construct(
@@ -27,6 +28,7 @@ final class PoliticalInnTemplate implements SceneTemplateInterface
         private readonly InnPastimes $pastimes,
         private readonly ActionService $actions,
         private readonly AnnaliseAdvice $annalise,
+        private readonly ?PatronRoomAccess $patronAccess = null,
     ) {
     }
 
@@ -52,6 +54,19 @@ final class PoliticalInnTemplate implements SceneTemplateInterface
         $dialogue = $world['hospitality']['dialogue'];
         $labels = $inn['actions'] ?? $this->scene->templateConfig['lots.actions'];
         $operation = $this->action->getParameter('hospitality');
+        $this->stage->setProperty(PatronRoomAccess::INSIDE, false);
+        if ($operation === 'patron-room') {
+            if ($this->patronAccess?->allows($this->character)) {
+                $this->stage->setProperty(PatronRoomAccess::INSIDE, true);
+                $this->stage->title = 'Patreon Back Room';
+                $this->stage->addParagraph(new Paragraph(id: Stage::SceneText,
+                    text: 'Past the bar, there’s a quieter room with its own message board.'));
+                $this->actions->resetActionGroups($this->stage);
+                $this->offer('Back to the bar', 'back-to-bar');
+                return;
+            }
+            $this->describe('patron', 'The back room requires a linked Discord account with an assigned role on The Strategists server.');
+        }
         $day = $this->character->getProperty(NewDay::LastNewDayProperty, 0);
 
         $talkingShop = $operation === 'socialize' || (is_string($operation) && isset($dialogue['shop_talk_topics'][$operation]));
@@ -94,6 +109,7 @@ final class PoliticalInnTemplate implements SceneTemplateInterface
         $this->offer($labels['talk_annalise'], 'annalise');
         $this->offer($labels['socialize'], 'socialize');
         $this->offer($labels['room'], 'room');
+        $this->offer('Patreon Back Room', 'patron-room');
         $this->pastimes->render($this->stage, $this->character, is_string($operation) ? $operation : null);
     }
 

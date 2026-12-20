@@ -57,3 +57,17 @@ intents or public bot webhook are required.
 
 Stop and remove the bot with `./game/discord/lots rm -sf discord`. Keep using the
 two-file wrapper while the bot is installed. Avoid --remove-orphans on the base file alone.
+
+### Patreon Back Room at Chester’s
+
+A linked account needs at least one assigned role other than `@everyone` in
+`LOTS_GUILD`. This checks Discord roles, not Patreon billing or invite method.
+Signing up with email first is fine: link the same Discord account from within
+LOTS. Members without roles cannot enter, read, refresh, or post to the board.
+
+The Compose overlay connects the web and Discord game clients to an authenticated
+role lookup inside the existing bot container. Keep both services on the same
+`APP_SECRET`; don’t publish port 9797. No new Discord token, OAuth scope, or
+privileged gateway intent is needed. Deploy with the two-file wrapper so both
+containers pick up the lookup configuration. If verification is unavailable,
+the room is closed and the regular bar still works.

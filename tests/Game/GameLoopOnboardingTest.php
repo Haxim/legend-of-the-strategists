@@ -20,6 +20,7 @@ use LotGD2\Game\Scene\SceneRenderer;
 use LotGD2\Game\Stage\ActionService;
 use LotGD2\Kernel;
 use LotGD2\Repository\SceneRepository;
+use LotGD2\Security\PatronRoomAccess;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
@@ -79,6 +80,33 @@ class GameLoopOnboardingTest extends TestCase
         $loop = $this->loop($this->createStub(SceneRenderer::class), $newDay, $this->createStub(EntityManagerInterface::class));
 
         $this->assertSame($character->stage, $loop->getStage($character));
+    }
+
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function testAnExistingPatronRoomClosesBeforeHandlingAnUnverifiedStage(bool $action): void
+    {
+        $character = new Character();
+        $inn = new Scene(title: 'Chester’s');
+        $inn->setProperty('lots.location', 'inn');
+        $character->stage = $stage = new Stage(owner: $character, scene: $inn, title: 'Patreon Back Room');
+        $stage->setProperty(PatronRoomAccess::INSIDE, true);
+        $renderer = $this->createMock(SceneRenderer::class);
+        $renderer->expects(self::once())->method('render')->with($stage, $inn)->willReturnCallback(
+            static function (Stage $stage, Scene $scene): Stage {
+                $stage->title = $scene->title;
+                return $stage;
+            },
+        );
+        $em = $this->createMock(EntityManagerInterface::class);
+        $em->expects(self::once())->method('flush');
+        $connection = $this->createStub(Connection::class);
+        $connection->method('isTransactionActive')->willReturn(true);
+        $em->method('getConnection')->willReturn($connection);
+        $loop = $this->loop($renderer, $this->createStub(NewDay::class), $em);
+        $result = $action ? $loop->takeAction($character, 'obsolete-action') : $loop->getStage($character);
+        self::assertFalse(PatronRoomAccess::isInside($result));
+        self::assertSame('Chester’s', $result->title);
     }
 
     public function testExpiredSceneShowsNewDayFirstAndOnlyGrantsItOnce(): void

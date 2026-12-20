@@ -1,7 +1,8 @@
 import {ActionRowBuilder, Client, Events, GatewayIntentBits, MessageFlags, ModalBuilder,
-  TextInputBuilder, TextInputStyle} from 'discord.js';
+  Routes, TextInputBuilder, TextInputStyle} from 'discord.js';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
+import {patronLookup} from './patron-access.mjs';
 import {view, roster, boardView, presenceView, mailboxView, mailMessageView, allowed} from './view.mjs';
 
 const config = {
@@ -17,6 +18,9 @@ client.once(Events.ClientReady, async () => {
   try {
     const guild = await client.guilds.fetch(config.guild);
     await guild.commands.create({name:'lots',description:'Choose a character and play Legend of the Strategists privately'});
+    patronLookup(config.guild, process.env.APP_SECRET, async id =>
+      (await client.rest.get(Routes.guildMember(config.guild, id))).roles,
+    ).on('error', () => console.error('Patron room role check unavailable')).listen(9797, '0.0.0.0');
     console.log('Ready for /lots in the configured server');
   } catch { console.error('Check the guild ID and app installation'); process.exit(1); }
 });
@@ -34,7 +38,7 @@ async function handle(i) {
   const mailMatch = /^lots:([1-9]\d{0,9}):mail(compose|send|read[1-9]\d{0,9}|older[1-9]\d{0,9})?$/.exec(i.customId ?? '');
   const mailOpen = Boolean(mailMatch && i.isButton() && mailMatch[2] !== 'send');
   const mailSend = Boolean(mailMatch?.[2] === 'send' && i.isModalSubmit() && i.isFromMessage());
-  const boardMatch = /^lots:([1-9]\d{0,9}):([bwm])(village|forest|inn|flowers|stalkinghorse)$/.exec(i.customId ?? '');
+  const boardMatch = /^lots:([1-9]\d{0,9}):([bwm])(village|forest|inn|flowers|stalkinghorse|patronroom)$/.exec(i.customId ?? '');
   const boardOpen = i.isButton() && boardMatch?.[2] === 'b';
   const boardWrite = i.isButton() && boardMatch?.[2] === 'w';
   const boardPost = i.isModalSubmit() && i.isFromMessage() && boardMatch?.[2] === 'm';

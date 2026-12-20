@@ -8,6 +8,7 @@ use LotGD2\Entity\Battle\BattleState;
 use LotGD2\Entity\Mapped\Character;
 use LotGD2\Entity\Mapped\Stage;
 use LotGD2\Game\Scene\SceneTemplate\PoliticalInnTemplate;
+use LotGD2\Security\PatronRoomAccess;
 
 final readonly class CommentBoard
 {
@@ -15,15 +16,17 @@ final readonly class CommentBoard
         'inn' => 'Chester’s',
         'flowers' => 'Field of Flowers',
         'stalkinghorse' => 'Stalkinghorse Tavern',
+        PatronRoomAccess::BOARD => 'Patreon Back Room',
     ];
 
     public const array LABELS = [
         'inn' => 'Bar Talk',
         'flowers' => 'Read the Flowers',
         'stalkinghorse' => 'Table Notes',
+        PatronRoomAccess::BOARD => 'Back Room Board',
     ];
 
-    public function __construct(private Connection $db)
+    public function __construct(private Connection $db, private ?PatronRoomAccess $patronAccess = null)
     {
     }
 
@@ -38,13 +41,19 @@ final readonly class CommentBoard
                 return null;
             }
         }
+        if (PatronRoomAccess::isInside($stage)) {
+            return $this->patronAccess?->allows($stage->owner) ? PatronRoomAccess::BOARD : null;
+        }
         $location = $stage?->scene?->getProperty('lots.location');
         return is_string($location) && isset(self::LOCATIONS[$location]) ? $location : null;
     }
 
     /** @return list<array<string, mixed>> */
-    public function recent(string $location, int $limit = 20): array
+    public function recent(string $location, int $limit = 20, ?Character $viewer = null): array
     {
+        if ($location === PatronRoomAccess::BOARD && $this->location($viewer?->stage) !== $location) {
+            return [];
+        }
         $limit = max(1, min(20, $limit));
         $rows = $this->db->fetchAllAssociative(
             'SELECT p.body, p.created_at, c.name FROM scene_comment p JOIN `character` c ON c.id = p.author_id
@@ -61,7 +70,9 @@ final readonly class CommentBoard
     /** Return a player-facing validation message, or null when posted. */
     public function post(Character $character, string $location, string $body): ?string
     {
-        if (!isset(self::LOCATIONS[$location]) || $character->id === null || $character->account?->getId() === null) {
+        if (!isset(self::LOCATIONS[$location]) || $character->id === null || $character->account?->getId() === null
+            || ($location === PatronRoomAccess::BOARD && $this->location($character->stage) !== $location)
+        ) {
             return 'That board is not available.';
         }
         if (!mb_check_encoding($body, 'UTF-8') || mb_strlen($body) > 400) {

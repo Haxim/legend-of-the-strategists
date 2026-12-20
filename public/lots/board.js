@@ -16,6 +16,7 @@
         headers:{Accept:'text/html'}});
       if (response.redirected || [401, 403, 404].includes(response.status)) {
         stopped = true;
+        if (posts.dataset.lotsPrivate === 'true') posts.textContent = '';
         status.textContent = 'Live updates stopped. Reopen the board from the game.';
         return;
       }

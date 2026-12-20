@@ -27,6 +27,10 @@ use LotGD2\Game\Scene\SceneTemplate\InnPastimes;
 use LotGD2\Game\Scene\SceneTemplate\PoliticalInnTemplate;
 use LotGD2\Game\Stage\ActionService;
 use LotGD2\Repository\SceneRepository;
+use LotGD2\Security\PatronRoomAccess;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
+use LotGD2\Entity\Mapped\User;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -45,6 +49,7 @@ final class PoliticalInnTemplateTest extends TestCase
     private BuffHandler $buffs;
     private int $dinnerRoll = 5;
     private int $storyRoll = 3;
+    private bool $patron = false;
 
     protected function setUp(): void
     {
@@ -74,7 +79,9 @@ final class PoliticalInnTemplateTest extends TestCase
             return [$scene];
         });
         $advice = new AnnaliseAdvice($this->content, $this->health, $this->stats, $equipment, $this->wealth, $scenes);
-        $this->inn = new PoliticalInnTemplate($this->content, $this->wealth, $pastimes, new ActionService(), $advice);
+        $http = new MockHttpClient(fn () => new MockResponse(json_encode(['allowed' => $this->patron])));
+        $access = new PatronRoomAccess($http, 'http://discord:9797', 'test-secret');
+        $this->inn = new PoliticalInnTemplate($this->content, $this->wealth, $pastimes, new ActionService(), $advice, $access);
     }
 
     public function testOpeningAndChesterActionsUseDistinctCopyOnAnExistingScene(): void
@@ -84,6 +91,24 @@ final class PoliticalInnTemplateTest extends TestCase
         self::assertSame(PoliticalInnTemplate::VERSION, $entry->getProperty('lots.innVersion'));
         self::assertStringContainsString('I kept the invoice', $this->visit('chester')->paragraphs['lots.inn.chester']->text);
         self::assertContains('Talk to Chester', $this->labels($entry));
+    }
+
+    public function testOnlyVerifiedMembersEnterTheBackRoomAndCanReturnToTheBar(): void
+    {
+        self::assertContains('Patreon Back Room', $this->labels($this->visit()));
+        $denied = $this->visit('patron-room');
+        self::assertFalse(PatronRoomAccess::isInside($denied));
+        self::assertStringContainsString('assigned role', $denied->paragraphs['lots.inn.patron']->text);
+
+        $this->patron = true;
+        $this->character->account = (new User())->setDiscordId('123456789123456789');
+        $entered = $this->visit('patron-room');
+        self::assertTrue(PatronRoomAccess::isInside($entered));
+        self::assertSame('Patreon Back Room', $entered->title);
+        self::assertSame(['Back to the bar'], array_values($this->labels($entered)));
+        $bar = $this->visit('back-to-bar');
+        self::assertFalse(PatronRoomAccess::isInside($bar));
+        self::assertContains('Talk shop', $this->labels($bar));
     }
 
     public function testTalkShopLetsPlayersAskThreeDistinctQuestionsWithoutSpendingResources(): void

@@ -15,6 +15,7 @@ use LotGD2\Game\Handler\StatsHandler;
 use LotGD2\Game\Handler\SpecialtyHandler;
 use LotGD2\Game\Handler\WealthHandler;
 use LotGD2\Game\Scene\SceneTemplate\PoliticalInnTemplate;
+use LotGD2\Security\PatronRoomAccess;
 use LotGD2\Repository\CharacterRepository;
 use LotGD2\Game\Random\DiceBagInterface;
 use LotGD2\Game\Stage\ActionService;
@@ -54,7 +55,7 @@ class CampaignRest
     // Called after normal scene rendering, or once for a saved pre-feature stage.
     public function addActions(Stage $stage): bool
     {
-        if (PoliticalInnTemplate::isTalkingShop($stage) || $stage->getProperty('lots.restMenu') === 2 || $this->isDueling($stage) || $stage->attachments || !isset($stage->actionGroups[ActionGroup::EMPTY])
+        if (PatronRoomAccess::isInside($stage) || PoliticalInnTemplate::isTalkingShop($stage) || $stage->getProperty('lots.restMenu') === 2 || $this->isDueling($stage) || $stage->attachments || !isset($stage->actionGroups[ActionGroup::EMPTY])
             || !in_array($this->location($stage), ['village', 'inn'], true)
             || $stage->owner?->id === null || $stage->owner->account?->getId() === null
             || $this->health->getHealth($stage->owner) <= 0

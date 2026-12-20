@@ -24,6 +24,7 @@ use LotGD2\Game\Scene\SceneTemplate\SceneTemplateInterface;
 use LotGD2\Game\Stage\ActionService;
 use LotGD2\Kernel;
 use LotGD2\Repository\SceneRepository;
+use LotGD2\Security\PatronRoomAccess;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
@@ -52,6 +53,7 @@ class GameLoop
         readonly private ActionService $actionService,
         readonly private NewDay $newDay,
         readonly private CampaignRest $rest,
+        readonly private ?PatronRoomAccess $patronAccess = null,
     ) {
         $this->container = $this->kernel->getContainer();
     }
@@ -78,7 +80,7 @@ class GameLoop
         $existing = $character->stage;
         // Web reads can now change the day. Use the same character lock as Discord and actions,
         // then re-read so simultaneous clients cannot both grant the new day's rewards.
-        if ($character->id !== null && ($existing === null || $this->shouldRollOver($existing))
+        if ($character->id !== null && ($existing === null || $this->shouldRollOver($existing) || PatronRoomAccess::isInside($existing))
             && !$this->entityManager->getConnection()->isTransactionActive()
         ) {
             return $this->entityManager->getConnection()->transactional(function () use ($character): Stage {
@@ -101,7 +103,7 @@ class GameLoop
             return $stage;
         }
 
-        if ($this->rollOver($stage)) {
+        if ($this->rollOver($stage) || $this->leaveRevokedPatronRoom($stage)) {
             $this->save($stage);
         } elseif ($scene !== null && $location === "inn" && $stage->getProperty("lots.innVersion") !== PoliticalInnTemplate::VERSION) {
             $this->renderer->render($stage, $scene);
@@ -121,6 +123,19 @@ class GameLoop
         }
 
         return $stage;
+    }
+
+    private function leaveRevokedPatronRoom(Stage $stage): bool
+    {
+        if (!PatronRoomAccess::isInside($stage) || $this->patronAccess?->allows($stage->owner)) {
+            return false;
+        }
+        $stage->setProperty(PatronRoomAccess::INSIDE, false);
+        $this->renderer->render($stage, $stage->scene);
+        $this->renderer->renderOnSceneChange($stage, $stage->scene, new Action());
+        $stage->setProperty('lots.restMenu', false);
+        $this->rest->addActions($stage);
+        return true;
     }
 
     private function shouldRollOver(Stage $stage): bool
@@ -189,7 +204,7 @@ class GameLoop
         if ($stage === null) {
             return $this->loadStage($character);
         }
-        if ($this->rollOver($stage)) {
+        if ($this->rollOver($stage) || $this->leaveRevokedPatronRoom($stage)) {
             $this->save($stage);
             return $stage;
         }

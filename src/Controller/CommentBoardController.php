@@ -7,6 +7,7 @@ use LotGD2\Entity\Mapped\Character;
 use LotGD2\Game\Commentary\CommentBoard;
 use LotGD2\Game\Presence\PlayerPresence;
 use LotGD2\Security\CharacterAccess;
+use LotGD2\Security\PatronRoomAccess;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -39,14 +40,18 @@ final class CommentBoardController extends AbstractController
         }
 
         $presence->touch($character);
-        return $this->render('game/board.html.twig', [
+        $response = $this->render('game/board.html.twig', [
             'character' => $character,
             'location' => $location,
             'heading' => CommentBoard::LOCATIONS[$location],
             'boardLabel' => CommentBoard::LABELS[$location],
             'csrf' => $csrf,
-            'posts' => $board->recent($location),
+            'posts' => $board->recent($location, viewer: $character),
         ]);
+        if ($location === PatronRoomAccess::BOARD) {
+            $response->headers->set('Cache-Control', 'private, no-store');
+        }
+        return $response;
     }
 
     #[Route('/game/{character}/board/{location}/feed', 'lots_comment_board_feed', methods: ['GET'])]
@@ -58,7 +63,7 @@ final class CommentBoardController extends AbstractController
             throw $this->createNotFoundException();
         }
 
-        $response = $this->render('game/_board_posts.html.twig', ['posts' => $board->recent($location)]);
+        $response = $this->render('game/_board_posts.html.twig', ['posts' => $board->recent($location, viewer: $character)]);
         $response->headers->set('Cache-Control', 'private, no-store');
         return $response;
     }
