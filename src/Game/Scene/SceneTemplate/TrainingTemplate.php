@@ -185,7 +185,7 @@ class TrainingTemplate implements SceneTemplateInterface
         if (!$seen && $xp >= $required) {
             $greeting = $this->campaignContent?->location('training')['ready_greeting'] ?? null;
             if ($greeting !== null) {
-                $this->stage->addParagraph(new Paragraph(id: 'lots.training.zain-ready', text: $greeting));
+                $this->stage->addParagraph(new Paragraph(id: Stage::SceneText, text: $greeting));
             }
         }
     }

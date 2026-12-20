@@ -237,7 +237,7 @@ class RaceHandler
     public function getRaceName(Character $character): ?string
     {
         $race = $this->getRaceProperty($character);
-        return $race === null ? null : ($race["name"] ?? "");
+        return $this->getRace($character)?->name ?? ($race["name"] ?? null);
     }
 
     /**

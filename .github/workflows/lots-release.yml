@@ -52,7 +52,7 @@ jobs:
         run: |
           php bin/console lint:container
           php bin/console lint:twig templates
-          vendor/bin/phpunit tests/Controller/DiscordAuthControllerTest.php tests/Form/CharacterTypeTest.php tests/Game/Character/CharacterSlotLimitTest.php tests/Game/Handler/GenderHandlerTest.php tests/Game/GameLoopOnboardingTest.php tests/Game/Commentary tests/Game/Campaign tests/Game/Social tests/Game/Presence tests/Game/Rest tests/Game/Scene/SceneRendererTest.php tests/Game/Scene/SceneTemplate/PoliticalEventTemplateTest.php tests/Game/Scene/SceneTemplate/PoliticalInnTemplateTest.php tests/Game/Scene/SceneTemplate/CampaignTrainingTest.php tests/Game/Scene/SceneTemplate/PoliticalExileTest.php tests/Game/Scene/SceneTemplate/ForestDiscoveryTemplateTest.php tests/Twig/ParseRuntimeTest.php
+          vendor/bin/phpunit tests/Controller/DiscordAuthControllerTest.php tests/Form/CharacterTypeTest.php tests/Game/Character/CharacterSlotLimitTest.php tests/Game/Handler/GenderHandlerTest.php tests/Game/Handler/RaceHandlerTest.php tests/Game/GameLoopOnboardingTest.php tests/Game/Commentary tests/Game/Campaign tests/Game/Social tests/Game/Presence tests/Game/Rest tests/Game/Scene/SceneRendererTest.php tests/Game/Scene/SceneTemplate/PoliticalEventTemplateTest.php tests/Game/Scene/SceneTemplate/PoliticalInnTemplateTest.php tests/Game/Scene/SceneTemplate/CampaignTrainingTest.php tests/Game/Scene/SceneTemplate/PoliticalExileTest.php tests/Game/Scene/SceneTemplate/ForestDiscoveryTemplateTest.php tests/Twig/ParseRuntimeTest.php
           npm ci --prefix discord --ignore-scripts
           node --test discord/view.test.mjs tests/Browser/board.test.mjs
       - name: Migrate an isolated MariaDB and check the login route

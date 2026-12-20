@@ -93,7 +93,7 @@ class SceneRendererTest extends TestCase
         foreach ([
             'weapons' => ['Carter', 'Come here a second.'],
             'armors' => ['Shannon', 'when the other person gets theirs'],
-            'training' => ['Zain Velji', 'three follow-ups'],
+            'training' => ['Zain Velji runs Campaign Training.'],
             'bank' => ['Database description'],
         ] as $key => $expected) {
             $scene = new Scene(title: 'Existing room', description: 'Database description');

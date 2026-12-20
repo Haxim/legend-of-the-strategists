@@ -65,11 +65,12 @@ final class CampaignTrainingTest extends TestCase
         $progress = $stage->paragraphs['lots.training.progress'];
         self::assertStringContainsString("Level 1 → 2: {$xp} / 100 XP. Mentor: Volunteer Captain.", $progress->text);
         self::assertStringContainsString($expected, $progress->text);
-        $line = $stage->paragraphs['lots.training.zain-ready'] ?? null;
+        $opening = $stage->paragraphs[Stage::SceneText]->text;
         if ($xp === 100 && !$seen) {
-            self::assertStringContainsString('The other question, which I said I wasn’t going to ask,', $line->text);
+            self::assertStringStartsWith('“Okay. You’ve got the experience.', $opening);
+            self::assertStringContainsString('The other question, which I said I wasn’t going to ask,', $opening);
         } else {
-            self::assertNull($line);
+            self::assertSame('Existing training scene.', $opening);
         }
         self::assertContains('Challenge mentor to level up',
             array_column($stage->actionGroups[TrainingTemplate::ActionGroupTraining]->getActions(), 'title'));

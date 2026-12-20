@@ -231,7 +231,7 @@ class RaceHandlerTest extends TestCase
             "configuration" => ["attack" => 2, "defense" => 1],
         ]);
         $race = $this->setRaceId(new RaceEntity(
-            name: "Dwarf",
+            name: "Liberal",
             description: "Dwarf desc",
             selectionText: "Dwarf sel",
             className: StandardRace::class,
@@ -247,7 +247,7 @@ class RaceHandlerTest extends TestCase
 
         $this->assertTrue($handler->hasRace($character));
         $this->assertSame($race, $handler->getRace($character));
-        $this->assertSame("Dwarf", $handler->getRaceName($character));
+        $this->assertSame("Liberal", $handler->getRaceName($character));
         $this->assertSame(StandardRace::class, $handler->getRaceClass($character));
         $this->assertSame(["attack" => 2, "defense" => 1], $handler->getRaceConfiguration($character));
     }
