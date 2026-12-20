@@ -7,7 +7,8 @@ services:
     restart: unless-stopped
 
     environment:
-      APP_ENV: dev
+      APP_ENV: prod
+      APP_DEBUG: "0"
       APP_SECRET: ${APP_SECRET}
       DATABASE_URL: "mysql://${MARIADB_USER}:${MARIADB_PASSWORD}@database:3306/${MARIADB_DATABASE}?charset=utf8mb4"
 

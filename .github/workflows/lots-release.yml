@@ -55,7 +55,10 @@ jobs:
           vendor/bin/phpunit tests/Controller/DiscordAuthControllerTest.php tests/Controller/CharacterCreationTest.php tests/Form/CharacterTypeTest.php tests/Game/Character/CharacterSlotLimitTest.php tests/Game/Handler/GenderHandlerTest.php tests/Game/Handler/RaceHandlerTest.php tests/Game/Handler/SpecialtyHandlerTest.php tests/Game/GameLoopOnboardingTest.php tests/Game/Commentary tests/Game/Campaign tests/Game/Social tests/Game/Presence tests/Game/Rest tests/Game/Scene/SceneRendererTest.php tests/Game/Scene/SceneTemplate/PoliticalEventTemplateTest.php tests/Game/Scene/SceneTemplate/PoliticalInnTemplateTest.php tests/Game/Scene/SceneTemplate/CampaignTrainingTest.php tests/Game/Scene/SceneTemplate/CampaignShopDialogueTest.php tests/Game/Scene/SceneTemplate/PoliticalExileTest.php tests/Game/Scene/SceneTemplate/ForestDiscoveryTemplateTest.php tests/Twig/ParseRuntimeTest.php
           npm ci --prefix discord --ignore-scripts
           node --test discord/view.test.mjs tests/Browser/board.test.mjs
-      - name: Migrate an isolated MariaDB and check the login route
+      - name: Migrate an isolated MariaDB and check the production web configuration
+        env:
+          APP_ENV: prod
+          APP_DEBUG: "0"
         run: |
           php bin/console doctrine:migrations:migrate --no-interaction
           php -S 127.0.0.1:9040 -t public public/index.php > /tmp/lots-ci-web.log 2>&1 &
@@ -67,6 +70,13 @@ jobs:
             exit 1
           fi
           test -s /tmp/lots-ci-login.html
+          if grep -Eq 'sf-toolbar|/_wdt|/_profiler' /tmp/lots-ci-login.html; then
+            echo 'Symfony profiler is enabled in the production web response.'
+            exit 1
+          fi
+          for path in /_profiler/ /_wdt/test-token; do
+            test "$(curl --silent --show-error -o /dev/null -w '%{http_code}' "http://127.0.0.1:9040$path")" = 404
+          done
       - name: Build the Discord image and load its code as www-data
         run: |
           docker pull php:8.5-apache

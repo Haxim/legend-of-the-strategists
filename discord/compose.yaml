@@ -2,6 +2,8 @@
 services:
   web:
     environment:
+      APP_ENV: prod
+      APP_DEBUG: "0"
       LOTS_NEWS_CYCLE_SECONDS: ${LOTS_NEWS_CYCLE_SECONDS:-86400}
       LOTS_PATRON_LOOKUP_URL: http://discord:9797
   discord:
@@ -11,7 +13,7 @@ services:
       database:
         condition: service_healthy
     environment:
-      APP_ENV: dev
+      APP_ENV: prod
       APP_DEBUG: "0"
       APP_SECRET: ${APP_SECRET:?missing APP_SECRET}
       DATABASE_URL: "mysql://${MARIADB_USER}:${MARIADB_PASSWORD}@database:3306/${MARIADB_DATABASE}?charset=utf8mb4"
