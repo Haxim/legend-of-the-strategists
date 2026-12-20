@@ -51,9 +51,9 @@
       "upstream_key": "weapons",
       "name": "Carter's War Room",
       "proprietor": "Stephen Carter",
-      "description": "Carter has two riding maps on the wall. One’s marked with lawn signs; the other shows which doors the volunteers have actually knocked on. He takes the first one down. “All right. What have you got to spend?”",
-      "shop_text": "Carter slides over the cost sheet. “Pick something you can afford to do twice.” Your current tactic has a trade-in value.",
-      "purchase_text": "Carter pencils it into the budget and hands you the tactic. “Great. Who’s going to do it?”",
+      "description": "Carter looks you over from behind the counter. “Okay. That’s what you’re going out with? All right. Come here a second.”",
+      "shop_text": "“No, no. You’re thinking about what you’re going to do when they come at you. I want you to think about what they’re going to do when <l:highlight>you</l:highlight> come at <l:highlight>them</l:highlight>. That’s what I’m selling you.”\n\nYour current tactic has a trade-in value.",
+      "purchase_text": "Carter hands it over. “Good. Now go use the fucking thing.”",
       "live_scene_copy": true
     },
     {

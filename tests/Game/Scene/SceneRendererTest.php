@@ -91,7 +91,7 @@ class SceneRendererTest extends TestCase
         $stage = new Stage(owner: new Character());
 
         foreach ([
-            'weapons' => ['Carter', 'doors'],
+            'weapons' => ['Carter', 'Come here a second.'],
             'armors' => ['Shannon Phillips', 'actual bill'],
             'training' => ['Zain Velji', 'three follow-ups'],
             'bank' => ['Database description'],
