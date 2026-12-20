@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace LotGD2\Tests\Game\Scene\SceneTemplate;
 
-use Doctrine\DBAL\Platforms\SqlitePlatform;
+use Doctrine\DBAL\Platforms\SQLitePlatform;
 use Doctrine\DBAL\Types\Type;
 use Doctrine\ORM\EntityManagerInterface;
 use LotGD2\Entity\Action;
@@ -97,7 +97,7 @@ final class PoliticalExileTest extends KernelTestCase
         // The action and stage payload are JSON documents in the real database.
         self::getContainer()->get(EntityManagerInterface::class)->getConnection();
         $type = Type::getType('json_document');
-        $platform = new SqlitePlatform();
+        $platform = new SQLitePlatform();
         $attack = $type->convertToPHPValue($type->convertToDatabaseValue([$attack], $platform), $platform)[0];
         $battle = $attack->getParameter('battleState');
         self::assertInstanceOf(BattleState::class, $battle);
