@@ -31,7 +31,7 @@ final class MorningBriefingTest extends TestCase
         $db->expects(self::exactly(3))->method('fetchAllAssociative')
             ->with('SELECT id, kind, story, posted_at FROM lots_briefing ORDER BY id DESC LIMIT 30')
             ->willReturnOnConsecutiveCalls($entries, $entries, array_slice($entries, 0, 2));
-        $brief = new MorningBriefing($db, new CharacterMail($db));
+        $brief = new MorningBriefing($db);
         $actions = new ActionService();
         $template = new PoliticalWorldTemplate(
             new CampaignContent(new HandlerRegistry(), new DiceBag()),
@@ -71,30 +71,26 @@ final class MorningBriefingTest extends TestCase
         self::assertSame(['Refresh briefing'], array_keys($menu));
     }
 
-    public function testCollectsChronicleAndSendsFightNoticeOnlyToTheDefender(): void
+    public function testCollectsChronicleWithoutPublishingPrivateFightRewards(): void
     {
         $db = $this->createMock(Connection::class);
         $created = [];
-        $db->expects(self::exactly(6))->method('insert')
+        $db->expects(self::exactly(5))->method('insert')
             ->willReturnCallback(static function (string $table, array $row) use (&$created): int {
                 $created[] = [$table, $row];
                 return 1;
             });
-        $brief = new MorningBriefing($db, new CharacterMail($db));
+        $brief = new MorningBriefing($db);
         $player = CharacterMailTest::character();
         $brief->victory($player, 4);
         $brief->comeback($player);
-        $brief->duel($player, 8, 'Robin', true, true);
-        $brief->duel($player, 8, 'Robin', false, false);
-        $brief->duel(new \LotGD2\Entity\Mapped\Character(name: 'Fixture'), 8, 'Robin', true, false);
+        $brief->duel($player, 'Robin', true, true);
+        $brief->duel($player, 'Robin', false, false);
+        $brief->duel(new \LotGD2\Entity\Mapped\Character(name: 'Fixture'), 'Robin', true, false);
         // One more write verifies append-only history, not overwriting each character’s previous item.
         $brief->victory($player, 5);
-        self::assertSame(['victory', 'comeback', 'pvp', 'pvp', null, 'victory'],
+        self::assertSame(['victory', 'comeback', 'pvp', 'pvp', 'victory'],
             array_map(static fn (array $row): ?string => $row[1]['kind'] ?? null, $created));
-        self::assertSame('lots_mail', $created[4][0]);
-        self::assertSame(8, $created[4][1]['recipient_id']);
-        self::assertSame(1, $created[4][1]['system_message']);
-        self::assertStringContainsString('You held them off.', $created[4][1]['body']);
         self::assertArrayNotHasKey('body', $created[2][1]);
     }
 }

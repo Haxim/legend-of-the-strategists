@@ -17,7 +17,6 @@ class MorningBriefing
 
     public function __construct(
         private readonly Connection $db,
-        private readonly CharacterMail $mail,
     ) {
     }
 
@@ -36,7 +35,7 @@ class MorningBriefing
         $this->record($character, 'comeback', "{$character->name} returned from political exile.");
     }
 
-    public function duel(Character $challenger, int $rivalId, string $rival, bool $won, bool $room): void
+    public function duel(Character $challenger, string $rival, bool $won, bool $room): void
     {
         if ($challenger->id === null || $challenger->account?->getId() === null) {
             return;
@@ -45,11 +44,6 @@ class MorningBriefing
         $name = $challenger->name;
         $this->record($challenger, 'pvp', $won ? "{$name} defeated {$rival} {$where}."
             : "{$rival} held off a challenge from {$name} {$where}.");
-        // PvpOutcome already sends the exact cash-only loss to a defeated defender.
-        if (!$won) {
-            $this->mail->notify($rivalId, 'Player fight result',
-                "{$name} challenged you while you slept {$where}. You held them off.");
-        }
     }
 
     #[AsEventListener(Battle::OnFightEnds, priority: -100)]

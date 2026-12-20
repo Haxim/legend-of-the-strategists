@@ -27,6 +27,7 @@ class CampaignRest
     private const string OP = 'lots.rest';
     private const string QUICK_SLEEP = 'lots.rest.quick';
     private const string FIELD_SEARCH = 'lots.rest.list-fields';
+    public const int FIRST_PVP_LEVEL = 4;
     public const string DAY_RAIDED = 'lots.restDayRaided';
     private const string DAY_ATTACK = 'lots.restDayAttack';
     private const string ATTACK_COUNT = 'lots.restAttacksUsed';
@@ -91,9 +92,7 @@ class CampaignRest
             if ($this->roomPaid($stage->owner)) {
                 $this->offerSleep($stage, 'Sleep in your room', 'room');
             }
-            if ($stage->owner->level >= 2) {
-                $this->offer($stage, 'Ask Chester for the room keys', 'list-room');
-            }
+            $this->offer($stage, 'Ask Chester for the room keys', 'list-room');
         }
 
         return true;
@@ -201,7 +200,9 @@ class CampaignRest
             $stage->title = $place === 'room' ? "Asleep at Chester’s" : 'Asleep in the Fields';
             $this->say($stage, $place === 'room'
                 ? 'You turn in. Chester keeps an eye on the hallway.'
-                : 'You turn in under the open sky. Anyone nearby can see you.');
+                : ($character->level < self::FIRST_PVP_LEVEL
+                    ? 'You turn in under the open sky. You are protected from player fights until level 4.'
+                    : 'You turn in under the open sky. If a rival defeats you, you can lose experience even with your money banked.'));
             $this->offer($stage, 'Wake up', 'wake');
             return;
         }
@@ -227,24 +228,26 @@ class CampaignRest
         }
 
         if ($kind === 'list') {
-            if (!$this->canRaid($character)) {
+            if ($character->level < self::FIRST_PVP_LEVEL) {
+                $this->say($stage, 'Player fights unlock at level 4. Characters below level 4 cannot be challenged.');
+            } elseif (!$this->canRaid($character)) {
                 $this->say($stage, 'You have already used all three player fights this news cycle.');
-            } elseif ($place === 'room' && ($character->level < 2 || $this->wealth->getGold($character) < $this->bribe($character))) {
+            } elseif ($place === 'room' && $this->wealth->getGold($character) < $this->bribe($character)) {
                 $this->say($stage, 'Chester taps the ledger. “The room keys are ' . $this->bribe($character) . ' money. Cash.”');
             } else {
                 $targets = ($place === 'fields' ? $this->idle?->targets($character) : null) ?? $this->db->fetchAllAssociative(
                     'SELECT r.character_id, r.level, c.name FROM campaign_sleep r JOIN ' . chr(96) . 'character' . chr(96) . ' c ON c.id = r.character_id
-                    WHERE r.account_id <> ? AND r.shelter = ? AND r.level BETWEEN ? AND ?
+                    WHERE r.account_id <> ? AND r.shelter = ? AND r.level >= ?
                     AND r.started_at >= ? AND r.raided = 0 AND (r.challenge_until IS NULL OR r.challenge_until <= ?)
                     ORDER BY r.started_at DESC, r.character_id LIMIT 8',
-                    [$character->account->getId(), $place, $character->level - 1, $character->level + 1, time() - self::RAID_WINDOW, time()],
+                    [$character->account->getId(), $place, self::minimumTargetLevel($character->level), time() - self::RAID_WINDOW, time()],
                 );
                 $this->say($stage, $targets === [] ? 'No eligible rivals are asleep here.'
                     : ($place === 'room'
                         ? 'Chester sets down the keys. “' . $this->bribe($character) . ' money if you use them. I didn’t see you.”'
                         : 'It costs nothing to challenge a rival in the fields.')
                     . sprintf(' PvP attempts left this news cycle: %d.', self::ATTEMPTS_PER_CYCLE - $this->attacksUsed($character))
-                    . ' Win to take their cash on hand and earn bonus experience. Lose and you go into political exile.');
+                    . ' Win to take their cash on hand and earn experience. Lose and you lose experience and go into political exile.');
                 foreach ($targets as $target) {
                     $name = $this->displayName($target['name']);
                     $this->offer($stage, sprintf('Challenge %s (Lv %d)', $name, $target['level']),
@@ -259,11 +262,11 @@ class CampaignRest
     private function startDuel(Stage $stage, string $place, int $target): string
     {
         $character = $stage->owner;
+        if ($character->level < self::FIRST_PVP_LEVEL) {
+            return 'Player fights unlock at level 4. No money or player fight spent.';
+        }
         if (!$this->canRaid($character)) {
             return 'You have already used all three player fights this news cycle.';
-        }
-        if ($place === 'room' && $character->level < 2) {
-            return 'Chester only deals with challengers at level 2 or higher.';
         }
         if ($place === 'room' && $this->wealth->getGold($character) < $this->bribe($character)) {
             return 'You cannot afford Chester’s keys.';
@@ -276,7 +279,9 @@ class CampaignRest
         }
         $row = $this->availableSleeper($character, $place, $target);
         $rival = $row ? $this->characters->find($target) : null;
-        if (!$row || !$rival || $this->health->getHealth($rival) <= 0) {
+        if (!$row || !$rival || $rival->level < self::minimumTargetLevel($character->level)
+            || $this->health->getHealth($rival) <= 0
+        ) {
             return 'That rival is no longer available. No money or player fight spent.';
         }
 
@@ -348,19 +353,20 @@ class CampaignRest
                 return 'The rival is no longer available. No reward was paid.';
             }
             $this->db->update('campaign_sleep', ['raided' => 1, 'raid_loss' => 0], ['character_id' => $duel['id']]);
-            $this->briefing?->duel($character, $duel['id'], $duel['name'], true, $duel['shelter'] === 'room');
-            return sprintf('You won the player fight and earned %d experience. You took %d Money from your rival’s cash on hand.',
-                $rewards['xp'], $rewards['cash']);
+            $this->briefing?->duel($character, $duel['name'], true, $duel['shelter'] === 'room');
+            return sprintf('You won the player fight and earned %d experience. You took %d Money from your rival’s cash on hand. They lost %d experience.',
+                $rewards['xp'], $rewards['cash'], $rewards['defenderLoss']);
         }
 
         $counter = $this->damage($duel['attack'], $this->stats->getTotalDefense($character));
         $hp = $this->health->getHealth($character);
         $this->health->setHealth($character, max(0, $hp - $counter));
         if ($counter >= $hp) {
+            $loss = $this->pvpOutcome->attackerLoss($character, $duel['id']);
             $this->challengeLock?->release($duel['id'], $character->id, $deadline);
             $stage->setProperty(self::DUEL, false);
-            $this->briefing?->duel($character, $duel['id'], $duel['name'], false, $duel['shelter'] === 'room');
-            return 'Your rival wins. Your credibility runs out, and you are sent into political exile.';
+            $this->briefing?->duel($character, $duel['name'], false, $duel['shelter'] === 'room');
+            return sprintf('Your rival wins. You lose %d experience. Your credibility runs out, and you are sent into political exile.', $loss);
         }
         $stage->setProperty(self::DUEL, $duel);
         return "Your argument lands for {$hit}; their reply costs you {$counter} credibility.";
@@ -393,7 +399,7 @@ class CampaignRest
         );
         return (!$row || (int) $row['account_id'] === $character->account->getId()
             || ($row['shelter'] !== $place && !($place === 'fields' && $row['shelter'] === IdleFieldSleep::SHELTER))
-            || abs($character->level - (int) $row['level']) > 1
+            || $character->level < self::FIRST_PVP_LEVEL || (int) $row['level'] < self::minimumTargetLevel($character->level)
             || (int) $row['started_at'] < time() - self::RAID_WINDOW || (int) $row['raided'] !== 0)
             ? null : $row;
     }
@@ -406,6 +412,11 @@ class CampaignRest
     private function bribe(Character $character): int
     {
         return 4 * PoliticalInnTemplate::roomPrice($character->level);
+    }
+
+    public static function minimumTargetLevel(int $attackerLevel): int
+    {
+        return max(self::FIRST_PVP_LEVEL, $attackerLevel - 1);
     }
 
     private function canRaid(Character $character): bool

@@ -21,7 +21,7 @@ final readonly class IdleFieldSleep
             s.character_id IS NULL
             AND p.last_active BETWEEN ? AND ?
             AND target.account_id <> ?
-            AND target.level BETWEEN ? AND ?
+            AND target.level >= ?
             AND JSON_VALUE(target.properties, '$."lotgd2.internal.lastNewDay"') > 0
             AND COALESCE(CAST(JSON_VALUE(target.properties, '$.health') AS SIGNED), target.level * 10) > 0
             AND COALESCE(JSON_VALUE(target.properties, '$."lots.restDayRaided"'), -1)
@@ -37,6 +37,9 @@ final readonly class IdleFieldSleep
 
     public function targets(Character $actor, ?int $now = null): array
     {
+        if ($actor->level < CampaignRest::FIRST_PVP_LEVEL) {
+            return [];
+        }
         $now ??= time();
         $idle = self::ELIGIBLE_IDLE;
         $seconds = self::SECONDS;
@@ -46,7 +49,7 @@ final readonly class IdleFieldSleep
                 SELECT s.character_id, s.level, s.started_at
                 FROM campaign_sleep s
                 WHERE s.account_id <> ? AND s.shelter IN ('fields', 'idle')
-                    AND s.level BETWEEN ? AND ? AND s.started_at >= ? AND s.raided = 0
+                    AND s.level >= ? AND s.started_at >= ? AND s.raided = 0
                     AND (s.challenge_until IS NULL OR s.challenge_until <= ?)
                 UNION ALL
                 SELECT p.character_id, target.level, p.last_active + {$seconds} AS started_at
@@ -58,7 +61,7 @@ final readonly class IdleFieldSleep
             ) t JOIN `character` c ON c.id = t.character_id
             ORDER BY t.started_at DESC, t.character_id LIMIT 8
             SQL, [
-                $actor->account->getId(), $actor->level - 1, $actor->level + 1, $now - self::HUNT_WINDOW, $now,
+                $actor->account->getId(), CampaignRest::minimumTargetLevel($actor->level), $now - self::HUNT_WINDOW, $now,
                 ...$this->idleParameters($actor, $now),
             ]);
     }
@@ -66,7 +69,7 @@ final readonly class IdleFieldSleep
     /** Persist a virtual sleeper only when challenged. Never overwrite a manual sleep row. */
     public function materialize(Character $actor, int $target, ?int $now = null): bool
     {
-        if ($target === $actor->id) {
+        if ($actor->level < CampaignRest::FIRST_PVP_LEVEL || $target === $actor->id) {
             return false;
         }
         if ($this->db->fetchOne('SELECT character_id FROM campaign_sleep WHERE character_id = ?', [$target]) !== false) {
@@ -161,7 +164,7 @@ final readonly class IdleFieldSleep
     {
         return [
             $now - self::HUNT_WINDOW - self::SECONDS, $now - self::SECONDS,
-            $actor->account->getId(), $actor->level - 1, $actor->level + 1,
+            $actor->account->getId(), CampaignRest::minimumTargetLevel($actor->level),
         ];
     }
 }
