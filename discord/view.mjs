@@ -9,6 +9,8 @@ const readable = (text, limit) => clip(escapeMarkdown(String(text ?? '').trim())
 const locations = {
   'the political district': ['Political District', '🏙️'],
   'the political wilderness': ['Political Wilderness', '🌲'],
+  'field of flowers': ['Field of Flowers', '🌼'],
+  'stalkinghorse tavern': ['Stalkinghorse Tavern', '🍺'],
   'the backroom': ['The Backroom', '🎙️'],
   "carter's war room": ["Carter’s War Room", '📋'],
   'communications office': ['Communications Office', '📣'],
@@ -130,7 +132,7 @@ export function view(stage, requestedPage, characterId, gameUrl) {
     return button(action.key, label, emoji, style);
   };
   const disabled = kind => button('unavailable-' + kind, kind === 'attack' ? 'Attack' : 'Flee', kind === 'attack' ? '⚔️' : '🏃').setDisabled(true);
-  const presence = stage.board === 'village' && !combat;
+  const presence = stage.who === true && !combat;
   const actions = presence ? [...stage.actions, {key:'who', label:"Who's Around"}] : stage.actions;
   const actionGrid = actionRowsFor(actions, combat, actionButton, disabled);
   const pinned = combat ? actionGrid.shift() : null;
@@ -143,7 +145,7 @@ export function view(stage, requestedPage, characterId, gameUrl) {
     button('p' + page, 'Refresh', '🔄'),
     makeButton('lots:r0', 'Characters', '👤'),
   );
-  if (stage.board && !combat) nav.addComponents(button('b' + stage.board, 'Board', '💬'));
+  if (stage.board && !combat) nav.addComponents(button('b' + stage.board, stage.boardLabel || 'Board', '💬'));
   if (pages > 1) {
     // Discord requires unique custom IDs even for disabled buttons.
     nav.addComponents(button(page === 0 ? 'unavailable-prev' : 'p' + (page - 1), 'Prev', '◀️').setDisabled(page === 0));
@@ -209,7 +211,7 @@ export function boardView(board, characterId) {
     posts.length ? posts.join('\n\n') : 'No posts yet.',
   ].filter(Boolean).join('\n\n');
   const embed = new EmbedBuilder().setColor(brandOrange)
-    .setTitle(clip(sceneIcon(board.title, board.location) + ' ' + board.title + ' · Comment Board', 256))
+    .setTitle(clip(sceneIcon(board.title, board.location) + ' ' + board.title + ' · ' + (board.label || 'Comment Board'), 256))
     .setDescription(clip(description, 4096));
   return {content: null, embeds: [embed], components: [new ActionRowBuilder().addComponents(
     button('p0', 'Back to game', '↩️'),

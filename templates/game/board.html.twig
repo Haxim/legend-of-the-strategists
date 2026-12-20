@@ -1,6 +1,6 @@
 {% extends 'lots/layout.html.twig' %}
 
-{% block title %}Comment Board | Legend of the Strategists{% endblock %}
+{% block title %}{{ boardLabel }} | Legend of the Strategists{% endblock %}
 
 {% block lots_navigation %}
     <a href="{{ path('lotgd_game_stage', {character: character.id}) }}">Back to game</a>
@@ -14,7 +14,7 @@
 {% block body %}
     <main id="lots-main" class="lots-console lots-board" tabindex="-1">
         <p class="lots-kicker">{{ heading }}</p>
-        <h1>Comment Board</h1>
+        <h1>{{ boardLabel }}</h1>
         <p>Messages here are visible to other players in this location, on web and Discord.</p>
         {% for message in app.flashes('lots-board-error') %}
             <p class="lots-notice lots-notice-error" role="alert">{{ message }}</p>

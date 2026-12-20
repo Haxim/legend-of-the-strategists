@@ -7,6 +7,7 @@ use LotGD2\Entity\Action;
 use LotGD2\Entity\ActionGroup;
 use LotGD2\Entity\Mapped\Scene;
 use LotGD2\Game\Campaign\CampaignContent;
+use LotGD2\Game\Scene\SceneTemplate\ForestDiscoveryTemplate;
 use LotGD2\Game\Scene\SceneTemplate\PoliticalEventTemplate;
 use LotGD2\Entity\Mapped\Stage;
 use LotGD2\Game\Error\GameError;
@@ -85,7 +86,37 @@ class SpecialService
         }
     }
 
-    public function addReturnAction(Stage $stage): void
+    public function tryForestDiscovery(Stage $stage): bool
+    {
+        if ($stage->scene?->getProperty('lots.location') !== 'forest') {
+            return false;
+        }
+
+        // One percent each, before checking the normal political event pool.
+        $destination = match ($this->diceBag->throw(100)) {
+            1 => 'flowers',
+            2 => 'stalkinghorse',
+            default => null,
+        };
+        if ($destination === null) {
+            return false;
+        }
+
+        foreach ($this->sceneRepository->findByTag('lots.' . $destination) as $scene) {
+            if ($scene->getProperty('lots.location') !== $destination || $scene->templateClass !== ForestDiscoveryTemplate::class) {
+                continue;
+            }
+
+            $stage->setProperty(self::StageReferrerProperty, $stage->scene->id);
+            $this->renderer->render($stage, $scene);
+            $this->renderer->renderOnSceneChange($stage, $scene, new Action());
+            return true;
+        }
+
+        return false;
+    }
+
+    public function addReturnAction(Stage $stage, string $title = "Continue"): void
     {
         $sceneId = $stage->getProperty(self::StageReferrerProperty);
         $scene = null;
@@ -108,7 +139,7 @@ class SpecialService
 
         $stage->addAction(ActionGroup::EMPTY, new Action(
             scene: $scene,
-            title: "Continue",
+            title: $title,
         ));
     }
 }

@@ -81,7 +81,7 @@ test('an account without characters gets a direct website button', () => {
 });
 
 test('the Wilderness keeps a pine tree and pins routes through a change in local actions', () => {
-  const stage = {...state, scene: 'forest', title: 'The Political Wilderness', board: 'forest'};
+  const stage = {...state, scene: 'forest', title: 'The Political Wilderness'};
   const district = {label:'The Political District', key:'01', reference:'lots.location.village'};
   const healer = {label:'Crisis Management', key:'02', reference:'lots.location.healer'};
   const ask = {label:'Look for a political encounter', key:'03'};
@@ -89,7 +89,7 @@ test('the Wilderness keeps a pine tree and pins routes through a change in local
   const before = view({...stage,actions:[district,healer]},0,42);
   assert.equal(after.embeds[0].toJSON().title, '🌲 The Political Wilderness');
   assert.deepEqual(rowsOf(after).slice(0,2),rowsOf(before).slice(0,2));
-  assert.equal(rowsOf(after)[0][2].custom_id,'lots:42:bforest');
+  assert.deepEqual(rowsOf(after)[0].map(button => button.label), ['Refresh', 'Characters']);
   assert.equal(rowsOf(after)[2][0].label,'Look for an encounter');
 });
 
@@ -112,14 +112,14 @@ test('the utility row remains stable across pages and stays within Discord limit
 });
 
 test('board messages are escaped and controls lead back or to the post form', () => {
-  const value = boardView({location:'forest',title:'The Political Wilderness',error:null,
+  const value = boardView({location:'flowers',title:'Field of Flowers',label:'Read the Flowers',error:null,
     posts:[{author:'*Player*',body:'@everyone **hello**'}]},42);
   const embed = value.embeds[0].toJSON();
-  assert.match(embed.title,/^🌲/);
+  assert.equal(embed.title, '🌼 Field of Flowers · Read the Flowers');
   assert.ok(embed.description.includes('\\*Player\\*'));
   assert.ok(embed.description.includes('\\*\\*hello\\*\\*'));
   assert.deepEqual(value.allowedMentions.parse,[]);
-  assert.deepEqual(rowsOf(value)[0].map(b=>b.custom_id),['lots:42:p0','lots:42:bforest','lots:42:wforest']);
+  assert.deepEqual(rowsOf(value)[0].map(b=>b.custom_id),['lots:42:p0','lots:42:bflowers','lots:42:wflowers']);
 });
 
 test('War Chest travel and sleep controls have distinct icons', () => {
@@ -138,7 +138,7 @@ test('War Chest travel and sleep controls have distinct icons', () => {
 
 
 test('village presence uses a private game interaction and lists players without notifications', () => {
-  const stage = {...state, board:'village', title:'The Political District'};
+  const stage = {...state, who:true, board:null, title:'The Political District'};
   const district = rowsOf(view(stage, 0, 42)).flat();
   assert.equal(district.find(button => button.label === "Who's Around").custom_id, 'lots:42:who');
   const list = presenceView({players:[
@@ -176,4 +176,16 @@ test('political exile shows Relevance and remaining Comeback Efforts', () => {
   assert.equal(embed.fields.find(field => field.name === '📣 Relevance').value, '**58/60**');
   assert.equal(embed.fields.find(field => field.name === '⏳ Comeback Efforts').value, '**9**');
   assert.ok(embed.fields.every(field => !/exile turns/i.test(field.name)));
+});
+
+test('only the three local board payloads add an identified board button', () => {
+  for (const [key, label] of [['flowers', 'Read the Flowers'], ['stalkinghorse', 'Table Notes'], ['inn', 'Bar Talk']]) {
+    const stage = {...state, scene:key, board:key, boardLabel:label};
+    const rows = rowsOf(view(stage, 0, 42)).flat();
+    assert.equal(rows.find(button => button.label === label)?.custom_id, 'lots:42:b' + key);
+  }
+  for (const scene of ['village', 'forest']) {
+    const rows = rowsOf(view({...state, scene, board:null, who:scene === 'village'}, 0, 42)).flat();
+    assert.ok(rows.every(button => !button.custom_id?.startsWith('lots:42:b')));
+  }
 });

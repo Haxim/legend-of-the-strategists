@@ -31,7 +31,7 @@ async function handle(i) {
     && /^[a-f0-9]{32}$/.test(i.values[0]);
   const action = i.isButton() && /^lots:[1-9]\d{0,9}:([a-f0-9]{32}|p\d{1,5})$/.test(i.customId);
   const presence = i.isButton() && /^lots:[1-9]\d{0,9}:who$/.test(i.customId);
-  const boardMatch = /^lots:([1-9]\d{0,9}):([bwm])(village|forest|inn)$/.exec(i.customId ?? '');
+  const boardMatch = /^lots:([1-9]\d{0,9}):([bwm])(village|forest|inn|flowers|stalkinghorse)$/.exec(i.customId ?? '');
   const boardOpen = i.isButton() && boardMatch?.[2] === 'b';
   const boardWrite = i.isButton() && boardMatch?.[2] === 'w';
   const boardPost = i.isModalSubmit() && i.isFromMessage() && boardMatch?.[2] === 'm';
@@ -39,6 +39,9 @@ async function handle(i) {
 
   const reply = content => i.reply({content,flags:MessageFlags.Ephemeral});
   if (!allowed(i,config)) return reply('This game is available in its configured server.');
+  if (boardMatch && ['village', 'forest'].includes(boardMatch[3])) {
+    return reply('That board has closed. Look for a local board when you’re inside a gathering place.');
+  }
   const discordId = i.user.id;
   if (boardWrite) {
     const body = new TextInputBuilder().setCustomId('body').setLabel('Message visible to players here')

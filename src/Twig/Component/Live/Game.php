@@ -53,6 +53,16 @@ class Game extends AbstractController
         return $this->game->getStage($this->character);
     }
 
+    public function presenceAvailable(Stage $stage): bool
+    {
+        return PlayerPresence::availableAt($stage);
+    }
+
+    public function boardLabel(string $location): string
+    {
+        return CommentBoard::LABELS[$location];
+    }
+
     public function boardLocation(Stage $stage): ?string
     {
         return $this->commentBoard->location($stage);

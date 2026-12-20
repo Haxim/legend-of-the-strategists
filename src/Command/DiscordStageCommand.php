@@ -95,7 +95,7 @@ final class DiscordStageCommand extends Command
             $this->game->setCharacter($character);
             $stage = $this->game->getStage($character);
             $boardLocation = $this->commentBoard->location($stage);
-            if ($presence && $boardLocation === 'village') {
+            if ($presence && PlayerPresence::availableAt($stage)) {
                 return json_encode(['status' => 'presence', 'players' => $this->presence->list()],
                     JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
             }
@@ -105,6 +105,7 @@ final class DiscordStageCommand extends Command
                     'status' => 'board',
                     'location' => $board,
                     'title' => CommentBoard::LOCATIONS[$board],
+                    'label' => CommentBoard::LABELS[$board],
                     'error' => $error,
                     'posts' => array_map(static fn (array $row): array => [
                         'author' => $row['name'], 'body' => $row['plain'],
@@ -175,6 +176,7 @@ final class DiscordStageCommand extends Command
                 ];
             }
             $exile = $this->health->getExileMeters($stage);
+            $location = $this->commentBoard->location($stage);
             return json_encode([
                 'status' => 'stage', 'name' => $character->name, 'level' => $character->level,
                 'hp' => $exile['hp'] ?? $this->health->getHealth($character), 'max' => $exile['max'] ?? $this->health->getMaxHealth($character),
@@ -183,7 +185,9 @@ final class DiscordStageCommand extends Command
                 'wins' => $this->campaignContent->victories($character),
                 'turns' => $exile['turns'] ?? $this->health->getTurns($character), 'gold' => $this->wealth->getGold($character),
                 'scene' => $stage->scene?->properties['lots.location'] ?? null,
-                'board' => $this->commentBoard->location($stage),
+                'board' => $location,
+                'boardLabel' => CommentBoard::LABELS[$location ?? ''] ?? null,
+                'who' => PlayerPresence::availableAt($stage),
                 'title' => $stage->title, 'text' => implode("\n", $lines), 'battle' => $battle,
                 'web' => $web, 'stale' => $stale, 'actions' => $buttons,
             ], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);

@@ -43,6 +43,7 @@ final class CommentBoardController extends AbstractController
             'character' => $character,
             'location' => $location,
             'heading' => CommentBoard::LOCATIONS[$location],
+            'boardLabel' => CommentBoard::LABELS[$location],
             'csrf' => $csrf,
             'posts' => $board->recent($location),
         ]);

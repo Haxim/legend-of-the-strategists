@@ -5,6 +5,7 @@ namespace LotGD2\Game\Presence;
 
 use Doctrine\DBAL\Connection;
 use LotGD2\Entity\Mapped\Character;
+use LotGD2\Entity\Mapped\Stage;
 
 final readonly class PlayerPresence
 {
@@ -13,6 +14,12 @@ final readonly class PlayerPresence
 
     public function __construct(private Connection $db)
     {
+    }
+
+    public static function availableAt(Stage $stage): bool
+    {
+        return $stage->scene?->getProperty('lots.location') === 'village'
+            && !$stage->getProperty('lots.sleeping') && !$stage->getProperty('lots.restDuel');
     }
 
     public function touch(Character $character): void

@@ -149,6 +149,10 @@ class FightTemplate implements SceneTemplateInterface
             return;
         }
 
+        if ($area === 'forest' && $this->specialService->tryForestDiscovery($this->stage)) {
+            return;
+        }
+
         $specialChance = $this->scene->templateConfig["specialChance"] ?? 0.14;
 
         // Handle specials

@@ -4,15 +4,22 @@ declare(strict_types=1);
 namespace LotGD2\Game\Commentary;
 
 use Doctrine\DBAL\Connection;
+use LotGD2\Entity\Battle\BattleState;
 use LotGD2\Entity\Mapped\Character;
 use LotGD2\Entity\Mapped\Stage;
 
 final readonly class CommentBoard
 {
     public const array LOCATIONS = [
-        'village' => 'The Political District',
-        'forest' => 'The Political Wilderness',
         'inn' => 'Chester’s',
+        'flowers' => 'Field of Flowers',
+        'stalkinghorse' => 'Stalkinghorse Tavern',
+    ];
+
+    public const array LABELS = [
+        'inn' => 'Bar Talk',
+        'flowers' => 'Read the Flowers',
+        'stalkinghorse' => 'Table Notes',
     ];
 
     public function __construct(private Connection $db)
@@ -24,7 +31,13 @@ final readonly class CommentBoard
         if ($stage?->getProperty('lots.sleeping') || $stage?->getProperty('lots.restDuel')) {
             return null;
         }
-        $location = $stage?->scene?->properties['lots.location'] ?? null;
+        foreach ($stage?->attachments ?? [] as $attachment) {
+            $battle = $attachment['data']['battleState'] ?? null;
+            if ($battle instanceof BattleState && !$battle->isOver()) {
+                return null;
+            }
+        }
+        $location = $stage?->scene?->getProperty('lots.location');
         return is_string($location) && isset(self::LOCATIONS[$location]) ? $location : null;
     }
 
