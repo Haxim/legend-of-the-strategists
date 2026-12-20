@@ -32,14 +32,25 @@ final class DiscordAuthController extends AbstractController
         }
 
         $account = $this->getUser();
+        // An explicit account-link request still shows Discord's consent screen.
+        return $this->authorize($request, $oauth, $account instanceof User ? $account->getId() : null,
+            reuseApproval: $account === null);
+    }
+
+    private function authorize(Request $request, DiscordOAuth $oauth, ?int $accountId, bool $reuseApproval): Response
+    {
         $state = bin2hex(random_bytes(32));
         $request->getSession()->set(self::SessionKey, [
             'state' => $state,
             'expires' => time() + 600,
-            'account' => $account instanceof User ? $account->getId() : null,
+            'account' => $accountId,
+            'reuseApproval' => $reuseApproval,
         ]);
 
-        return $this->redirect($oauth->authorizeUrl($state), Response::HTTP_SEE_OTHER);
+        $response = $this->redirect($oauth->authorizeUrl($state, $reuseApproval), Response::HTTP_SEE_OTHER);
+        $response->headers->set('Referrer-Policy', 'no-referrer');
+        $response->headers->set('Cache-Control', 'no-store');
+        return $response;
     }
 
     #[Route('/auth/discord/callback', name: 'lots_discord_callback', methods: ['GET'])]
@@ -65,7 +76,14 @@ final class DiscordAuthController extends AbstractController
             return $this->fail('The Discord request expired or did not match this session. Try again.');
         }
 
+        $error = $request->query->getString('error');
         $code = $request->query->getString('code');
+        if ($code === '' && ($flow['reuseApproval'] ?? false) === true && $account === null
+            && in_array($error, ['interaction_required', 'consent_required', 'login_required', 'account_selection_required'], true)
+        ) {
+            // Use a fresh state and only retry once. Never retry an explicit denial.
+            return $this->authorize($request, $oauth, null, reuseApproval: false);
+        }
         if ($code === '' || $request->query->has('error')) {
             return $this->fail('Discord authorization was cancelled.');
         }

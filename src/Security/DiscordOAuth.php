@@ -26,13 +26,14 @@ final readonly class DiscordOAuth
             && filter_var($this->redirectUri, FILTER_VALIDATE_URL) !== false;
     }
 
-    public function authorizeUrl(string $state): string
+    public function authorizeUrl(string $state, bool $reuseApproval = false): string
     {
         return 'https://discord.com/oauth2/authorize?' . http_build_query([
             'client_id' => $this->clientId,
             'redirect_uri' => $this->redirectUri,
             'response_type' => 'code',
             'scope' => 'identify',
+            'prompt' => $reuseApproval ? 'none' : 'consent',
             'state' => $state,
         ], '', '&', PHP_QUERY_RFC3986);
     }
