@@ -13,6 +13,7 @@ use LotGD2\Repository\CharacterRepository;
 use LotGD2\Repository\SceneRepository;
 use LotGD2\Game\Stage\ActionService;
 use LotGD2\Game\Social\MorningBriefing;
+use LotGD2\Game\Social\PodcastReleases;
 use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
 
 #[Autoconfigure(public: true)]
@@ -30,6 +31,7 @@ final class PoliticalWorldTemplate implements SceneTemplateInterface
         private readonly HealthHandler $health,
         private readonly ActionService $actions,
         private readonly MorningBriefing $briefing,
+        private readonly ?PodcastReleases $podcasts = null,
     ) {
     }
 
@@ -56,6 +58,7 @@ final class PoliticalWorldTemplate implements SceneTemplateInterface
             $older = $this->action->getParameter('briefingPage') === 2 && $total > MorningBriefing::PAGE_SIZE;
             $offset = $older ? MorningBriefing::PAGE_SIZE : 0;
             $visible = array_slice($entries, $offset, MorningBriefing::PAGE_SIZE);
+            $releases = $older ? 0 : ($this->podcasts?->briefing($this->stage) ?? 0);
             if ($visible !== []) {
                 $this->stage->addParagraph(new Paragraph(id: 'lots.news.page', text: sprintf(
                     'Showing %d–%d of %d recent events.', $offset + 1, $offset + count($visible), $total,
@@ -66,7 +69,7 @@ final class PoliticalWorldTemplate implements SceneTemplateInterface
                     text: MorningBriefing::formatTimestamp((int) $entry['posted_at']) . ' · ' . $entry['story'],
                     kwargs: ['plainText' => true]));
             }
-            if ($entries === []) {
+            if ($entries === [] && $releases === 0) {
                 $this->stage->addParagraph(new Paragraph(id: 'lots.news.empty', text: 'No dispatches yet.'));
             }
             if ($older || $total > MorningBriefing::PAGE_SIZE) {

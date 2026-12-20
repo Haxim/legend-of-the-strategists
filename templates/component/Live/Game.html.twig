@@ -35,13 +35,16 @@
                     p.id == 'lots.rest.message' and p.text == 'You wake up undisturbed.'
                     and idleWake and 'You wake up undisturbed.' in idleWake.text
                 )) %}
-                    {% do [component_name, component_vars] = paragraph|getComponent %}
-                    {% set component_vars = component_vars|merge({scene: stage.scene}) %}
-                    {{ component(component_name, component_vars) }}
+                    {% if paragraph.kwargs.podcastEpisode is defined %}
+                        {% set episode = paragraph.kwargs.podcastEpisode %}
+                        <p class="lots-podcast-release">{{ paragraph.text }} <a href="{{ episode.url }}" target="_blank" rel="noopener noreferrer">{{ episode.title }}<span class="lots-visually-hidden"> (opens in a new tab)</span></a></p>
+                    {% else %}
+                        {% do [component_name, component_vars] = paragraph|getComponent %}
+                        {% set component_vars = component_vars|merge({scene: stage.scene}) %}
+                        {{ component(component_name, component_vars) }}
+                    {% endif %}
 
                 {% endfor %}
-
-                {{ include('component/Live/_PodcastSigns.html.twig', {signs: this.podcastSigns(stage)}, with_context = false) }}
 
                 {# Attachments #}
                 {% for attachment in stage.attachments ?? [] %}

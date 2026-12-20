@@ -19,7 +19,6 @@ use LotGD2\Game\Campaign\CampaignContent;
 use LotGD2\Game\Commentary\CommentBoard;
 use LotGD2\Game\Presence\PlayerPresence;
 use LotGD2\Game\Social\CharacterMail;
-use LotGD2\Game\Social\PodcastSigns;
 use LotGD2\Repository\RaceRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
@@ -75,11 +74,6 @@ class Game extends AbstractController
     }
 
     /** @return list<array{label: string, shows: list<array{title: string, url: string}>}> */
-    public function podcastSigns(Stage $stage): array
-    {
-        return PodcastSigns::forStage($stage);
-    }
-
     public function boardLocation(Stage $stage): ?string
     {
         return $this->commentBoard->location($stage);

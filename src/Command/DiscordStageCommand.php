@@ -14,7 +14,6 @@ use LotGD2\Game\Campaign\CampaignContent;
 use LotGD2\Game\Commentary\CommentBoard;
 use LotGD2\Game\Presence\PlayerPresence;
 use LotGD2\Game\Social\CharacterMail;
-use LotGD2\Game\Social\PodcastSigns;
 use LotGD2\Game\Scene\SceneAttachment\SimpleShopAttachment;
 use LotGD2\Game\Handler\HealthHandler;
 use LotGD2\Game\Handler\WealthHandler;
@@ -129,7 +128,12 @@ final class DiscordStageCommand extends Command
                 $choices = $this->choices($stage);
             }
             $lines = [];
+            $podcastReleases = [];
             foreach ($stage->paragraphs ?? [] as $paragraph) {
+                if (isset($paragraph->kwargs['podcastEpisode'])) {
+                    $podcastReleases[] = ['intro' => $paragraph->text, ...$paragraph->kwargs['podcastEpisode']];
+                    continue;
+                }
                 $lines[] = ($paragraph->kwargs['plainText'] ?? false)
                     ? $paragraph->text
                     : $this->plain($paragraph->text, ['character' => $character, ...$paragraph->context]);
@@ -197,7 +201,7 @@ final class DiscordStageCommand extends Command
                 'wins' => $this->campaignContent->victories($character),
                 'turns' => $exile['turns'] ?? $this->health->getTurns($character), 'gold' => $this->wealth->getGold($character),
                 'scene' => $stage->scene?->properties['lots.location'] ?? null,
-                'podcastSigns' => PodcastSigns::forStage($stage),
+                'podcastReleases' => $podcastReleases,
                 'board' => $location,
                 'boardLabel' => CommentBoard::LABELS[$location ?? ''] ?? null,
                 'who' => PlayerPresence::availableAt($stage),

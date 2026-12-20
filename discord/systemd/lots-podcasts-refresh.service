@@ -1,0 +1,10 @@
+[Unit]
+Description=Refresh Legend of the Strategists podcast releases
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/lots
+ExecStart=/bin/sh /opt/lots/game/discord/lots exec -T --user www-data web php bin/console lots:podcasts:refresh
+TimeoutStartSec=90

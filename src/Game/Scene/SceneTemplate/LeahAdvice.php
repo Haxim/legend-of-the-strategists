@@ -14,6 +14,7 @@ use LotGD2\Game\Handler\EquipmentHandler;
 use LotGD2\Game\Handler\HealthHandler;
 use LotGD2\Game\Handler\StatsHandler;
 use LotGD2\Game\Handler\WealthHandler;
+use LotGD2\Game\Social\PodcastReleases;
 use LotGD2\Repository\SceneRepository;
 
 final readonly class LeahAdvice
@@ -25,6 +26,7 @@ final readonly class LeahAdvice
         private EquipmentHandler $equipment,
         private WealthHandler $wealth,
         private SceneRepository $scenes,
+        private ?PodcastReleases $podcasts = null,
     ) {
     }
 
@@ -32,6 +34,9 @@ final readonly class LeahAdvice
     {
         [$key, $text] = $this->nextMove($character);
         $stage->addParagraph(new Paragraph(id: 'lots.inn.leah', text: $text, kwargs: ['plainText' => true]));
+        if ($this->health->isAlive($character)) {
+            $this->podcasts?->leah($stage, $character);
+        }
         if ($key === null) {
             return;
         }

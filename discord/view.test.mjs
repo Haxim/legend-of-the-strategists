@@ -314,18 +314,16 @@ test('private mail views escape formatting, suppress mentions, and support older
   assert.deepEqual(message.allowedMentions.parse, []);
 });
 
-test('podcast signs are clickable Discord embed links without changing game action slots', () => {
-  const square = {...state, scene: 'village', title: 'The Public Square',
-    actions: [{key: '1', label: "Chester's", reference: 'lots.location.inn'}]};
-  const before = view(square, 0, 42);
-  const sign = {label: 'Public Square noticeboard', shows: [
-    {title: 'The Strategists', url: 'https://podcasts.apple.com/ca/podcast/the-strategists/id1514440943'},
-    {title: 'Balance of Power', url: 'https://podcasts.apple.com/ca/podcast/balance-of-power/id1876456828'},
-    {title: 'Ministry of Podcasts', url: 'https://podcasts.apple.com/ca/podcast/ministry-of-podcasts/id1896704843'},
-  ]};
-  const after = view({...square, podcastSigns: [sign]}, 0, 42);
-  const field = after.embeds[0].toJSON().fields.at(-1);
-  assert.equal(field.name, sign.label);
-  assert.deepEqual(field.value.split(' · '), sign.shows.map(show => '[' + show.title + '](' + show.url + ')'));
+test('current podcast release links do not consume action slots', () => {
+  const inn = {...state, scene: 'inn', title: 'Chester’s',
+    actions: [{key: '1', label: 'Return to the Public Square'}]};
+  const before = view(inn, 0, 42);
+  const episode = {intro: 'Have you listened to the new Balance of Power yet?',
+    title: 'A new episode', url: 'https://shows.acast.com/balanceofpower/episodes/new-episode'};
+  const after = view({...inn, podcastReleases: [episode, {...episode, url: 'https://example.test/bad'}]}, 0, 42);
+  const fields = after.embeds[0].toJSON().fields;
+  assert.equal(fields.length, before.embeds[0].toJSON().fields.length + 1);
+  assert.equal(fields.at(-1).name, episode.intro);
+  assert.equal(fields.at(-1).value, '[A new episode](https://shows.acast.com/balanceofpower/episodes/new-episode)');
   assert.deepEqual(rowsOf(after), rowsOf(before));
 });

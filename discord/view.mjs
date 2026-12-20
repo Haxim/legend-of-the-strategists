@@ -237,9 +237,9 @@ export function view(stage, requestedPage, characterId, gameUrl) {
   );
 
   // These descriptive links are not game controls; they consume no action slots.
-  for (const sign of stage.podcastSigns ?? []) {
-    const links = sign.shows.map(show => '[' + readable(show.title, 80) + '](' + show.url + ')');
-    embed.addFields({name: readable(sign.label, 120), value: links.join(' · ')});
+  for (const episode of (stage.podcastReleases ?? []).slice(0, 3)) {
+    if (!/^https:\/\/shows\.acast\.com\/(strategistspod|balanceofpower|ministry-of-podcasts)\/episodes\/[a-z0-9_-]{1,180}$/i.test(episode.url)) continue;
+    embed.addFields({name: readable(episode.intro, 180), value: '[' + readable(episode.title, 180) + '](' + episode.url + ')'});
   }
 
   return {content: null, embeds: [embed], components: rows, allowedMentions: {parse: []}};
