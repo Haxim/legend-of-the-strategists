@@ -197,7 +197,7 @@ final class PoliticalInnTemplateTest extends TestCase
         self::assertSame(10, $this->wealth->getGold($this->character));
     }
 
-    public function testElixirsChargeTwoCapitalAndRespectCampaignAndLifetimeLimits(): void
+    public function testElixirsChargeTwoCapitalAndAreLimitedToOnePerCampaignWithNoLifetimeCap(): void
     {
         self::assertContains('Chester’s special drinks', $this->labels($this->visit()));
         self::assertStringContainsString('Two Political Capital', $this->pastime('elixirs'));
@@ -222,10 +222,19 @@ final class PoliticalInnTemplateTest extends TestCase
         self::assertSame(11, $this->health->getMaxHealth($this->character));
         self::assertSame(4, $this->wealth->getGems($this->character));
 
+        // An existing character at the old lifetime cap is eligible again next campaign.
+        $this->character->setProperty('lots.chesterElixirCount', 3);
         $this->character->setProperty(DragonCounterHandler::CounterPropertyName, 3);
-        self::assertStringContainsString('Three’s the limit', $this->pastime('elixir-health'));
-        self::assertSame(11, $this->health->getMaxHealth($this->character));
-        self::assertSame(4, $this->wealth->getGems($this->character));
+        self::assertContains('Talking Point (+1 attack, 2 Capital)', $this->labels($this->visit('elixirs')));
+        $turns = $this->health->getTurns($this->character);
+        $this->visit('elixir-health');
+        self::assertSame(12, $this->health->getMaxHealth($this->character));
+        self::assertSame(2, $this->wealth->getGems($this->character));
+        self::assertSame($turns, $this->health->getTurns($this->character));
+
+        self::assertStringContainsString('already had one', $this->pastime('elixir-attack'));
+        self::assertSame(2, $this->stats->getAttack($this->character));
+        self::assertSame(2, $this->wealth->getGems($this->character));
     }
 
     #[DataProvider('dinnerOutcomes')]

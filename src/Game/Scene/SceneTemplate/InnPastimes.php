@@ -20,11 +20,9 @@ use LotGD2\Game\Random\DiceBagInterface;
 final readonly class InnPastimes
 {
     private const int ELIXIR_COST = 2;
-    private const int ELIXIR_CAP = 3;
     private const int DINNER_COST = 5;
     private const int DINNER_ROUNDS = 12;
     private const string ELIXIR_CAMPAIGN = 'lots.chesterElixirCampaign';
-    private const string ELIXIR_COUNT = 'lots.chesterElixirCount';
     // Keep the original key and buff ID so a switch in theme does not grant a second play.
     private const string DINNER_CYCLE = 'lots.chesterAppleCycle';
     private const string STORY_CYCLE = 'lots.chesterStoryCycle';
@@ -113,10 +111,6 @@ final readonly class InnPastimes
             return 'Chester puts the bottles away. “Come back when you’ve made your comeback.”';
         }
 
-        if ((int) $character->getProperty(self::ELIXIR_COUNT, 0) >= self::ELIXIR_CAP) {
-            return 'Chester shakes his head. “Three’s the limit. You’re at three.”';
-        }
-
         if ($character->getProperty(self::ELIXIR_CAMPAIGN) === $this->campaign($character)) {
             return 'Chester taps the ledger. “You already had one this campaign.”';
         }
@@ -142,7 +136,6 @@ final readonly class InnPastimes
         };
         $this->wealth->addGems($character, -self::ELIXIR_COST);
         $character->setProperty(self::ELIXIR_CAMPAIGN, $this->campaign($character));
-        $character->setProperty(self::ELIXIR_COUNT, (int) $character->getProperty(self::ELIXIR_COUNT, 0) + 1);
         [$name, $effect] = self::ELIXIRS[$operation];
         $this->describe($stage, sprintf('Chester pours a %s. “I kept the receipt.” You gain %s. You spent %d Political Capital.',
             $name, $effect, self::ELIXIR_COST));
