@@ -40,18 +40,25 @@ final readonly class PodcastReleases
             $title = preg_replace('/\s+/u', ' ', trim(strip_tags((string) $item->title))) ?? '';
             $guid = trim((string) $item->guid);
             $published = strtotime((string) $item->pubDate);
-            $url = self::episodeUrl(trim((string) $item->link), $show);
+            $episodeShow = $show;
+            // Ministry releases can appear first (or only) in the flagship feed.
+            if ($show === 'strategistspod' && preg_match('/^ministry of podcasts\s*:\s*(episode\s+\d+.*)$/i', $title, $simulcast)) {
+                $episodeShow = 'ministry-of-podcasts';
+                $title = $simulcast[1];
+            }
+            $url = self::episodeUrl(trim((string) $item->link), $episodeShow);
             if (!$published || $published < $now - self::LEAH_WINDOW || $published > $now
                 || $guid === '' || $title === '' || $url === null || !isset($item->enclosure['url'])) {
                 continue;
             }
-            // Don't announce a network simulcast as a second flagship episode.
-            if ($show === 'strategistspod' && preg_match('/^(ministry of podcasts|balance of power)\b/i', $title)) {
+            if ($episodeShow === 'strategistspod' && preg_match('/^balance of power\b/i', $title)) {
                 continue;
             }
-            $id = hash('sha256', $show . "\n" . $guid);
+            $identity = $episodeShow === 'ministry-of-podcasts' && preg_match('/^episode\s+0*(\d+)\b/i', $title, $number)
+                ? 'episode:' . $number[1] : $guid;
+            $id = hash('sha256', $episodeShow . "\n" . $identity);
             $episodes[$id] = [
-                'id' => $id, 'show_id' => $show, 'title' => mb_substr($title, 0, 140),
+                'id' => $id, 'show_id' => $episodeShow, 'title' => mb_substr($title, 0, 140),
                 'url' => $url, 'published_at' => $published,
             ];
         }
@@ -63,6 +70,10 @@ final readonly class PodcastReleases
     {
         if (!isset(self::SHOWS[$show])) {
             return null;
+        }
+        if ($show === 'ministry-of-podcasts'
+            && preg_match('~\Ahttps://(?:shows\.acast\.com/strategistspod/episodes|play\.acast\.com/s/strategistspod)/(ministry-of-podcasts-episode-[a-z0-9_-]{1,140})/?(?:[?#].*)?\z~i', $url, $m)) {
+            return 'https://shows.acast.com/strategistspod/episodes/' . $m[1];
         }
         $slug = preg_quote($show, '~');
         if (preg_match('~\Ahttps://shows\.acast\.com/' . $slug . '/episodes/([a-z0-9_-]{1,180})/?(?:[?#].*)?\z~i', $url, $m)

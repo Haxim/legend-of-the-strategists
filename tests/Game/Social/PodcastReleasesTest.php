@@ -33,6 +33,23 @@ final class PodcastReleasesTest extends TestCase
         PodcastReleases::parse('strategistspod', '<!DOCTYPE rss><rss><channel /></rss>', $now);
     }
 
+    public function testMinistryCrossPostIsNotLostOrDuplicated(): void
+    {
+        $now = strtotime('2026-12-20T23:00:00Z');
+        $feed = static fn (string $id, string $title, string $link): string =>
+            '<rss><channel><item><guid>' . $id . '</guid><title>' . $title . '</title>'
+            . '<pubDate>20 Dec 2026 21:00:00 GMT</pubDate><link>' . $link
+            . '</link><enclosure url="https://audio.example.test/example.mp3" /></item></channel></rss>';
+        $flagship = PodcastReleases::parse('strategistspod', $feed('a', 'Ministry of Podcasts: Episode 8',
+            'https://shows.acast.com/strategistspod/episodes/ministry-of-podcasts-episode-8'), $now);
+        $dedicated = PodcastReleases::parse('ministry-of-podcasts', $feed('b', 'Episode 8',
+            'https://shows.acast.com/ministry-of-podcasts/episodes/episode-8'), $now);
+        self::assertCount(1, $flagship);
+        self::assertCount(1, $dedicated);
+        self::assertSame('ministry-of-podcasts', $flagship[0]['show_id']);
+        self::assertSame($dedicated[0]['id'], $flagship[0]['id']);
+    }
+
     public function testLeahMentionsTheNewestBalanceOfPowerOncePerCharacter(): void
     {
         $db = $this->createMock(Connection::class);

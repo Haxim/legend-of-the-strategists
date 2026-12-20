@@ -14,9 +14,9 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 final class RefreshPodcastsCommand extends Command
 {
     private const array FEEDS = [
-        'strategistspod' => '624b672001207c001233d4a6',
-        'balanceofpower' => 'balanceofpower',
         'ministry-of-podcasts' => '699b4fbff863de959a2b0740',
+        'balanceofpower' => 'balanceofpower',
+        'strategistspod' => '624b672001207c001233d4a6',
     ];
 
     public function __construct(private readonly HttpClientInterface $http, private readonly PodcastReleases $episodes)
