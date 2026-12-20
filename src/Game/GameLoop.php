@@ -15,6 +15,7 @@ use LotGD2\Game\GameTime\NewDay;
 use LotGD2\Game\Handler\RaceHandler;
 use LotGD2\Game\Handler\SpecialtyHandler;
 use LotGD2\Game\Scene\SceneRenderer;
+use LotGD2\Game\Scene\SceneTemplate\PoliticalInnTemplate;
 use LotGD2\Game\Scene\SceneTemplate\SceneTemplateInterface;
 use LotGD2\Game\Stage\ActionService;
 use LotGD2\Kernel;
@@ -84,7 +85,7 @@ class GameLoop
         ) {
             $this->newDay->render($stage, new Action(scene: $scene), $scene);
             $this->save($stage);
-        } elseif ($scene !== null && $location === "inn" && $stage->getProperty("lots.innVersion") !== 1) {
+        } elseif ($scene !== null && $location === "inn" && $stage->getProperty("lots.innVersion") !== PoliticalInnTemplate::VERSION) {
             $this->renderer->render($stage, $scene);
             $this->renderer->renderOnSceneChange($stage, $scene, new Action());
             $this->save($stage);

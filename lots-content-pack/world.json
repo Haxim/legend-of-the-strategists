@@ -83,7 +83,7 @@
     {
       "upstream_key": "inn",
       "name": "Chester's",
-      "description": "Chester keeps the coffee on, the drinks flowing and the political arguments reasonably civil. Staffers, journalists and campaign veterans swap stories at the tables. His goddaughter Annalise Klingbeil is here to help you make useful connections.",
+      "description": "Behind the bar, Chester is correcting the date on a campaign poster. “Sit anywhere. That table’s reserved, but they lost.” His goddaughter Annalise Klingbeil has the booth by the window.",
       "proprietor": "Chester",
       "actions": {
         "talk_chester": "Talk to Chester",
@@ -179,7 +179,10 @@
     "mechanics": "Replace Violet and Seth romance interactions, if present or ported, with one gender-neutral professional networking route. Preserve applicable classic costs, daily limits, success chances and benefits after auditing NB-Core. No flirting, kissing, marriage, sexual rewards, jealousy or gender-based eligibility. If the existing inn lacks these mechanics, implement only the audited equivalent, not a separate relationship simulator. Existing charm may map to Professional Rapport; do not expose romantic history or reset unrelated player progress.",
     "dialogue": {
       "greeting": "Annalise sets down her coffee. You look like someone who could use a second opinion on a campaign plan.",
-      "chester_greeting": "Chester waves you over. There’s always room for another campaign story, provided you can keep it shorter than the campaign.",
+      "chester_greeting": "“No, that’s not how it happened. I kept the invoice.” Chester folds the paper. “Sorry. What did you want?”",
+      "chester_talk_shop": "“They call it a listening tour because they’ve already printed the signs.” Chester tops up your coffee.",
+      "chester_room_ready": "“Room’s yours for the rest of this news cycle. The door sticks. Pull harder.”",
+      "chester_room_short": "“It’s {{ cost }} money. No, I don’t take campaign IOUs.”",
       "actions": [
         {
           "id": "introduce",

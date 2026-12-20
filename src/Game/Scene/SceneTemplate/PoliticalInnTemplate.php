@@ -5,6 +5,7 @@ namespace LotGD2\Game\Scene\SceneTemplate;
 
 use LotGD2\Entity\Action;
 use LotGD2\Entity\ActionGroup;
+use LotGD2\Entity\Mapped\Stage;
 use LotGD2\Entity\Paragraph;
 use LotGD2\Game\Campaign\CampaignContent;
 use LotGD2\Game\GameTime\NewDay;
@@ -17,6 +18,8 @@ use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
 final class PoliticalInnTemplate implements SceneTemplateInterface
 {
     use DefaultSceneTemplate;
+
+    public const int VERSION = 2;
 
     private const array RAPPORT = [
         'introduce' => [2, 4],
@@ -35,16 +38,22 @@ final class PoliticalInnTemplate implements SceneTemplateInterface
 
     public function onSceneChange(): void
     {
-        $this->stage->setProperty('lots.innVersion', 1);
-        $hospitality = $this->content->table('world.json')['hospitality'];
-        $dialogue = $hospitality['dialogue'];
+        $this->stage->setProperty('lots.innVersion', self::VERSION);
+        $world = $this->content->table('world.json');
+        $inn = array_find($world['locations'], static fn (array $location): bool => $location['upstream_key'] === 'inn');
+        if ($inn !== null) {
+            $this->stage->addParagraph(new Paragraph(id: Stage::SceneText, text: $inn['description']));
+        }
+        $dialogue = $world['hospitality']['dialogue'];
         $labels = $this->scene->templateConfig['lots.actions'];
         $operation = $this->action->getParameter('hospitality');
         $day = $this->character->getProperty(NewDay::LastNewDayProperty, 0);
         $used = $this->character->getProperty('lots.networkDay', -1) === $day;
 
-        if ($operation === 'chester' || $operation === 'socialize') {
+        if ($operation === 'chester') {
             $this->describe('chester', $dialogue['chester_greeting']);
+        } elseif ($operation === 'socialize') {
+            $this->describe('chester', $dialogue['chester_talk_shop']);
         } elseif ($operation === 'annalise') {
             $this->describe('annalise', $dialogue['greeting']);
             if (!$used) {
@@ -54,7 +63,7 @@ final class PoliticalInnTemplate implements SceneTemplateInterface
             } else {
                 $this->describe('used', $dialogue['actions'][0]['failure']);
             }
-        } elseif (isset(self::RAPPORT[$operation])) {
+        } elseif (is_string($operation) && isset(self::RAPPORT[$operation])) {
             foreach ($dialogue['actions'] as $choice) {
                 if ($choice['id'] !== $operation) {
                     continue;
@@ -81,11 +90,11 @@ final class PoliticalInnTemplate implements SceneTemplateInterface
                 $paid = true;
             }
             if ($paid) {
-                $this->describe('room', 'Your room is available for the rest of this news cycle.');
+                $this->describe('room', $dialogue['chester_room_ready']);
             } elseif ($affordable) {
                 $this->offer('Pay ' . $cost . ' money', 'pay-room');
             } else {
-                $this->describe('room', 'You need ' . $cost . ' money to rent a room.');
+                $this->describe('room', str_replace('{{ cost }}', (string) $cost, $dialogue['chester_room_short']));
             }
         }
 
