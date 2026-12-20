@@ -206,6 +206,7 @@ final class DiscordStageCommand extends Command
                 'endorsement' => $character->getProperty('lots.emergencyEndorsement', false) === true,
                 'mailUnread' => $this->mail->unread($character),
                 'title' => $stage->title, 'text' => implode("\n", $lines), 'battle' => $battle,
+                'briefingLines' => $stage->scene?->getProperty('lots.location') === 'news' ? $lines : null,
                 'web' => $web, 'stale' => $stale, 'actions' => $buttons,
             ], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
         });

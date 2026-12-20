@@ -162,8 +162,12 @@ export function view(stage, requestedPage, characterId, gameUrl) {
   }
   const rows = [nav, ...(pinned ? [pinned] : []), ...actionGrid.slice(page * pageSize, (page + 1) * pageSize)];
 
+  // Keep all fifteen news entries visible even if individual lines are long.
+  const sceneText = Array.isArray(stage.briefingLines)
+    ? stage.briefingLines.slice(0, 17).map(line => readable(String(line).replace(/\s+/g, ' '), 225)).join('\n')
+    : readable(stage.text, battle ? 1100 : 2700);
   const notes = [
-    readable(stage.text, battle ? 1100 : 2700),
+    sceneText,
     battle && '🎯 **' + readable(battle.name, 110) + '** · Lv ' + battle.level + ' · ' + battle.hp + '/' + battle.max + (stage.exile ? ' relevance' : ' credibility'),
     stage.endorsement && '🍦 Emergency Blizzard ready.',
     stage.mailUnread > 0 && '✉️ ' + stage.mailUnread + ' unread in-game ' + (stage.mailUnread === 1 ? 'note' : 'notes') + '.',

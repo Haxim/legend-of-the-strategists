@@ -12,6 +12,18 @@ test('the Dairy Queen encounter and Blizzard rescue are recognizable in Discord'
   assert.match(embed.description, /Emergency Blizzard ready/);
 });
 
+test('all fifteen Morning Briefing entries stay visible even with long text', () => {
+  const briefingLines = ['Morning Briefing', 'Showing 16–30 of 30 recent events.',
+    ...Array.from({length: 15}, (_, i) => 'Event ' + (i + 16) + ' · ' + '*long_text* '.repeat(35))];
+  const message = view({...state, scene: 'news', title: 'The Morning Briefing',
+    actions: [{key: '3', label: 'Newer events'}], briefingLines}, 0, 42);
+  const description = message.embeds[0].toJSON().description;
+  assert.ok(description.length <= 4096);
+  assert.ok(description.includes('Event 16 ·'));
+  assert.ok(description.includes('Event 30 ·'));
+  assert.ok(rowsOf(message).flat().some(button => button.label === 'Newer events'));
+});
+
 test('only the configured server', () => {
   const interaction = {guildId: '123', user: {id: '42'}};
   assert.ok(allowed(interaction, {guild: '123'}));

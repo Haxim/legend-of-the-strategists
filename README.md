@@ -127,4 +127,4 @@ rare apples can improve or worsen defense for up to 12 PvE combat rounds.
 - Corey Hogan at the rare Stalkinghorse Tavern sells dossiers about rival
   characters, limited to public records and equipped tactics.
 - Private character mail stays in the game. The Morning Briefing records
-  notable game results, not private correspondence.
+  the latest 30 notable game results, 15 per page, not private correspondence.

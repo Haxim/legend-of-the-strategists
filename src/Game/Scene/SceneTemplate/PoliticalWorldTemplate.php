@@ -52,7 +52,16 @@ final class PoliticalWorldTemplate implements SceneTemplateInterface
 
         if ($location === 'news') {
             $entries = $this->briefing->recent();
-            foreach ($entries as $entry) {
+            $total = count($entries);
+            $older = $this->action->getParameter('briefingPage') === 2 && $total > MorningBriefing::PAGE_SIZE;
+            $offset = $older ? MorningBriefing::PAGE_SIZE : 0;
+            $visible = array_slice($entries, $offset, MorningBriefing::PAGE_SIZE);
+            if ($visible !== []) {
+                $this->stage->addParagraph(new Paragraph(id: 'lots.news.page', text: sprintf(
+                    'Showing %d–%d of %d recent events.', $offset + 1, $offset + count($visible), $total,
+                )));
+            }
+            foreach ($visible as $entry) {
                 $this->stage->addParagraph(new Paragraph(id: 'lots.news.' . $entry['id'],
                     text: gmdate('M j H:i', (int) $entry['posted_at']) . ' UTC · ' . $entry['story'],
                     kwargs: ['plainText' => true]));
@@ -60,7 +69,12 @@ final class PoliticalWorldTemplate implements SceneTemplateInterface
             if ($entries === []) {
                 $this->stage->addParagraph(new Paragraph(id: 'lots.news.empty', text: 'No dispatches yet.'));
             }
-            $this->stage->addAction(ActionGroup::EMPTY, new Action($this->scene, 'Refresh briefing'));
+            if ($older || $total > MorningBriefing::PAGE_SIZE) {
+                $this->stage->addAction(ActionGroup::EMPTY, new Action($this->scene,
+                    $older ? 'Newer events' : 'Older events', ['briefingPage' => $older ? 1 : 2]));
+            }
+            $this->stage->addAction(ActionGroup::EMPTY, new Action($this->scene, 'Refresh briefing',
+                ['briefingPage' => $older ? 2 : 1]));
             return;
         }
         if ($location !== 'halloffame') {

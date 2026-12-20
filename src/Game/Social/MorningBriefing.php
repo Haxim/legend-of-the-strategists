@@ -12,6 +12,9 @@ use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 
 class MorningBriefing
 {
+    public const int PAGE_SIZE = 15;
+    public const int MAX_ENTRIES = 30;
+
     public function __construct(
         private readonly Connection $db,
         private readonly CharacterMail $mail,
@@ -20,7 +23,7 @@ class MorningBriefing
 
     public function recent(): array
     {
-        return $this->db->fetchAllAssociative('SELECT id, kind, story, posted_at FROM lots_briefing ORDER BY id DESC LIMIT 15');
+        return $this->db->fetchAllAssociative('SELECT id, kind, story, posted_at FROM lots_briefing ORDER BY id DESC LIMIT ' . self::MAX_ENTRIES);
     }
 
     public function victory(Character $character, int $wins): void
