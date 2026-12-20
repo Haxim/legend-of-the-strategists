@@ -15,6 +15,7 @@ use LotGD2\Event\StageChangeEvent;
 use LotGD2\Game\Campaign\CampaignBus;
 use LotGD2\Game\Error\InvalidActionError;
 use LotGD2\Game\GameTime\NewDay;
+use LotGD2\Game\Handler\SpecialtyHandler;
 use LotGD2\Game\Rest\CampaignRest;
 use LotGD2\Game\Rest\IdleFieldSleep;
 use LotGD2\Game\Rest\PvpChallengeLock;
@@ -155,7 +156,8 @@ class GameLoop
                 $this->renderer->addActions($stage, $scene);
                 $stage->actionGroups[FightTemplate::ActionGroupSearch]->setWeight(-100);
             }
-            if ($restChanged || $busChanged || $wildernessChanged || $created) {
+            $specialtyChanged = SpecialtyHandler::labelSelection($stage);
+            if ($restChanged || $busChanged || $wildernessChanged || $specialtyChanged || $created) {
                 $this->save($stage);
             }
         }

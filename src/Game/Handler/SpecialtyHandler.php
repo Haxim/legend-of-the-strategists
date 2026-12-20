@@ -10,6 +10,7 @@ use LotGD2\Entity\AlertParagraph;
 use LotGD2\Entity\Battle\Buff;
 use LotGD2\Entity\Character\CharacterSpecialty;
 use LotGD2\Entity\Mapped\Character;
+use LotGD2\Entity\Mapped\Stage;
 use LotGD2\Entity\Mapped\Specialty;
 use LotGD2\Entity\Paragraph;
 use LotGD2\Event\BattleNavigationChangeEvent;
@@ -360,7 +361,29 @@ class SpecialtyHandler implements DiceBagAwareInterface
             ));
         }
 
+        self::labelSelection($event->stage);
         return true;
+    }
+
+    // Update both newly rendered choices and characters already paused on this screen.
+    public static function labelSelection(Stage $stage): bool
+    {
+        $actions = ($stage->actionGroups['lotgd2.actionGroup.Specialty'] ?? null)?->getActions() ?? [];
+        $changed = false;
+        foreach ($actions as $action) {
+            $id = 'lotgd2.paragraph.Specialty.entry' . $action->getParameter('specialty');
+            $paragraph = $stage->paragraphs[$id] ?? null;
+            if ($paragraph === null || isset($paragraph->context['specialty'])) {
+                continue;
+            }
+            $stage->addParagraph(new Paragraph(
+                id: $id,
+                text: '<l:highlight>{{ specialty }}</l:highlight>: {{ description }}',
+                context: ['specialty' => $action->title, 'description' => $paragraph->text],
+            ));
+            $changed = true;
+        }
+        return $changed;
     }
 
     #[AsEventListener(Battle::OnAddFightActions)]

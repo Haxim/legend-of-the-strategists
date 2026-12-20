@@ -395,6 +395,30 @@ class SpecialtyHandlerTest extends TestCase
         $this->assertFalse($result);
     }
 
+    public function testSpecialtyDescriptionsCarryTheirOwnChoiceLabels(): void
+    {
+        $repo = $this->createStub(SpecialtyRepository::class);
+        $repo->method('findAll')->willReturn([
+            $this->setSpecialtyId(new Specialty(name: 'Opposition Research', description: 'Find damaging revelations.'), 8),
+            $this->setSpecialtyId(new Specialty(name: 'Communications', description: 'Restore credibility.'), 2),
+        ]);
+        $stage = new Stage(owner: $this->createCharacter());
+        $event = new StageChangeEvent($stage, new Action(), new Scene());
+
+        self::assertTrue($this->createSpecialtyHandler(specialtyRepository: $repo)->showSpecialtySelection($event));
+        self::assertSame(['specialty' => 'Opposition Research', 'description' => 'Find damaging revelations.'],
+            $stage->paragraphs['lotgd2.paragraph.Specialty.entry8']->context);
+        self::assertSame(['specialty' => 'Communications', 'description' => 'Restore credibility.'],
+            $stage->paragraphs['lotgd2.paragraph.Specialty.entry2']->context);
+        self::assertStringContainsString('<l:highlight>{{ specialty }}</l:highlight>',
+            $stage->paragraphs['lotgd2.paragraph.Specialty.entry2']->text);
+        self::assertFalse(SpecialtyHandler::labelSelection($stage));
+
+        $stage->addParagraph(new \LotGD2\Entity\Paragraph('lotgd2.paragraph.Specialty.entry2', 'Restore credibility.'));
+        self::assertTrue(SpecialtyHandler::labelSelection($stage));
+        self::assertSame('Communications', $stage->paragraphs['lotgd2.paragraph.Specialty.entry2']->context['specialty']);
+    }
+
     public function testShowSpecialtySelectionWhenNoSpecialtiesAvailable(): void
     {
         $specialtyRepository = $this->createMock(SpecialtyRepository::class);
