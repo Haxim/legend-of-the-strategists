@@ -2,12 +2,23 @@
     {% set stage = this.stage %}
     {% set stats = this.charStats %}
     {% set boardLocation = this.boardLocation(stage) %}
+    {% set fightActions = stage.actionGroups['lotgd2.actionGroup.battle'].actions ?? [] %}
 
     <div class="lots-layout">
         <main id="lots-scene" class="lots-scene" tabindex="-1">
             <header class="lots-scene-header">
                 <h1>{{ stage.title }}</h1>
+                <a class="lots-jump-actions" href="#lots-actions">Jump to actions</a>
             </header>
+            {% if fightActions is not empty %}
+                <nav class="lots-mobile-fight" aria-label="Combat actions" data-lots-shortcut-scope>
+                    <ul>
+                        {% for action in fightActions %}
+                            <twig:Action :action="action" :character="character" />
+                        {% endfor %}
+                    </ul>
+                </nav>
+            {% endif %}
             <div class="lots-scene-body">
                 {% for paragraph in stage.paragraphs %}
                     {% do [component_name, component_vars] = paragraph|getComponent %}
@@ -48,7 +59,7 @@
             <span class="lots-loading" data-loading="delay(250)|show" style="display:none" role="status">Loading…</span>
         </main>
 
-        <aside class="lots-actions" aria-labelledby="lots-actions-title">
+        <aside id="lots-actions" class="lots-actions" aria-labelledby="lots-actions-title" tabindex="-1" data-lots-shortcut-scope>
             <h2 class="lots-panel-title" id="lots-actions-title">Actions</h2>
             <nav aria-label="Scene actions">
                 {% if stage.getProperty('lots.challengeWaiting') %}
@@ -72,8 +83,9 @@
                     </ul>
                 {% endif %}
                 {% for group in stage.actionGroups|filter(g => g.actions is not empty and g.id not in ['lotgd.actionGroup.empty', 'lotgd.actionGroup.hidden', 'lots.shop.discordStock', 'lots.rest.quick'])|sort((a, b) => a.weight <=> b.weight) %}
-                    {% if group.title %}<h3 class="lots-action-group">{{ group.title }}</h3>{% endif %}
-                    <ul>
+                    {% set fightClass = group.id == 'lotgd2.actionGroup.battle' ? ' lots-desktop-fight' : '' %}
+                    {% if group.title %}<h3 class="lots-action-group{{ fightClass }}">{{ group.title }}</h3>{% endif %}
+                    <ul{% if fightClass %} class="lots-desktop-fight"{% endif %}>
                         {% for action in group.actions %}
                             <twig:Action :action="action" :character="character" />
                         {% endfor %}

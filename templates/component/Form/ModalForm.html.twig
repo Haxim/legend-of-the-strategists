@@ -10,7 +10,7 @@
 
     <div class="modal-header">
         <h1 class="modal-title h6">{% if entity %}Edit{% else %}Create{% endif%} {{ entityName }}</h1>
-        <button type="button" class="btn-close" {{ stimulus_action("modal", "close")}}></button>
+        <button type="button" class="btn-close" aria-label="Close character form" {{ stimulus_action("modal", "close")}}></button>
     </div>
 
     <div class="modal-body">
@@ -28,8 +28,8 @@
     </div>
 
     <div class="modal-footer">
-        <button type="button" class="btn btn-secondary"  {{ stimulus_action("modal", "close")}}>Close</button>
-        <button type="submit" class="btn btn-primary">Save changes</button>
+        <button type="button" class="lots-control lots-control-secondary" {{ stimulus_action("modal", "close")}}>Close</button>
+        <button type="submit" class="lots-control lots-control-primary" data-loading="addAttribute(disabled)">{% if entity %}Save changes{% else %}Create character{% endif %}</button>
     </div>
 
     {{ form_end(form) }}

@@ -75,7 +75,7 @@ final class MorningBriefingTest extends TestCase
     {
         $db = $this->createMock(Connection::class);
         $created = [];
-        $db->expects(self::exactly(5))->method('insert')
+        $db->expects(self::exactly(6))->method('insert')
             ->willReturnCallback(static function (string $table, array $row) use (&$created): int {
                 $created[] = [$table, $row];
                 return 1;
@@ -85,15 +85,16 @@ final class MorningBriefingTest extends TestCase
         $brief->victory($player, 4);
         $brief->comeback($player);
         $brief->duel($player, 8, 'Robin', true, true);
+        $brief->duel($player, 8, 'Robin', false, false);
         $brief->duel(new \LotGD2\Entity\Mapped\Character(name: 'Fixture'), 8, 'Robin', true, false);
         // One more write verifies append-only history, not overwriting each character’s previous item.
         $brief->victory($player, 5);
-        self::assertSame(['victory', 'comeback', 'pvp', null, 'victory'],
+        self::assertSame(['victory', 'comeback', 'pvp', 'pvp', null, 'victory'],
             array_map(static fn (array $row): ?string => $row[1]['kind'] ?? null, $created));
-        self::assertSame('lots_mail', $created[3][0]);
-        self::assertSame(8, $created[3][1]['recipient_id']);
-        self::assertSame(1, $created[3][1]['system_message']);
-        self::assertStringContainsString('slept', $created[3][1]['body']);
+        self::assertSame('lots_mail', $created[4][0]);
+        self::assertSame(8, $created[4][1]['recipient_id']);
+        self::assertSame(1, $created[4][1]['system_message']);
+        self::assertStringContainsString('You held them off.', $created[4][1]['body']);
         self::assertArrayNotHasKey('body', $created[2][1]);
     }
 }

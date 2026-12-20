@@ -8,7 +8,7 @@
         if (document.querySelector('dialog[open], .modal.show, [aria-modal="true"]')) return;
 
         const key = event.key.toLowerCase();
-        const candidates = document.querySelectorAll('#lots-actions .lots-action-button[data-lots-classic-key]');
+        const candidates = document.querySelectorAll('[data-lots-shortcut-scope] .lots-action-button[data-lots-classic-key]');
         for (const button of candidates) {
             if (button.dataset.lotsClassicKey !== key || button.disabled || button.getClientRects().length === 0) continue;
             event.preventDefault();

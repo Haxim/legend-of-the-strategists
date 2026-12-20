@@ -63,7 +63,7 @@
         {% endif %}
     </button>
 
-    {% if is_granted("ROLE_DEBUG") %}
+    {% if app.debug and is_granted("ROLE_DEBUG") %}
         {%- set tooltip -%}
             <div class="tooltip debug">
                 <dl>

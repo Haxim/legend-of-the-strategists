@@ -1,8 +1,8 @@
 # Legend of the Strategists on Discord
 
 Linked players can use /lots in the configured server and choose any character they own.
-Their character menu and game screen are private to them. Each player's slot count comes
-from the same game setting as the website (eight by default).
+Their character menu and game screen are private to them. Players can have up to five
+characters across the website and Discord.
 
 ## Update the existing rackbox installation
 
@@ -48,8 +48,8 @@ from the same game setting as the website (eight by default).
    Test with a second user. Confirm that their roster is separate and that opening a
    character URL belonging to the first user is denied. Verify that submitting the
    character form beyond the configured limit fails. Check the browser and Discord
-   against the same owned character in sequence. Web and Discord moves still do not
-   share a lock.
+   against the same owned character in sequence. Web and Discord serialize moves on the
+   same character, so each platform should show the other’s latest turn and credibility.
 
 For a new bot installation, install the Discord application to your test server with the
 bot and applications.commands scopes and View Channels and Send Messages. No privileged

@@ -50,6 +50,15 @@ final class CampaignShopDialogueTest extends TestCase
         $index = array_key_first($items);
 
         $actions->resetActionGroups($stage);
+        $wealth->setGold($character, 0);
+        $shop->setSceneChangeParameter($stage, new Action($scene, parameters: ['op' => 'peruse']), $scene);
+        $shop->onSceneChange();
+        self::assertSame([], $stage->actionGroups['lots.shop.discordStock']->getActions());
+        self::assertStringContainsString('cheapest costs ' . $items[$index]['price'] . ' money',
+            $stage->paragraphs['lots.shop.unaffordable']->text);
+        $wealth->setGold($character, 1000);
+        $stage->clearAttachments();
+        $actions->resetActionGroups($stage);
         $shop->setSceneChangeParameter($stage, new Action($scene, parameters: ['op' => 'peruse']), $scene);
         $shop->onSceneChange();
         self::assertSame($copy['shop_text'], $stage->paragraphs[SimpleShopTemplate::Paragraph['peruse']]->text);

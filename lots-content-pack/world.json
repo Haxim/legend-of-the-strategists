@@ -137,7 +137,7 @@
     "win": "You have won the political encounter.",
     "loss": "Your credibility has run out. You are in political exile.",
     "no_turns": "You have exhausted your turns for today. Tomorrow is another news cycle.",
-    "money_reward": "You earn {{ money }} in money.",
+    "money_reward": "You earn {{ money }} money.",
     "xp_reward": "You gain {{ experience }} experience.",
     "legacy_intro": "Every campaign victory earns one Legacy Point. Your advancement is permanent. How will you use it?"
   },

@@ -66,21 +66,21 @@ class DamageEvent extends AbstractBattleEvent
             }
         } elseif ($this->context["damage"] > 0) {
             if ($this->attacker instanceof CurrentCharacterFighter) {
-                $text = "You hit {{ defender }} for {{ damage }} points of damage!";
+                $text = "You hit {{ defender }} for {{ damage }} damage!";
             } elseif ($this->defender instanceof CurrentCharacterFighter) {
-                $text = "{{ attacker }} hits you for {{ damage }} points of damage!";
+                $text = "{{ attacker }} hits you for {{ damage }} damage!";
             } else {
-                $text = "{{ attacker }} hits {{ defender }} for {{ damage }} points of damage!";
+                $text = "{{ attacker }} hits {{ defender }} for {{ damage }} damage!";
             }
         } else {
             $this->context = [... $this->context, "damage" => abs($this->context["damage"])];
 
             if ($this->attacker instanceof CurrentCharacterFighter) {
-                $text = "You try to hit {{ defender }} but are RIPOSTED for {{ damage }} points of damage!";
+                $text = "You try to hit {{ defender }} but are RIPOSTED for {{ damage }} damage!";
             } elseif ($this->defender instanceof CurrentCharacterFighter) {
-                $text = "{{ attacker }} tries to hit you but you RIPOSTE for {{ damage }} points of damage!";
+                $text = "{{ attacker }} tries to hit you but you RIPOSTE for {{ damage }} damage!";
             } else {
-                $text = "{{ attacker }} tries to hit {{ defender }} but they RIPOSTE for {{ damage}} points of damage!";
+                $text = "{{ attacker }} tries to hit {{ defender }} but they RIPOSTE for {{ damage }} damage!";
             }
         }
 

@@ -147,6 +147,33 @@ test('the Public Square keeps the sleep row and puts hunting beside Wilderness',
   assert.deepEqual(rows[2].map(button => button.custom_id), ['lots:42:forest','lots:42:fields']);
 });
 
+test('Chester, Leah, and stories are visible on the first inn page', () => {
+  const actions = ['The Public Square', 'Talk to Chester', 'Ask Leah about your next move',
+    'Talk shop', 'Rent a room', 'Patreon Back Room', 'Chester’s special drinks',
+    'Leader’s fundraising dinner', 'Ask for an old campaign story'].map((label, i) => ({key:String(i),label}));
+  const rows = rowsOf(view({...state,scene:'inn',actions},0,42));
+  assert.deepEqual(rows.slice(1,3).flat().map(button => button.label),
+    ['The Public Square','Talk to Chester','Ask Leah for advice','Old campaign story']);
+  assert.ok(rows.length <= 5);
+});
+
+test('shop stock comes first with a Public Square exit on every page', () => {
+  const town = {key:'town',label:'The Public Square',reference:'lots.location.village'};
+  const stock = Array.from({length:15},(_,i)=>({key:String(i),label:'Tactic '+i}));
+  for (const scene of ['weapons','armors']) {
+    const stage = {...state,scene,actions:[town,...stock]};
+    for (let page = 0; page < 3; page++) {
+      const rows = rowsOf(view(stage,page,42));
+      assert.equal(rows[1][0].label,'Tactic '+(6 * page));
+      assert.equal(rows.at(-1)[0].custom_id,'lots:42:town');
+      assert.ok(rows.length <= 5);
+    }
+    const empty = rowsOf(view({...stage,actions:[town]},0,42));
+    assert.equal(empty.length,2);
+    assert.equal(empty.at(-1)[0].label,'The Public Square');
+  }
+});
+
 test('the Wilderness opens with encounter choices, then healing and town', () => {
   const stage = {...state, scene: 'forest', title: 'The Political Wilderness'};
   const district = {label:'The Public Square', key:'01', reference:'lots.location.village'};

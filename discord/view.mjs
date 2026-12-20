@@ -20,6 +20,8 @@ const locations = {
   'party headquarters': ['Party War Chest', '🏦'],
   'party war chest': ['Party War Chest', '🏦'],
   "chester's": ["Chester’s", '☕'],
+  'ask for an old campaign story': ['Old campaign story', '📖'],
+  'ask leah about your next move': ['Ask Leah for advice', '🗺️'],
   'crisis management': ['Crisis Management', '🩹'],
   'face the final campaign challenge': ['Final Challenge', '🏁'],
   'look for a political encounter': ['Look for an encounter', '⚔️'],
@@ -105,6 +107,12 @@ function sceneIcon(title, scene) {
   return locations[title.toLowerCase()]?.[1] || '🧭';
 }
 
+const innPriority = ['talk to chester', 'ask leah about your next move', 'ask for an old campaign story', 'talk shop'];
+function innRank(action) {
+  const index = innPriority.indexOf(action.label?.trim().toLowerCase());
+  return index < 0 ? innPriority.length : index;
+}
+
 function actionRowsFor(actions, combat, scene, actionButton, disabledButton) {
   const rows = [];
   const travel = actions.filter(a => travelRank(a) >= 0)
@@ -124,6 +132,12 @@ function actionRowsFor(actions, combat, scene, actionButton, disabledButton) {
     appendRows(rows, actions.filter(a => a.kind !== 'search' && travelRank(a) < 0).map(actionButton));
     appendRows(rows, [...travel.filter(a => travelRank(a) !== 0),
       ...travel.filter(a => travelRank(a) === 0)].map(actionButton));
+  } else if (scene === 'inn' && actions.some(a => innRank(a) < innPriority.length)) {
+    const sleep = actions.filter(a => a.reference === 'lots.rest.sleep');
+    const local = actions.filter(a => travelRank(a) < 0 && a.reference !== 'lots.rest.sleep')
+      .sort((a, b) => innRank(a) - innRank(b));
+    appendRows(rows, sleep.map(actionButton));
+    appendRows(rows, [...travel, ...local].map(actionButton));
   } else {
     // Sleep is an explicit exit, ahead of travel and other local actions.
     const sleep = actions.filter(a => a.reference === 'lots.rest.sleep');
@@ -150,9 +164,13 @@ export function view(stage, requestedPage, characterId, gameUrl) {
     ? [...stage.actions, {key:'who', label:"Who's Around"},
       {key:'mail', label:stage.mailUnread ? 'Mail (' + stage.mailUnread + ')' : 'Mail'}]
     : stage.actions;
-  const actionGrid = actionRowsFor(actions, combat, stage.scene, actionButton, disabled);
+  const shopExit = !combat && ['weapons', 'armors'].includes(stage.scene)
+    ? actions.find(a => travelRank(a) === 0) : null;
+  const localActions = shopExit ? actions.filter(a => a !== shopExit) : actions;
+  const actionGrid = actionRowsFor(localActions, combat, stage.scene, actionButton, disabled);
   const pinned = combat ? actionGrid.shift() : null;
-  const pageSize = actionRows - (pinned ? 1 : 0);
+  const exitRow = shopExit ? new ActionRowBuilder().addComponents(actionButton(shopExit)) : null;
+  const pageSize = actionRows - Number(Boolean(pinned)) - Number(Boolean(exitRow));
   const pages = Math.max(1, Math.ceil(actionGrid.length / pageSize));
   const page = Math.min(pages - 1, Math.max(0, requestedPage));
 
@@ -171,7 +189,8 @@ export function view(stage, requestedPage, characterId, gameUrl) {
   if (needsWeb && nav.components.length < 5) {
     nav.addComponents(new ButtonBuilder().setLabel('Web').setEmoji('🌐').setURL(gameUrl).setStyle(ButtonStyle.Link));
   }
-  const rows = [nav, ...(pinned ? [pinned] : []), ...actionGrid.slice(page * pageSize, (page + 1) * pageSize)];
+  const rows = [nav, ...(pinned ? [pinned] : []),
+    ...actionGrid.slice(page * pageSize, (page + 1) * pageSize), ...(exitRow ? [exitRow] : [])];
 
   // Keep all fifteen news entries visible even if individual lines are long.
   const sceneText = Array.isArray(stage.briefingLines)

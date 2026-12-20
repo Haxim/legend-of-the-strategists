@@ -126,16 +126,28 @@ class SimpleShopTemplate implements SceneTemplateInterface
             )
         ];
 
+        $inventory = $this->inventory();
         if ($this->equipmentSet() !== null) {
             $group = new ActionGroup("lots.shop.discordStock", $this->scene->title);
             $tradeIn = $this->getTradeInValue($oldItem?->getValue() ?? 0);
-            foreach ($this->inventory() as $index => $item) {
+            $minimumCost = null;
+            foreach ($inventory as $index => $item) {
                 $cost = $item["price"] - $tradeIn;
+                $minimumCost = $minimumCost === null ? $cost : min($minimumCost, $cost);
                 if ($wealth->getGold($this->character) < $cost) {
                     continue;
                 }
-                $group->addAction(new Action($this->scene, $item["name"] . " · " . $cost . " money",
+                $stat = $slot === EquipmentHandler::ArmorSlot ? "Defence" : "Attack";
+                $group->addAction(new Action($this->scene,
+                    sprintf("%s · %s +%d · %d money", $item["name"], $stat, $item["strength"], $cost),
                     ["op" => "buy", "equipmentSet" => $this->equipmentSet(), SimpleShopAttachment::ActionParameterName => $index]));
+            }
+            if ($group->getActions() === []) {
+                $this->stage->addParagraph(new Paragraph(
+                    id: "lots.shop.unaffordable",
+                    text: $minimumCost === null ? "There are no tactics for sale here."
+                        : sprintf("You can’t afford a tactic here yet. The cheapest costs %d money after any trade-in.", $minimumCost),
+                ));
             }
             $this->stage->addActionGroup($group);
         }
@@ -143,7 +155,7 @@ class SimpleShopTemplate implements SceneTemplateInterface
         $this->stage->addAttachment(
             $attachment, [
                 "buyActionId" => $buyAction->id,
-                "inventory" => $this->inventory(),
+                "inventory" => $inventory,
             ]
         );
     }

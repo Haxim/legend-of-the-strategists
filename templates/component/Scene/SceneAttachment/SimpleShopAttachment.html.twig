@@ -1,11 +1,11 @@
 <div {{ attributes.defaults({}) }}>
-    <table class="table table-sm">
+    <table class="table table-sm lots-shop-table" aria-label="Tactics for sale">
         <thead>
             <tr>
                 <th>Item</th>
                 <th>Strength</th>
                 <th>Price</th>
-                <th></th>
+                <th scope="col"><span class="lots-visually-hidden">Purchase</span></th>
             </tr>
         </thead>
         <tbody>
@@ -14,10 +14,12 @@
                     <td>{{ item.name }}</td>
                     <td>{{ item.strength }}</td>
                     <td>{{ item.price }}</td>
-                    <td><a
-                                {{ live_action("buyItem", {"itemNumber": loop.index0}) }}
-                                class="btn btn-sm btn-outline-primary"
-                        >Buy</a></td>
+                    <td><button type="button"
+                        {{ live_action("buyItem", {"itemNumber": loop.index0}) }}
+                        class="lots-control lots-control-secondary"
+                        aria-label="Buy {{ item.name }}"
+                        data-loading="addAttribute(disabled)"
+                    >Buy</button></td>
                 </tr>
             {% endfor %}
         </tbody>

@@ -45,9 +45,11 @@ class MorningBriefing
         $name = $challenger->name;
         $this->record($challenger, 'pvp', $won ? "{$name} defeated {$rival} {$where}."
             : "{$rival} held off a challenge from {$name} {$where}.");
-        $this->mail->notify($rivalId, 'Player fight result', $won
-            ? "{$name} defeated you while you slept {$where}. You’ll lose some credibility when you wake."
-            : "{$name} challenged you while you slept {$where}. You held them off.");
+        // PvpOutcome already sends the exact cash-only loss to a defeated defender.
+        if (!$won) {
+            $this->mail->notify($rivalId, 'Player fight result',
+                "{$name} challenged you while you slept {$where}. You held them off.");
+        }
     }
 
     #[AsEventListener(Battle::OnFightEnds, priority: -100)]

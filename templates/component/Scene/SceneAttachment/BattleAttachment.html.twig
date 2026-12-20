@@ -1,22 +1,22 @@
 <div {{ attributes.defaults({}) }}>
-    <div class="card">
+    <div class="card lots-battle">
         <div class="card-header">
             Fight!
         </div>
 
         <div class="card-body">
-            <div class="flex justify-between border-b border-b-white pb-3">
-                <div class="min-w-[200px]">
+            <div class="lots-battle-fighters">
+                <div>
                     <strong>{{ battleState.goodGuy is instanceof("LotGD2\\Entity\\Battle\\CurrentCharacterFighter") ? "You" : battleState.goodGuy.name }}</strong>
                     <twig:Ui:Progress :max="battleState.goodGuy.maxHealth" :current="battleState.goodGuy.health" colored="true" displayCurrent="true" />
                 </div>
-                <div class="min-w-[200px]">
+                <div>
                     <strong>{{ battleState.badGuy.name }}</strong>, Level {{ battleState.badGuy.level }}
                     <twig:Ui:Progress :max="battleState.badGuy.maxHealth" :current="battleState.badGuy.health"  colored="true" displayCurrent="true" />
                 </div>
             </div>
 
-            <div class="row m-0 pb-3">
+            <div class="lots-battle-log" role="region" aria-label="Encounter log" tabindex="0">
                 {% set messageRounds = battleState.messageRounds %}
                 {% set messageLength = messageRounds|length %}
 
