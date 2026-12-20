@@ -195,17 +195,19 @@ class SimpleShopTemplate implements SceneTemplateInterface
         }
 
         $paragraph->addContext("newItem", $item["name"] ?? "Unknown item");
-        $this->stage->paragraphs = [
-            $paragraph,
-            new Paragraph(
+        $this->stage->paragraphs = [$paragraph];
+
+        // The campaign shops show their sales pitch only when browsing.
+        if ($this->equipmentSet() === null) {
+            $this->stage->addParagraph(new Paragraph(
                 id: self::Paragraph["peruse"],
                 text: $this->shopCopy("shop_text", "peruse"),
                 context: [
                     "amount" => $this->getTradeInValue($oldItem?->getValue() ?? 0),
                     "item" => $oldItem?->getName() ?? "None equipped",
-                ]
-            )
-        ];
+                ],
+            ));
+        }
 
         $this->addDefaultActions();
     }
