@@ -14,7 +14,6 @@ use LotGD2\Game\ExpressionService;
 use LotGD2\Game\GameStateService;
 use LotGD2\Game\GameTime\NewDay;
 use LotGD2\Game\Handler\BuffHandler;
-use LotGD2\Game\Handler\CharmHandler;
 use LotGD2\Game\Handler\DragonCounterHandler;
 use LotGD2\Game\Handler\EquipmentHandler;
 use LotGD2\Game\Handler\HandlerRegistry;
@@ -23,9 +22,11 @@ use LotGD2\Game\Handler\StatsHandler;
 use LotGD2\Game\Handler\WealthHandler;
 use LotGD2\Game\Random\DiceBag;
 use LotGD2\Game\Random\DiceBagInterface;
+use LotGD2\Game\Scene\SceneTemplate\AnnaliseAdvice;
 use LotGD2\Game\Scene\SceneTemplate\InnPastimes;
 use LotGD2\Game\Scene\SceneTemplate\PoliticalInnTemplate;
 use LotGD2\Game\Stage\ActionService;
+use LotGD2\Repository\SceneRepository;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -48,18 +49,32 @@ final class PoliticalInnTemplateTest extends TestCase
     protected function setUp(): void
     {
         $dice = new DiceBag();
-        $this->content = new CampaignContent(new HandlerRegistry(), $dice);
+        $handlers = new HandlerRegistry();
+        $legacy = $this->createStub(DragonCounterHandler::class);
+        $legacy->method('getDragonCounter')->willReturn(0);
+        $handlers->addHandler(DragonCounterHandler::class, $legacy);
+        $this->content = new CampaignContent($handlers, $dice);
         $this->character = new Character(name: 'Player', level: 1);
         $logger = new NullLogger();
         $gameState = $this->createStub(GameStateService::class);
         $this->wealth = new WealthHandler($gameState, $logger);
         $this->health = new HealthHandler($gameState, $logger);
-        $this->stats = new StatsHandler($logger, $this->createStub(EquipmentHandler::class));
+        $equipment = new EquipmentHandler($logger);
+        $this->stats = new StatsHandler($logger, $equipment);
         $this->buffs = new BuffHandler($logger, $dice, $this->createStub(ExpressionService::class));
         $pastimeDice = $this->createStub(DiceBagInterface::class);
         $pastimeDice->method('throw')->willReturnCallback(fn (int $max) => $max === 4 ? $this->storyRoll : $this->dinnerRoll);
         $pastimes = new InnPastimes($this->wealth, $this->health, $this->stats, $this->buffs, $pastimeDice);
-        $this->inn = new PoliticalInnTemplate($this->content, new CharmHandler($logger), $this->wealth, $dice, $pastimes, new ActionService());
+        $scenes = $this->createStub(SceneRepository::class);
+        $scenes->method('findByTag')->willReturnCallback(static function (string $tag): array {
+            $key = substr($tag, strlen('lots.'));
+            $scene = new Scene(title: 'Saved scene');
+            $scene->setProperty('lots.location', $key);
+            (new \ReflectionProperty(Scene::class, 'id'))->setRawValue($scene, 42);
+            return [$scene];
+        });
+        $advice = new AnnaliseAdvice($this->content, $this->health, $this->stats, $equipment, $this->wealth, $scenes);
+        $this->inn = new PoliticalInnTemplate($this->content, $this->wealth, $pastimes, new ActionService(), $advice);
     }
 
     public function testOpeningAndChesterActionsUseDistinctCopyOnAnExistingScene(): void
@@ -106,13 +121,44 @@ final class PoliticalInnTemplateTest extends TestCase
         self::assertSame(5, $this->health->getTurns($this->character));
     }
 
-    public function testAnnaliseStillOffersTheFourNetworkingChoices(): void
-    {
+    #[DataProvider('adviceScenarios')]
+    public function testAnnaliseRecommendsAnExistingSceneWithoutChangingStats(
+        int $hp, int $xp, int $turns, int $money, ?string $route, string $detail, int $level = 1,
+    ): void {
+        $this->character->level = $level;
+        $this->health->setHealth($this->character, $hp);
+        $this->stats->setExperience($this->character, $xp);
+        $this->health->setTurns($this->character, $turns);
+        $this->wealth->setGold($this->character, $money);
+        $this->character->setProperty('charm', 4);
+        self::assertContains('Ask Annalise about your next move', $this->labels($this->visit()));
         $stage = $this->visit('annalise');
-        self::assertStringContainsString('what happened at the meeting?', $stage->paragraphs['lots.inn.annalise']->text);
-        foreach ($this->content->table('world.json')['hospitality']['dialogue']['actions'] as $choice) {
-            self::assertContains($choice['label'], $this->labels($stage));
+        self::assertStringContainsString($detail, $stage->paragraphs['lots.inn.annalise']->text);
+        $routes = array_values(array_filter($stage->actionGroups[ActionGroup::EMPTY]->getActions(),
+            static fn (Action $action): bool => str_starts_with($action->reference ?? '', 'lots.location.')));
+        if ($route === null) {
+            self::assertSame([], $routes);
+        } else {
+            self::assertCount(1, $routes);
+            self::assertSame('lots.location.' . $route, $routes[0]->reference);
+            self::assertSame(42, $routes[0]->sceneId);
         }
+        self::assertSame($hp, $this->health->getHealth($this->character));
+        self::assertSame($xp, $this->stats->getExperience($this->character));
+        self::assertSame($turns, $this->health->getTurns($this->character));
+        self::assertSame($money, $this->wealth->getGold($this->character));
+        self::assertSame(4, $this->character->getProperty('charm'));
+    }
+
+    public static function adviceScenarios(): iterable
+    {
+        yield 'heal first even when XP is ready' => [4, 100, 8, 100, 'healer', 'Crisis Management'];
+        yield 'training ready' => [10, 100, 8, 100, 'training', 'Campaign Training'];
+        yield 'affordable defence' => [10, 0, 8, 100, 'armors', 'see Shannon'];
+        yield 'keep fighting' => [10, 10, 8, 0, 'forest', 'Wilderness'];
+        yield 'no turns' => [10, 10, 0, 0, null, 'out of Wilderness turns'];
+        yield 'political exile' => [0, 100, 8, 100, null, 'political exile'];
+        yield 'final challenge' => [150, 50000, 1, 0, 'dragon', 'final challenge', 15];
     }
 
     public function testRoomKeepsPriceAndOnlyChargesOnce(): void

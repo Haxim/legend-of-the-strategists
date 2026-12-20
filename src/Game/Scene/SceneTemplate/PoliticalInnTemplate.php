@@ -9,9 +9,7 @@ use LotGD2\Entity\Mapped\Stage;
 use LotGD2\Entity\Paragraph;
 use LotGD2\Game\Campaign\CampaignContent;
 use LotGD2\Game\GameTime\NewDay;
-use LotGD2\Game\Handler\CharmHandler;
 use LotGD2\Game\Handler\WealthHandler;
-use LotGD2\Game\Random\DiceBagInterface;
 use LotGD2\Game\Stage\ActionService;
 use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
 
@@ -20,23 +18,15 @@ final class PoliticalInnTemplate implements SceneTemplateInterface
 {
     use DefaultSceneTemplate;
 
-    public const int VERSION = 5;
+    public const int VERSION = 6;
     public const string TALK_SHOP = 'lots.innTalkShop';
-
-    private const array RAPPORT = [
-        'introduce' => [2, 4],
-        'talk_strategy' => [4, 7],
-        'offer_coffee' => [7, 11],
-        'ask_introduction' => [11, 14],
-    ];
 
     public function __construct(
         private readonly CampaignContent $content,
-        private readonly CharmHandler $charm,
         private readonly WealthHandler $wealth,
-        private readonly DiceBagInterface $dice,
         private readonly InnPastimes $pastimes,
         private readonly ActionService $actions,
+        private readonly AnnaliseAdvice $annalise,
     ) {
     }
 
@@ -60,10 +50,9 @@ final class PoliticalInnTemplate implements SceneTemplateInterface
             $this->stage->addParagraph(new Paragraph(id: Stage::SceneText, text: $inn['description']));
         }
         $dialogue = $world['hospitality']['dialogue'];
-        $labels = $this->scene->templateConfig['lots.actions'];
+        $labels = $inn['actions'] ?? $this->scene->templateConfig['lots.actions'];
         $operation = $this->action->getParameter('hospitality');
         $day = $this->character->getProperty(NewDay::LastNewDayProperty, 0);
-        $used = $this->character->getProperty('lots.networkDay', -1) === $day;
 
         $talkingShop = $operation === 'socialize' || (is_string($operation) && isset($dialogue['shop_talk_topics'][$operation]));
         $this->stage->setProperty(self::TALK_SHOP, $talkingShop);
@@ -82,31 +71,7 @@ final class PoliticalInnTemplate implements SceneTemplateInterface
         if ($operation === 'chester') {
             $this->describe('chester', $dialogue['chester_greeting']);
         } elseif ($operation === 'annalise') {
-            $this->describe('annalise', $dialogue['greeting']);
-            if (!$used) {
-                foreach ($dialogue['actions'] as $choice) {
-                    $this->offer($choice['label'], $choice['id']);
-                }
-            } else {
-                $this->describe('used', $dialogue['actions'][0]['failure']);
-            }
-        } elseif (is_string($operation) && isset(self::RAPPORT[$operation])) {
-            foreach ($dialogue['actions'] as $choice) {
-                if ($choice['id'] !== $operation) {
-                    continue;
-                }
-                [$chanceThreshold, $rewardCap] = self::RAPPORT[$operation];
-                $rapport = max(0, $this->charm->getCharm($this->character));
-                $success = !$used && $this->dice->pseudoBell($rapport, $chanceThreshold) >= $chanceThreshold;
-                if (!$used) {
-                    $this->character->setProperty('lots.networkDay', $day);
-                    if ($success && $rapport < $rewardCap) {
-                        $this->charm->addCharm($this->character, 1);
-                    }
-                }
-                $this->describe($operation, $choice[$success ? 'success' : 'failure']);
-                break;
-            }
+            $this->annalise->render($this->stage, $this->character);
         } elseif ($operation === 'room' || $operation === 'pay-room') {
             $cost = self::roomPrice($this->character->level);
             $paid = $this->character->getProperty('lots.roomDay', -1) === $day;

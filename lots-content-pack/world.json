@@ -88,11 +88,11 @@
     {
       "upstream_key": "inn",
       "name": "Chester's",
-      "description": "Chester has a Zune charging behind the bar. The cord is taped to the wall so nobody can borrow it. His goddaughter Annalise Klingbeil has the booth by the window and a notebook open flat.",
+      "description": "Chester has a Zune charging behind the bar. The cord is taped to the wall so nobody can borrow it. His goddaughter Annalise Klingbeil has the booth by the window.",
       "proprietor": "Chester",
       "actions": {
         "talk_chester": "Talk to Chester",
-        "talk_annalise": "Ask Annalise for advice",
+        "talk_annalise": "Ask Annalise about your next move",
         "socialize": "Talk shop",
         "room": "Rent a room",
         "leave": "Return to the Political District"
@@ -171,7 +171,7 @@
     },
     {
       "name": "Annalise Klingbeil",
-      "role": "Chester's goddaughter; friendly networking and media adviser; non-romantic replacement for Violet"
+      "role": "Chester's goddaughter; an ally who can talk you through your next move"
     }
   ],
   "hospitality": {
@@ -181,9 +181,8 @@
     "lore": "Annalise is Chester’s goddaughter, as stated in the episode description supplied by the project owner.",
     "romance_enabled": false,
     "legacy_charm_label": "Professional Rapport",
-    "mechanics": "Replace Violet and Seth romance interactions, if present or ported, with one gender-neutral professional networking route. Preserve applicable classic costs, daily limits, success chances and benefits after auditing NB-Core. No flirting, kissing, marriage, sexual rewards, jealousy or gender-based eligibility. If the existing inn lacks these mechanics, implement only the audited equivalent, not a separate relationship simulator. Existing charm may map to Professional Rapport; do not expose romantic history or reset unrelated player progress.",
+    "mechanics": "Annalise offers advice based on your current character and a route to the next useful location. Advice costs nothing and never changes character stats.",
     "dialogue": {
-      "greeting": "Annalise sets down her coffee. “Okay, but what happened at the meeting? I’ve already read what everybody said happened.”",
       "chester_greeting": "Chester looks up. “No, I’m not lending you the Zune. I kept the invoice. What else did you want?”",
       "chester_talk_shop": "Chester stops polishing a glass. “All right. What are you trying to do?”",
       "shop_talk_topics": {
@@ -201,33 +200,7 @@
         }
       },
       "chester_room_ready": "“Room’s yours for the rest of this news cycle. The door sticks. Pull harder.”",
-      "chester_room_short": "“It’s {{ cost }} money. No, I don’t take campaign IOUs.”",
-      "actions": [
-        {
-          "id": "introduce",
-          "label": "Introduce yourself",
-          "success": "Annalise writes down your name. By the time you get up, you know who was in the room when the decision was made.",
-          "failure": "Annalise is halfway through a follow-up with someone else. Try again next news cycle."
-        },
-        {
-          "id": "talk_strategy",
-          "label": "Talk campaign strategy",
-          "success": "Annalise makes you tell the story without starting at your press release. The second version is shorter and much more useful.",
-          "failure": "Annalise asks who actually voted for it. You don’t know yet."
-        },
-        {
-          "id": "offer_coffee",
-          "label": "Buy a round of coffee",
-          "success": "Chester brings the coffee without asking what anyone wants. Annalise leaves her notebook closed for a minute.",
-          "failure": "Nobody needs another coffee. Chester puts the pot back."
-        },
-        {
-          "id": "ask_introduction",
-          "label": "Ask for a professional introduction",
-          "success": "Annalise knows who sat through the whole meeting. She makes the introduction before they get their coat on.",
-          "failure": "Annalise checks her notes. The person you need isn’t here today."
-        }
-      ]
+      "chester_room_short": "“It’s {{ cost }} money. No, I don’t take campaign IOUs.”"
     }
   }
 }
