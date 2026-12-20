@@ -20,7 +20,7 @@
                 {% for attachment in stage.attachments ?? [] %}
                     {% if is_granted("ROLE_DEBUG") and app.environment == "dev" %}
                         <twig:Debug title="Attachment" name="{{ attachment.attachment.name }}">
-                            
+
                         </twig:Debug>
                     {% endif %}
 
