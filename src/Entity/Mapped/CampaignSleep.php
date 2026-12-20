@@ -28,6 +28,10 @@ class CampaignSleep
         private int $raided,
         #[ORM\Column]
         private int $raidLoss,
+        #[ORM\Column(nullable: true)]
+        private ?int $challengerId = null,
+        #[ORM\Column(nullable: true)]
+        private ?int $challengeUntil = null,
     ) {
     }
 }

@@ -51,6 +51,9 @@
         <aside class="lots-actions" aria-labelledby="lots-actions-title">
             <h2 class="lots-panel-title" id="lots-actions-title">Actions</h2>
             <nav aria-label="Scene actions">
+                {% if stage.getProperty('lots.challengeWaiting') %}
+                    <a class="lots-board-link" href="{{ path('lotgd_game_stage', {character: character.id}) }}">Refresh challenge</a>
+                {% endif %}
                 {% set quickSleep = stage.actionGroups['lots.rest.quick'].actions ?? [] %}
                 {% if quickSleep is not empty %}
                     <h3 class="lots-action-group">Rest &amp; Leave</h3>
@@ -76,7 +79,7 @@
                         {% endfor %}
                     </ul>
                 {% else %}
-                    {% if ungrouped is empty and quickSleep is empty %}<p class="lots-no-actions">No actions available.</p>{% endif %}
+                    {% if ungrouped is empty and quickSleep is empty and not stage.getProperty('lots.challengeWaiting') %}<p class="lots-no-actions">No actions available.</p>{% endif %}
                 {% endfor %}
                 {% if this.presenceAvailable(stage) %}
                     <a class="lots-board-link" href="{{ path('lots_player_presence', {character: character.id}) }}">👥 Who's Around</a>

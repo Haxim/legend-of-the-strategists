@@ -118,8 +118,11 @@ the challenger. Only sleepers from another account within one level who went
 to sleep in the last 24 hours are eligible. Players have one separate PvP
 fight per news cycle; it doesn't consume forest turns. The fight plays out in
 rounds using equipment and stats. A challenger facing a higher-level rival
-can use one specialty manoeuvre if they have a specialty. The rival may
-wake before the fight ends; an unresolved fight expires after 15 minutes.
+can use one specialty manoeuvre if they have a specialty. If the defender
+wakes before the challenge starts, there is no fight. Once it starts, that
+character’s game actions are paused for up to five minutes from the start.
+They can check the challenge or play another character; an expired or
+withdrawn challenge releases the defender without a result.
 Winning earns experience and costs the sleeper some credibility on waking.
 These encounters cannot kill either character or loot the sleeper’s money.
 Run the Doctrine migrations before using these features. No content re-import

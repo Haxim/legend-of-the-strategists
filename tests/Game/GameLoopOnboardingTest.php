@@ -16,6 +16,7 @@ use LotGD2\Entity\Mapped\Stage;
 use LotGD2\Game\GameLoop;
 use LotGD2\Game\GameTime\NewDay;
 use LotGD2\Game\Rest\CampaignRest;
+use LotGD2\Game\Rest\PvpChallengeLock;
 use LotGD2\Game\Scene\SceneRenderer;
 use LotGD2\Game\Stage\ActionService;
 use LotGD2\Kernel;
@@ -250,7 +251,29 @@ class GameLoopOnboardingTest extends TestCase
         self::assertStringContainsString('relevance', $stage->paragraphs[$id]->text);
     }
 
-    private function loop(SceneRenderer $renderer, NewDay $newDay, EntityManagerInterface $manager): GameLoop
+    public function testIncomingChallengeBlocksStageLoadAndStaleGameActions(): void
+    {
+        $character = new Character();
+        (new \ReflectionProperty(Character::class, 'id'))->setValue($character, 4);
+        $character->stage = new Stage(owner: $character, title: 'Saved bank screen');
+        $db = $this->createStub(Connection::class);
+        $db->method('isTransactionActive')->willReturn(true);
+        $ticket = ['challenger_id' => 8, 'challenge_until' => time() + 60];
+        $attacker = ['name' => 'Rival', 'properties' => null];
+        $db->method('fetchAssociative')->willReturnOnConsecutiveCalls($ticket, $attacker, $ticket, $attacker);
+        $em = $this->createMock(EntityManagerInterface::class);
+        $em->method('getConnection')->willReturn($db);
+        $em->expects(self::never())->method('flush');
+        $newDay = $this->createMock(NewDay::class);
+        $newDay->expects(self::never())->method('isNewDay');
+        $loop = $this->loop($this->createStub(SceneRenderer::class), $newDay, $em, new PvpChallengeLock($db));
+
+        self::assertTrue($loop->getStage($character)->getProperty(PvpChallengeLock::WAITING));
+        self::assertTrue($loop->takeAction($character, 'previous-bank-action')->getProperty(PvpChallengeLock::WAITING));
+        self::assertSame('Saved bank screen', $character->stage->title);
+    }
+
+    private function loop(SceneRenderer $renderer, NewDay $newDay, EntityManagerInterface $manager, ?PvpChallengeLock $lock = null): GameLoop
     {
         $kernel = $this->createStub(Kernel::class);
         $kernel->method('getContainer')->willReturn($this->createStub(ContainerInterface::class));
@@ -266,6 +289,7 @@ class GameLoopOnboardingTest extends TestCase
             $this->createStub(ActionService::class),
             $newDay,
             $this->createStub(CampaignRest::class),
+            challengeLock: $lock,
         );
     }
 }

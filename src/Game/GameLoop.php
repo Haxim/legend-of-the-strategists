@@ -17,6 +17,7 @@ use LotGD2\Game\Error\InvalidActionError;
 use LotGD2\Game\GameTime\NewDay;
 use LotGD2\Game\Rest\CampaignRest;
 use LotGD2\Game\Rest\IdleFieldSleep;
+use LotGD2\Game\Rest\PvpChallengeLock;
 use LotGD2\Game\Scene\SceneRenderer;
 use LotGD2\Game\Scene\SceneTemplate\DragonTemplate;
 use LotGD2\Game\Scene\SceneTemplate\FightTemplate;
@@ -58,6 +59,7 @@ class GameLoop
         readonly private ?PatronRoomAccess $patronAccess = null,
         readonly private ?CampaignBus $campaignBus = null,
         readonly private ?IdleFieldSleep $idleSleep = null,
+        readonly private ?PvpChallengeLock $challengeLock = null,
     ) {
         $this->container = $this->kernel->getContainer();
     }
@@ -84,7 +86,7 @@ class GameLoop
         $existing = $character->stage;
         // Web reads can now change the day. Use the same character lock as Discord and actions,
         // then re-read so simultaneous clients cannot both grant the new day's rewards.
-        if ($character->id !== null && ($this->idleSleep !== null || $existing === null || $this->shouldRollOver($existing) || PatronRoomAccess::isInside($existing))
+        if ($character->id !== null && ($this->challengeLock !== null || $this->idleSleep !== null || $existing === null || $this->shouldRollOver($existing) || PatronRoomAccess::isInside($existing))
             && !$this->entityManager->getConnection()->isTransactionActive()
         ) {
             return $this->entityManager->getConnection()->transactional(function () use ($character): Stage {
@@ -98,6 +100,9 @@ class GameLoop
 
     private function loadWithActivity(Character $character): Stage
     {
+        if (($waiting = $this->challengeLock?->waitingStage($character)) !== null) {
+            return $waiting;
+        }
         $notice = $this->idleSleep?->arrive($character);
         $stage = $this->loadStage($character);
         if ($notice !== null) {
@@ -225,6 +230,9 @@ class GameLoop
 
     private function applyAction(Character $character, string $action): Stage
     {
+        if (($waiting = $this->challengeLock?->waitingStage($character)) !== null) {
+            return $waiting;
+        }
         $notice = $this->idleSleep?->arrive($character);
         $stage = $character->stage;
         if ($stage === null) {

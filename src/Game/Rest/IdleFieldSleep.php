@@ -47,6 +47,7 @@ final readonly class IdleFieldSleep
                 FROM campaign_sleep s
                 WHERE s.account_id <> ? AND s.shelter IN ('fields', 'idle')
                     AND s.level BETWEEN ? AND ? AND s.started_at >= ? AND s.raided = 0
+                    AND (s.challenge_until IS NULL OR s.challenge_until <= ?)
                 UNION ALL
                 SELECT p.character_id, target.level, p.last_active + {$seconds} AS started_at
                 FROM character_presence p
@@ -57,7 +58,7 @@ final readonly class IdleFieldSleep
             ) t JOIN `character` c ON c.id = t.character_id
             ORDER BY t.started_at DESC, t.character_id LIMIT 8
             SQL, [
-                $actor->account->getId(), $actor->level - 1, $actor->level + 1, $now - self::HUNT_WINDOW,
+                $actor->account->getId(), $actor->level - 1, $actor->level + 1, $now - self::HUNT_WINDOW, $now,
                 ...$this->idleParameters($actor, $now),
             ]);
     }

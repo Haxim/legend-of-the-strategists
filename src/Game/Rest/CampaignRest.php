@@ -28,7 +28,6 @@ class CampaignRest
     public const string DAY_RAIDED = 'lots.restDayRaided';
     private const string DAY_ATTACK = 'lots.restDayAttack';
     private const int RAID_WINDOW = 86400;
-    private const int DUEL_WINDOW = 900;
     private const string DUEL = 'lots.restDuel';
 
     public function __construct(
@@ -41,6 +40,7 @@ class CampaignRest
         private readonly CharacterRepository $characters,
         private readonly ?MorningBriefing $briefing = null,
         private readonly ?IdleFieldSleep $idle = null,
+        private readonly ?PvpChallengeLock $challengeLock = null,
     ) {
     }
 
@@ -180,8 +180,9 @@ class CampaignRest
                 $targets = ($place === 'fields' ? $this->idle?->targets($character) : null) ?? $this->db->fetchAllAssociative(
                     'SELECT r.character_id, r.level, c.name FROM campaign_sleep r JOIN ' . chr(96) . 'character' . chr(96) . ' c ON c.id = r.character_id
                     WHERE r.account_id <> ? AND r.shelter = ? AND r.level BETWEEN ? AND ?
-                    AND r.started_at >= ? AND r.raided = 0 ORDER BY r.started_at DESC, r.character_id LIMIT 8',
-                    [$character->account->getId(), $place, $character->level - 1, $character->level + 1, time() - self::RAID_WINDOW],
+                    AND r.started_at >= ? AND r.raided = 0 AND (r.challenge_until IS NULL OR r.challenge_until <= ?)
+                    ORDER BY r.started_at DESC, r.character_id LIMIT 8',
+                    [$character->account->getId(), $place, $character->level - 1, $character->level + 1, time() - self::RAID_WINDOW, time()],
                 );
                 $this->say($stage, $targets === [] ? 'No eligible rivals are asleep here.'
                     : ($place === 'room'
@@ -210,6 +211,9 @@ class CampaignRest
         if ($place === 'room' && $this->wealth->getGold($character) < $this->bribe($character)) {
             return 'You cannot afford Chester’s keys.';
         }
+        if ($this->challengeLock !== null && !$this->challengeLock->lockTarget($target, $character->account->getId())) {
+            return 'That rival is no longer available. No money or player fight spent.';
+        }
         if ($place === 'fields' && $this->idle !== null && !$this->idle->materialize($character, $target)) {
             return 'That rival is no longer available. No money or player fight spent.';
         }
@@ -219,13 +223,18 @@ class CampaignRest
             return 'That rival is no longer available. No money or player fight spent.';
         }
 
+        $began = time();
+        if ($this->challengeLock !== null && !$this->challengeLock->reserve($target, $character->id, $began)) {
+            return 'That rival is already being challenged. No money or player fight spent.';
+        }
+
         if ($place === 'room') {
             $this->wealth->removeGold($character, $this->bribe($character));
         }
         $character->setProperty(self::DAY_ATTACK, $this->day($character));
         $stage->setProperty(self::DUEL, [
             'id' => $target, 'sleepSince' => (int) $row['started_at'], 'shelter' => $place,
-            'began' => time(), 'name' => $this->displayName($rival->name), 'level' => $rival->level,
+            'began' => $began, 'name' => $this->displayName($rival->name), 'level' => $rival->level,
             'hp' => $this->health->getHealth($rival), 'max' => $this->health->getMaxHealth($rival),
             'attack' => $this->stats->getTotalAttack($rival), 'defense' => $this->stats->getTotalDefense($rival),
             'skill' => $rival->level > $character->level && $character->getProperty(SpecialtyHandler::MainSpecialtyProperty) !== null,
@@ -237,16 +246,22 @@ class CampaignRest
     {
         $character = $stage->owner;
         $duel = $stage->getProperty(self::DUEL);
+        $deadline = (int) $duel['began'] + PvpChallengeLock::SECONDS;
         if ($op === 'duel-flee') {
+            $this->challengeLock?->release($duel['id'], $character->id, $deadline);
             $stage->setProperty(self::DUEL, false);
             return 'You back out. This news cycle’s player fight is spent.';
         }
         if (!in_array($op, ['duel-attack', 'duel-skill'], true)) {
             return 'Finish the player fight first.';
         }
-        $row = (int) $duel['began'] >= time() - self::DUEL_WINDOW
+        $row = $deadline > time()
             ? $this->availableSleeper($character, $duel['shelter'], $duel['id']) : null;
-        if (!$row || (int) $row['started_at'] !== $duel['sleepSince']) {
+        if (!$row || (int) $row['started_at'] !== $duel['sleepSince']
+            || ($this->challengeLock !== null && ((int) ($row['challenger_id'] ?? 0) !== $character->id
+                || (int) ($row['challenge_until'] ?? 0) !== $deadline || time() >= $deadline))
+        ) {
+            $this->challengeLock?->release($duel['id'], $character->id, $deadline);
             $stage->setProperty(self::DUEL, false);
             return 'The rival is gone or the challenge expired.';
         }
@@ -265,6 +280,7 @@ class CampaignRest
             $stage->setProperty(self::DUEL, false);
             $loss = min(10, $duel['level'] + 2);
             $this->db->update('campaign_sleep', ['raided' => 1, 'raid_loss' => $loss], ['character_id' => $duel['id']]);
+            $this->challengeLock?->release($duel['id'], $character->id, $deadline);
             $xp = 5 * $duel['level'];
             $this->stats->addExperience($character, $xp);
             $this->briefing?->duel($character, $duel['id'], $duel['name'], true, $duel['shelter'] === 'room');
@@ -275,6 +291,7 @@ class CampaignRest
         $hp = $this->health->getHealth($character);
         $this->health->setHealth($character, max(1, $hp - $counter));
         if ($counter >= $hp) {
+            $this->challengeLock?->release($duel['id'], $character->id, $deadline);
             $stage->setProperty(self::DUEL, false);
             $this->briefing?->duel($character, $duel['id'], $duel['name'], false, $duel['shelter'] === 'room');
             return 'Your rival wins. You get away with 1 credibility.';
@@ -305,7 +322,7 @@ class CampaignRest
     private function availableSleeper(Character $character, string $place, int $target): ?array
     {
         $row = $this->db->fetchAssociative(
-            'SELECT account_id, level, shelter, started_at, raided FROM campaign_sleep WHERE character_id = ? FOR UPDATE',
+            'SELECT account_id, level, shelter, started_at, raided, challenger_id, challenge_until FROM campaign_sleep WHERE character_id = ? FOR UPDATE',
             [$target],
         );
         return (!$row || (int) $row['account_id'] === $character->account->getId()

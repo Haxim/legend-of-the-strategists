@@ -28,7 +28,7 @@ final class IdleFieldSleepTest extends TestCase
         $db->expects(self::never())->method('insert');
         $db->expects(self::once())->method('fetchAllAssociative')->with(
             self::stringContains("s.shelter IN ('fields', 'idle')"),
-            [7, 3, 5, 100000 - 86400, 100000 - 86400 - 900, 100000 - 900, 7, 3, 5],
+            [7, 3, 5, 100000 - 86400, 100000, 100000 - 86400 - 900, 100000 - 900, 7, 3, 5],
         )->willReturn([['character_id' => 9, 'level' => 5, 'name' => 'Rival']]);
         self::assertSame(9, $this->service($db)->targets($this->character(), 100000)[0]['character_id']);
     }
