@@ -89,3 +89,19 @@ Update an existing deployment with normal Doctrine migrations (no fixture reload
 docker compose exec web php bin/console doctrine:migrations:migrate --no-interaction
 ./game/discord/lots up -d --no-deps --build discord
 ```
+
+### Sleeping and rival challenges
+
+The Political District has free field sleeping; Chester rents rooms at the usual
+price. Explicitly choose to sleep, then open the same character on web or Discord
+and select **Wake up**. Sleeping itself does not advance the news cycle, refill
+turns, or sign your account out. Characters not explicitly asleep are never targets.
+
+Look for field sleepers in the District, or choose **Break into a room** at
+Chester's. Only sleepers from another account within one level who went to sleep
+in the last 24 hours are eligible. A challenge uses one turn, once per news cycle.
+Field challenges succeed 70% of the time; rooms reduce that to 30%. Success
+earns experience and costs the sleeper a little credibility when they wake;
+failure costs the challenger credibility. These encounters cannot kill a
+character or touch their money. Run the Doctrine migrations before using these
+features. No content re-import is required.

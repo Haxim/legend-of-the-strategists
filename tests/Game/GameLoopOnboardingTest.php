@@ -12,6 +12,7 @@ use LotGD2\Game\GameLoop;
 use LotGD2\Game\GameTime\NewDay;
 use LotGD2\Game\Handler\RaceHandler;
 use LotGD2\Game\Handler\SpecialtyHandler;
+use LotGD2\Game\Rest\CampaignRest;
 use LotGD2\Game\Scene\SceneRenderer;
 use LotGD2\Game\Stage\ActionService;
 use LotGD2\Kernel;
@@ -92,6 +93,7 @@ class GameLoopOnboardingTest extends TestCase
             $newDay,
             $this->createStub(RaceHandler::class),
             $this->createStub(SpecialtyHandler::class),
+            $this->createStub(CampaignRest::class),
         );
     }
 }

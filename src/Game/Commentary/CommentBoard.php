@@ -21,6 +21,9 @@ final readonly class CommentBoard
 
     public function location(?Stage $stage): ?string
     {
+        if ($stage?->getProperty('lots.sleeping')) {
+            return null;
+        }
         $location = $stage?->scene?->properties['lots.location'] ?? null;
         return is_string($location) && isset(self::LOCATIONS[$location]) ? $location : null;
     }

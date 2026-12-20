@@ -14,6 +14,7 @@ use LotGD2\Game\Error\InvalidActionError;
 use LotGD2\Game\GameTime\NewDay;
 use LotGD2\Game\Handler\RaceHandler;
 use LotGD2\Game\Handler\SpecialtyHandler;
+use LotGD2\Game\Rest\CampaignRest;
 use LotGD2\Game\Scene\SceneRenderer;
 use LotGD2\Game\Scene\SceneTemplate\PoliticalInnTemplate;
 use LotGD2\Game\Scene\SceneTemplate\SceneTemplateInterface;
@@ -49,6 +50,7 @@ class GameLoop
         readonly private NewDay $newDay,
         readonly private RaceHandler $race,
         readonly private SpecialtyHandler $specialty,
+        readonly private CampaignRest $rest,
     ) {
         $this->container = $this->kernel->getContainer();
     }
@@ -77,6 +79,10 @@ class GameLoop
         $scene = $stage->scene;
         $location = $scene?->properties["lots.location"] ?? null;
 
+        if ($this->rest->isSleeping($stage)) {
+            return $stage;
+        }
+
         // A first visit goes straight to the existing party/specialty flow.
         // Its intermediate screens have no scene; keep their choices on refresh.
         if ($scene !== null && $location === "village"
@@ -88,8 +94,10 @@ class GameLoop
         } elseif ($scene !== null && $location === "inn" && $stage->getProperty("lots.innVersion") !== PoliticalInnTemplate::VERSION) {
             $this->renderer->render($stage, $scene);
             $this->renderer->renderOnSceneChange($stage, $scene, new Action());
+            $stage->setProperty("lots.restMenu", false);
+            $this->rest->addActions($stage);
             $this->save($stage);
-        } elseif ($created) {
+        } elseif ($this->rest->addActions($stage) || $created) {
             $this->save($stage);
         }
 
@@ -130,6 +138,11 @@ class GameLoop
             throw new InvalidActionError("The action with the id {$action} is not valid.");
         }
 
+        if ($this->rest->isSleeping($stage) && $selectedAction->getParameter('lots.rest') !== 'wake') {
+            throw new InvalidActionError('Wake up before taking another action.');
+        }
+
+        $restNotice = $this->rest->handle($stage, $selectedAction);
         $targetScene = $this->sceneRepository->find($selectedAction->sceneId);
 
         if ($targetScene !== $currentScene) {
@@ -149,7 +162,7 @@ class GameLoop
             if ($renderDefault && $targetScene?->templateClass !== null and !$skipOnSceneEnter) {
                 $renderDefault = $this->renderOnSceneEnter($stage, $selectedAction, $currentScene, $targetScene);
             }
-        } else {
+        } elseif ($selectedAction->getParameter('lots.rest') === null) {
             $sceneChangeEvent = new StageChangeEvent($character->stage, $selectedAction, $currentScene);
             $sceneChangeEvent = $this->dispatcher->dispatch($sceneChangeEvent, self::OnBeforeSameSceneChange);
 
@@ -167,6 +180,8 @@ class GameLoop
             if ($targetScene->templateClass) {
                 $this->renderer->renderOnSceneChange($character->stage, $targetScene, $selectedAction);
             }
+            $stage->setProperty('lots.restMenu', false);
+            $this->rest->present($stage, $selectedAction, $restNotice);
         }
 
         $this->save($stage);

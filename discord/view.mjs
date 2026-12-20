@@ -12,7 +12,8 @@ const locations = {
   'the backroom': ['The Backroom', '🎙️'],
   "carter's war room": ["Carter’s War Room", '📋'],
   'communications office': ['Communications Office', '📣'],
-  'party headquarters': ['Party Headquarters', '🏦'],
+  'party headquarters': ['Party War Chest', '🏦'],
+  'party war chest': ['Party War Chest', '🏦'],
   "chester's": ["Chester’s", '☕'],
   'crisis management': ['Crisis Management', '🩹'],
   'face the final campaign challenge': ['Final Challenge', '🏁'],
@@ -57,6 +58,9 @@ function getActionLabel(action) {
   const label = action.label?.trim() || 'Continue';
   const normalized = label.toLowerCase();
   if (Object.hasOwn(locations, normalized)) return locations[normalized];
+  if (/^(sleep|go to sleep)/.test(normalized)) return [label, '💤'];
+  if (normalized === 'wake up') return [label, '☀️'];
+  if (normalized === 'break into a room' || normalized.startsWith('challenge ')) return [label, '⚔️'];
   if (/^for (5|10) rounds$/.test(normalized)) return [label.replace(/^for /i, ''), '⏩'];
   if (/^until (the bitter )?end$/.test(normalized)) return ['Fight to end', '⏩'];
   return [label, '➡️'];
@@ -71,7 +75,7 @@ const travelLabels = [
   ['the political wilderness', 'the forest', 'back to the forest'],
   ['the backroom', "bluspring's warrior training"], ['crisis management', "healer's hut"],
   ["carter's war room", "mightye's weapons"], ['communications office', 'pegasus armors'],
-  ['party headquarters', 'ye olde bank'], ["chester's", "the boar's head"],
+  ['party war chest', 'party headquarters', 'ye olde bank'], ["chester's", "the boar's head"],
   ['the morning briefing'], ['hall of political legends'], ['face the final campaign challenge'],
   ['political purgatory'], ['the comeback'],
 ];
