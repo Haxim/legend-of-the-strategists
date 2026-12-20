@@ -83,6 +83,9 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v6
+        with:
+          # A shallow checkout cannot prove that advancing lots-release is a fast-forward.
+          fetch-depth: 0
       - name: Fast-forward the approved release branch
         run: |
           main_tip=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)
