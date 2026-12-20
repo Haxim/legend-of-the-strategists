@@ -149,8 +149,8 @@ final class AccountMailControllerTest extends WebTestCase
         self::assertSelectorTextContains('[role=status]', 'If this address is eligible');
         self::assertCount(1, $mail->messages);
 
-        $client->request('GET', '/login?legacy=1', server: ['HTTP_HOST' => 'lots.example.test', 'HTTPS' => 'on']);
-        $client->submitForm('Sign in', ['_username' => 'player@example.test', '_password' => 'my first safe passphrase']);
+        $client->request('GET', '/login', server: ['HTTP_HOST' => 'lots.example.test', 'HTTPS' => 'on']);
+        $client->submit($client->getCrawler()->filter('form.lots-login-form button[type="submit"]')->form(['_username' => 'player@example.test', '_password' => 'my first safe passphrase']));
         self::assertResponseRedirects('/');
         $client->restart();
 
@@ -200,7 +200,7 @@ final class AccountMailControllerTest extends WebTestCase
             self::assertResponseStatusCodeSame(410);
         }
         $client->request('GET', 'https://lots.example.test/login?legacy=1');
-        $client->submitForm('Sign in', ['_username' => 'player@example.test', '_password' => 'another long safe password']);
+        $client->submit($client->getCrawler()->filter('form.lots-login-form button[type="submit"]')->form(['_username' => 'player@example.test', '_password' => 'another long safe password']));
         self::assertResponseRedirects('/');
         $client->restart();
 
