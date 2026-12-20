@@ -27,7 +27,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(CampaignRest::class)]
 final class CampaignRestTest extends TestCase
 {
-    public function testConfirmationThenSleepAndWakeWithoutRefillingTurns(): void
+    public function testOneActionSleepsAndWakingDoesNotRefillTurns(): void
     {
         $db = $this->createMock(Connection::class);
         $db->expects(self::once())->method('insert')->with('campaign_sleep',
@@ -41,7 +41,7 @@ final class CampaignRestTest extends TestCase
         self::assertFalse($rest->addActions($stage));
         self::assertContains('Sleep in the fields', $this->labels($stage));
         $this->runAction($rest, $stage, $this->action($stage, 'Sleep in the fields'));
-        $this->runAction($rest, $stage, $this->action($stage, 'Go to sleep'));
+
         self::assertTrue($rest->isSleeping($stage));
         self::assertSame('Asleep in the Fields', $stage->title);
         self::assertSame(['Wake up'], $this->labels($stage));
@@ -50,6 +50,18 @@ final class CampaignRestTest extends TestCase
         self::assertStringContainsString('lost 3 credibility', $stage->paragraphs['lots.rest.message']->text);
         self::assertSame(1, $stage->owner->getProperty(HealthHandler::HealthPropertyName));
         self::assertSame(8, $stage->owner->getProperty(HealthHandler::Turns));
+    }
+
+    public function testOldSavedConfirmationButtonsAreReplacedNotDuplicated(): void
+    {
+        $rest = $this->service($this->createStub(Connection::class));
+        $stage = $this->stage('village');
+        $stage->setProperty('lots.restMenu', 2);
+        $stage->addAction(ActionGroup::EMPTY, new Action($stage->scene, 'Sleep in the fields', ['lots.rest' => 'confirm-fields']));
+        $stage->addAction(ActionGroup::EMPTY, new Action($stage->scene, 'Go to sleep', ['lots.rest' => 'sleep-fields']));
+        $rest->addActions($stage);
+        self::assertSame(['Look for sleepers in the fields', 'Sleep in the fields'], $this->labels($stage));
+        self::assertSame('lots.rest.sleep', $this->action($stage, 'Sleep in the fields')->reference);
     }
 
     public function testInnRestActionsAreHiddenWhileTalkingShop(): void
@@ -66,7 +78,7 @@ final class CampaignRestTest extends TestCase
         self::assertContains('Sleep in your room', $this->labels($stage));
     }
 
-    public function testRoomRequiresPaymentBeforeSleepAndRechecksAtConfirmation(): void
+    public function testRoomRequiresPaymentAndRechecksOnSleep(): void
     {
         $db = $this->createMock(Connection::class);
         $db->expects(self::never())->method('insert');
@@ -78,9 +90,9 @@ final class CampaignRestTest extends TestCase
         $stage->owner->setProperty('lots.roomDay', 101);
         $stage->setProperty('lots.restMenu', false);
         $rest->addActions($stage);
-        $this->runAction($rest, $stage, $this->action($stage, 'Sleep in your room'));
+        $sleep = $this->action($stage, 'Sleep in your room');
         $stage->owner->setProperty(NewDay::LastNewDayProperty, 102);
-        $this->runAction($rest, $stage, $this->action($stage, 'Go to sleep'));
+        $this->runAction($rest, $stage, $sleep);
         self::assertFalse($rest->isSleeping($stage));
         self::assertStringContainsString('need a room', $stage->paragraphs['lots.rest.message']->text);
     }
@@ -219,13 +231,21 @@ final class CampaignRestTest extends TestCase
 
     private function action(Stage $stage, string $label): Action
     {
-        return array_find($stage->actionGroups[ActionGroup::EMPTY]->getActions(),
+        return array_find($this->actions($stage),
             static fn (Action $action): bool => $action->title === $label);
     }
 
     private function labels(Stage $stage): array
     {
         return array_values(array_map(static fn (Action $action): ?string => $action->title,
-            $stage->actionGroups[ActionGroup::EMPTY]->getActions()));
+            $this->actions($stage)));
+    }
+
+    private function actions(Stage $stage): array
+    {
+        return array_merge(...array_values(array_map(
+            static fn (ActionGroup $group): array => $group->getActions(),
+            $stage->actionGroups,
+        )));
     }
 }

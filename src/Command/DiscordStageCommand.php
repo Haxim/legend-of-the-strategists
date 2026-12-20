@@ -79,13 +79,7 @@ final class DiscordStageCommand extends Command
         }
 
         if ($id === null) {
-            $characters = $this->em->getRepository(Character::class)->findBy(['account' => $user], ['id' => 'ASC']);
-            return $this->write($output, [
-                'status' => 'characters',
-                'characters' => array_map(static fn (Character $character) => [
-                    'id' => (string) $character->id, 'name' => $character->name, 'level' => $character->level,
-                ], $characters),
-            ]);
+            return $this->write($output, $this->roster($user));
         }
 
         $choice = $input->getArgument('choice');
@@ -131,6 +125,9 @@ final class DiscordStageCommand extends Command
                 // Rotate even if the game reuses the same action ID for another round.
                 $stage->properties = [...($stage->properties ?? []), 'lots.discord.turn' => bin2hex(random_bytes(12))];
                 $stage = $this->game->takeAction($character, $choices[$choice]['action']->id);
+                if ($this->game->wentToSleep()) {
+                    return json_encode($this->roster($user) + ['slept' => true], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
+                }
                 $choices = $this->choices($stage);
             }
             $lines = [];
@@ -212,6 +209,17 @@ final class DiscordStageCommand extends Command
         });
         $output->writeln($json, OutputInterface::OUTPUT_RAW);
         return Command::SUCCESS;
+    }
+
+    private function roster(User $user): array
+    {
+        $characters = $this->em->getRepository(Character::class)->findBy(['account' => $user], ['id' => 'ASC']);
+        return [
+            'status' => 'characters',
+            'characters' => array_map(static fn (Character $character) => [
+                'id' => (string) $character->id, 'name' => $character->name, 'level' => $character->level,
+            ], $characters),
+        ];
     }
 
     private function mailbox(Character $character, string $operation, OutputInterface $output): int

@@ -67,6 +67,7 @@ final class CampaignBusTest extends TestCase
         self::assertSame([], $this->actions());
 
         $this->character->level = 12;
+        $this->stage->setProperty('lots.restMenu', 3);
         $this->wealth->setGold($this->character, CampaignBus::PRICE - 1);
         $this->bus->sync($this->stage);
         $buy = $this->actions()['buy'];

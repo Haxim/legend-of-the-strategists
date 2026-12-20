@@ -55,7 +55,6 @@ final readonly class CampaignBus
         return $stage->scene?->getProperty('lots.location') === 'village'
             && !isset($stage->paragraphs[self::DQ_VISIT])
             && !$stage->getProperty('lots.sleeping') && !$stage->getProperty('lots.restDuel')
-            && !$stage->getProperty('lots.restMenu')
             && $stage->owner !== null && $this->health->isAlive($stage->owner);
     }
 

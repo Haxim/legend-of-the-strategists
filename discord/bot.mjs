@@ -99,7 +99,9 @@ async function handle(i) {
     if (result.status === 'unlinked') {
       await i.editReply({content:'Sign in with Discord on the game website, or link Discord from your existing game account. ' + config.gameUrl, embeds:[], components:[], allowedMentions:{parse:[]}});
     } else if (result.status === 'characters') {
-      await i.editReply(roster(result.characters, rosterPage ? Number(i.customId.slice(6)) : 0, config.gameUrl));
+      const selection = roster(result.characters, rosterPage ? Number(i.customId.slice(6)) : 0, config.gameUrl);
+      if (result.slept) selection.content = 'Your character is asleep.';
+      await i.editReply(selection);
     } else if (result.status === 'unavailable') {
       await i.editReply({content:'That character is unavailable. Run /lots to choose one of your characters.', embeds:[], components:[]});
     } else if (result.status === 'mailbox') {

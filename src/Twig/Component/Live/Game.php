@@ -20,6 +20,7 @@ use LotGD2\Game\Presence\PlayerPresence;
 use LotGD2\Game\Social\CharacterMail;
 use LotGD2\Repository\RaceRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveArg;
@@ -117,13 +118,18 @@ class Game extends AbstractController
     public function takeAction(
         #[LiveArg]
         string $actionId,
-    ): void {
+    ): ?Response {
         if ($this->character === null) {
             throw $this->createNotFoundException("Character disappeared");
         }
 
         $this->access->requireOwnership($this->character);
         $this->game->setCharacter($this->character);
-        $stage = $this->game->takeAction($this->character, $actionId);
+        $this->game->takeAction($this->character, $actionId);
+        if ($this->game->wentToSleep()) {
+            $this->addFlash('success', 'Your character is asleep.');
+            return $this->redirectToRoute('lotgd_main', status: Response::HTTP_SEE_OTHER);
+        }
+        return null;
     }
 }

@@ -117,10 +117,11 @@ function actionRowsFor(actions, combat, actionButton, disabledButton) {
       a.kind !== 'flee' && travelRank(a) < 0).map(actionButton));
     appendRows(rows, travel.map(actionButton));
   } else {
-    // Destinations stay above variable local actions, so a new encounter or
-    // shop item doesn't push the way back down screen.
+    // Sleep is an explicit exit, ahead of travel and other local actions.
+    const sleep = actions.filter(a => a.reference === 'lots.rest.sleep');
+    appendRows(rows, sleep.map(actionButton));
     appendRows(rows, travel.map(actionButton));
-    appendRows(rows, actions.filter(a => travelRank(a) < 0).map(actionButton));
+    appendRows(rows, actions.filter(a => travelRank(a) < 0 && a.reference !== 'lots.rest.sleep').map(actionButton));
   }
   return rows;
 }

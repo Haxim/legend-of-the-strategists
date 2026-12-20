@@ -180,11 +180,13 @@ test('board messages are escaped and controls lead back or to the post form', ()
 test('War Chest travel and sleep controls have distinct icons', () => {
   const actions = [
     {key:'chest',label:'Party War Chest'},
-    {key:'sleep',label:'Sleep in the fields'},
+    {key:'sleep',label:'Sleep in the fields',reference:'lots.rest.sleep'},
     {key:'wake',label:'Wake up'},
     {key:'raid',label:'Break into a room'},
   ];
-  const labels = rowsOf(view({...state, actions}, 0, 42)).flat();
+  const rows = rowsOf(view({...state, actions}, 0, 42));
+  assert.equal(rows[1][0].custom_id, 'lots:42:sleep');
+  const labels = rows.flat();
   for (const [label, icon] of [['Party War Chest','🏦'], ['Sleep in the fields','💤'],
     ['Wake up','☀️'], ['Break into a room','⚔️']]) {
     assert.equal(labels.find(b => b.label === label).emoji.name, icon);

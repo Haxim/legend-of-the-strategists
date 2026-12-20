@@ -101,9 +101,13 @@ docker compose exec web php bin/console doctrine:migrations:migrate --no-interac
 ### Sleeping and rival challenges
 
 The Political District has free field sleeping; Chester rents rooms at the usual
-price. Explicitly choose to sleep, then open the same character on web or Discord
-and select **Wake up**. Sleeping itself does not advance the news cycle, refill
-turns, or sign your account out. Characters not explicitly asleep are never targets.
+price. **Sleep in the fields** and **Sleep in your room** take you straight back
+to character select without signing you out. To resume, pick that character and
+select **Wake up**. Sleeping does not advance the news cycle or refill turns.
+
+A news cycle lasts 24 hours by default, measured from the character’s last new
+day. For a test server, set `LOTS_NEWS_CYCLE_SECONDS=1800` in its Compose `.env`
+to use 30-minute cycles on both web and Discord.
 
 Look for field sleepers in the District or ask Chester for the keys (level 2+).
 The fields are free; using the keys costs four times what a room would cost

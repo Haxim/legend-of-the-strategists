@@ -111,7 +111,7 @@ class GameLoopOnboardingTest extends TestCase
 
     public function testExpiredSceneShowsNewDayFirstAndOnlyGrantsItOnce(): void
     {
-        $character = new Character(properties: [NewDay::LastNewDayProperty => time() - 1900]);
+        $character = new Character(properties: [NewDay::LastNewDayProperty => time() - NewDay::DEFAULT_SECONDS - 100]);
         $scene = new Scene(title: 'The Political Wilderness');
         $scene->setProperty('lots.location', 'forest');
         (new \ReflectionProperty(Scene::class, 'id'))->setRawValue($scene, 9);
@@ -147,7 +147,7 @@ class GameLoopOnboardingTest extends TestCase
 
     public function testAnActionCrossingRolloverDoesNotPlayTheOldAction(): void
     {
-        $character = new Character(properties: [NewDay::LastNewDayProperty => time() - 1900]);
+        $character = new Character(properties: [NewDay::LastNewDayProperty => time() - NewDay::DEFAULT_SECONDS - 100]);
         $scene = new Scene(title: "Chester's");
         $scene->setProperty('lots.location', 'inn');
         (new \ReflectionProperty(Scene::class, 'id'))->setRawValue($scene, 7);
@@ -169,7 +169,7 @@ class GameLoopOnboardingTest extends TestCase
     #[TestWith([true])]
     public function testExpiredBattleGivesWayToNewDayBeforeAnyOldAction(bool $submitOldAction): void
     {
-        $character = new Character(properties: [NewDay::LastNewDayProperty => time() - 1900]);
+        $character = new Character(properties: [NewDay::LastNewDayProperty => time() - NewDay::DEFAULT_SECONDS - 100]);
         $scene = new Scene(title: 'The Political Wilderness');
         $scene->setProperty('lots.location', 'forest');
         (new \ReflectionProperty(Scene::class, 'id'))->setRawValue($scene, 9);
@@ -220,6 +220,20 @@ class GameLoopOnboardingTest extends TestCase
 
         self::assertSame($scene, $loop->getStage($character)->scene);
         self::assertSame($battle, $stage->attachments[0]['data']['battleState']);
+    }
+
+    public function testNewsDayDefaultAndShortTestOverride(): void
+    {
+        $now = time();
+        $live = new NewDay(new NullLogger(), new ActionService(), new EventDispatcher());
+        $quick = new NewDay(new NullLogger(), new ActionService(), new EventDispatcher(), 1800);
+        $character = new Character(properties: [NewDay::LastNewDayProperty => $now - 1900]);
+        self::assertFalse($live->isNewDay($character));
+        self::assertTrue($quick->isNewDay($character));
+        $character->setProperty(NewDay::LastNewDayProperty, $now - NewDay::DEFAULT_SECONDS - 100);
+        self::assertTrue($live->isNewDay($character));
+        $character->setProperty(NewDay::LastNewDayProperty, null);
+        self::assertTrue($live->isNewDay($character));
     }
 
     public function testSavedPurgatoryNoticeNoLongerMentionsTurns(): void

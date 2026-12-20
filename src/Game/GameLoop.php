@@ -41,6 +41,7 @@ class GameLoop
     private ContainerInterface $container;
 
     private ?Character $character = null;
+    private bool $wentToSleep = false;
 
     public function __construct(
         readonly private Kernel $kernel,
@@ -180,10 +181,16 @@ class GameLoop
         }
     }
 
+    public function wentToSleep(): bool
+    {
+        return $this->wentToSleep;
+    }
+
     public function takeAction(
         Character $character,
         string $action,
     ): Stage {
+        $this->wentToSleep = false;
         $connection = $this->entityManager->getConnection();
         if ($connection->isTransactionActive()) {
             // The Discord command already locks this character before loading its stage.
@@ -235,6 +242,7 @@ class GameLoop
         }
 
         $this->stopwatch->start("lotgd.GameLoop.takeAction");
+        $wasSleeping = $this->rest->isSleeping($stage);
         $restNotice = $this->rest->handle($stage, $selectedAction);
         $targetScene = $this->sceneRepository->find($selectedAction->sceneId);
 
@@ -280,6 +288,7 @@ class GameLoop
         }
 
         $this->save($stage);
+        $this->wentToSleep = !$wasSleeping && $this->rest->isSleeping($stage);
 
         $this->stopwatch->stop("lotgd.GameLoop.takeAction");
         return $stage;

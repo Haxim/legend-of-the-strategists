@@ -24,6 +24,7 @@ use LotGD2\Game\Social\MorningBriefing;
 class CampaignRest
 {
     private const string OP = 'lots.rest';
+    private const string QUICK_SLEEP = 'lots.rest.quick';
     private const string DAY_RAIDED = 'lots.restDayRaided';
     private const string DAY_ATTACK = 'lots.restDayAttack';
     private const int RAID_WINDOW = 86400;
@@ -55,7 +56,7 @@ class CampaignRest
     // Called after normal scene rendering, or once for a saved pre-feature stage.
     public function addActions(Stage $stage): bool
     {
-        if (PatronRoomAccess::isInside($stage) || PoliticalInnTemplate::isTalkingShop($stage) || $stage->getProperty('lots.restMenu') === 2 || $this->isDueling($stage) || $stage->attachments || !isset($stage->actionGroups[ActionGroup::EMPTY])
+        if (PatronRoomAccess::isInside($stage) || PoliticalInnTemplate::isTalkingShop($stage) || $stage->getProperty('lots.restMenu') === 3 || $this->isDueling($stage) || $stage->attachments || !isset($stage->actionGroups[ActionGroup::EMPTY])
             || !in_array($this->location($stage), ['village', 'inn'], true)
             || $stage->owner?->id === null || $stage->owner->account?->getId() === null
             || $this->health->getHealth($stage->owner) <= 0
@@ -63,20 +64,20 @@ class CampaignRest
             return false;
         }
 
-        // Existing stages may contain the former one-roll raid links.
-        if ($stage->getProperty('lots.restMenu') === true) {
+        // Replace old saved confirmation links with the one-step sleep control.
+        if (in_array($stage->getProperty('lots.restMenu'), [true, 2], true)) {
             $group = $stage->actionGroups[ActionGroup::EMPTY];
             $group->setActions(array_filter($group->getActions(),
                 static fn (Action $action): bool => $action->getParameter(self::OP) === null));
             $stage->addActionGroup($group);
         }
-        $stage->setProperty('lots.restMenu', 2);
+        $stage->setProperty('lots.restMenu', 3);
         if ($this->location($stage) === 'village') {
-            $this->offer($stage, 'Sleep in the fields', 'confirm-fields');
+            $this->offerSleep($stage, 'Sleep in the fields', 'fields');
             $this->offer($stage, 'Look for sleepers in the fields', 'list-fields');
         } else {
             if ($this->roomPaid($stage->owner)) {
-                $this->offer($stage, 'Sleep in your room', 'confirm-room');
+                $this->offerSleep($stage, 'Sleep in your room', 'room');
             }
             if ($stage->owner->level >= 2) {
                 $this->offer($stage, 'Ask Chester for the room keys', 'list-room');
@@ -169,12 +170,7 @@ class CampaignRest
             $this->say($stage, $notice);
         }
 
-        if ($kind === 'confirm') {
-            $this->say($stage, $place === 'room'
-                ? 'Rivals need to pay Chester for the keys to reach you. Sleeping doesn’t refill turns.'
-                : 'Sleeping here is free, but nearby rivals can challenge you. Sleeping doesn’t refill turns.');
-            $this->offer($stage, 'Go to sleep', 'sleep-' . $place);
-        } elseif ($kind === 'list') {
+        if ($kind === 'list') {
             if (!$this->canRaid($character)) {
                 $this->say($stage, 'You have already used your player fight this news cycle.');
             } elseif ($place === 'room' && ($character->level < 2 || $this->wealth->getGold($character) < $this->bribe($character))) {
@@ -342,6 +338,14 @@ class CampaignRest
     private function location(Stage $stage): ?string
     {
         return $stage->scene?->getProperty('lots.location');
+    }
+
+    private function offerSleep(Stage $stage, string $title, string $place): void
+    {
+        $group = new ActionGroup(self::QUICK_SLEEP, 'Rest & Leave', -50);
+        $group->addAction(new Action($stage->scene, $title, [self::OP => 'sleep-' . $place],
+            reference: 'lots.rest.sleep'));
+        $stage->addActionGroup($group);
     }
 
     private function offer(Stage $stage, string $title, string $op, ?int $target = null): void

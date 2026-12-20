@@ -14,9 +14,12 @@ use LotGD2\Event\StageChangeEvent;
 use LotGD2\Game\Stage\ActionService;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 class NewDay
 {
+    public const int DEFAULT_SECONDS = 86400;
+
     const string PendingStageProperty = "lots.newDayPending";
     const string LastNewDayProperty = "lotgd2.internal.lastNewDay";
     const string OnNewDayBefore = "lotgd2.NewDay.event.before";
@@ -26,7 +29,12 @@ class NewDay
         private readonly LoggerInterface $logger,
         private readonly ActionService $actionService,
         private readonly EventDispatcherInterface $eventDispatcher,
+        #[Autowire(env: 'int:LOTS_NEWS_CYCLE_SECONDS')]
+        private readonly int $daySeconds = self::DEFAULT_SECONDS,
     ) {
+        if ($this->daySeconds < 1) {
+            throw new \InvalidArgumentException('LOTS_NEWS_CYCLE_SECONDS must be positive.');
+        }
     }
 
     public function isNewDay(Character $character): bool
@@ -40,7 +48,7 @@ class NewDay
 
             $interval = new DateTime()->getTimestamp() - $lastNewDay;
 
-            if ($interval >= 1800) {
+            if ($interval >= $this->daySeconds) {
                 return true;
             }
             return false;

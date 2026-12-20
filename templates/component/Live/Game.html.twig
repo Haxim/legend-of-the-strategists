@@ -51,6 +51,15 @@
         <aside class="lots-actions" aria-labelledby="lots-actions-title">
             <h2 class="lots-panel-title" id="lots-actions-title">Actions</h2>
             <nav aria-label="Scene actions">
+                {% set quickSleep = stage.actionGroups['lots.rest.quick'].actions ?? [] %}
+                {% if quickSleep is not empty %}
+                    <h3 class="lots-action-group">Rest &amp; Leave</h3>
+                    <ul>
+                        {% for action in quickSleep %}
+                            <twig:Action :action="action" :character="character" />
+                        {% endfor %}
+                    </ul>
+                {% endif %}
                 {% set ungrouped = stage.actionGroups['lotgd.actionGroup.empty'].actions ?? [] %}
                 {% if ungrouped is not empty %}
                     <ul>
@@ -59,7 +68,7 @@
                         {% endfor %}
                     </ul>
                 {% endif %}
-                {% for group in stage.actionGroups|filter(g => g.actions is not empty and g.id not in ['lotgd.actionGroup.empty', 'lotgd.actionGroup.hidden', 'lots.shop.discordStock'])|sort((a, b) => a.weight <=> b.weight) %}
+                {% for group in stage.actionGroups|filter(g => g.actions is not empty and g.id not in ['lotgd.actionGroup.empty', 'lotgd.actionGroup.hidden', 'lots.shop.discordStock', 'lots.rest.quick'])|sort((a, b) => a.weight <=> b.weight) %}
                     {% if group.title %}<h3 class="lots-action-group">{{ group.title }}</h3>{% endif %}
                     <ul>
                         {% for action in group.actions %}
@@ -67,7 +76,7 @@
                         {% endfor %}
                     </ul>
                 {% else %}
-                    {% if ungrouped is empty %}<p class="lots-no-actions">No actions available.</p>{% endif %}
+                    {% if ungrouped is empty and quickSleep is empty %}<p class="lots-no-actions">No actions available.</p>{% endif %}
                 {% endfor %}
                 {% if this.presenceAvailable(stage) %}
                     <a class="lots-board-link" href="{{ path('lots_player_presence', {character: character.id}) }}">👥 Who's Around</a>
