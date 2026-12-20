@@ -3,19 +3,20 @@ declare(strict_types=1);
 
 namespace LotGD2\Game;
 
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use LotGD2\Entity\Action;
 use LotGD2\Entity\ActionGroup;
+use LotGD2\Entity\Battle\BattleState;
 use LotGD2\Entity\Mapped\Character;
 use LotGD2\Entity\Mapped\Scene;
 use LotGD2\Entity\Mapped\Stage;
 use LotGD2\Event\StageChangeEvent;
 use LotGD2\Game\Error\InvalidActionError;
 use LotGD2\Game\GameTime\NewDay;
-use LotGD2\Game\Handler\RaceHandler;
-use LotGD2\Game\Handler\SpecialtyHandler;
 use LotGD2\Game\Rest\CampaignRest;
 use LotGD2\Game\Scene\SceneRenderer;
+use LotGD2\Game\Scene\SceneTemplate\DragonTemplate;
 use LotGD2\Game\Scene\SceneTemplate\PoliticalInnTemplate;
 use LotGD2\Game\Scene\SceneTemplate\SceneTemplateInterface;
 use LotGD2\Game\Stage\ActionService;
@@ -48,8 +49,6 @@ class GameLoop
         readonly private SceneRepository $sceneRepository,
         readonly private ActionService $actionService,
         readonly private NewDay $newDay,
-        readonly private RaceHandler $race,
-        readonly private SpecialtyHandler $specialty,
         readonly private CampaignRest $rest,
     ) {
         $this->container = $this->kernel->getContainer();
@@ -74,6 +73,23 @@ class GameLoop
 
     public function getStage(Character $character): Stage
     {
+        $existing = $character->stage;
+        // Web reads can now change the day. Use the same character lock as Discord and actions,
+        // then re-read so simultaneous clients cannot both grant the new day's rewards.
+        if ($character->id !== null && ($existing === null || $this->shouldRollOver($existing))
+            && !$this->entityManager->getConnection()->isTransactionActive()
+        ) {
+            return $this->entityManager->getConnection()->transactional(function () use ($character): Stage {
+                $this->refreshForUpdate($character);
+                return $this->loadStage($character);
+            });
+        }
+
+        return $this->loadStage($character);
+    }
+
+    private function loadStage(Character $character): Stage
+    {
         $created = $character->stage === null;
         $stage = $character->stage ?? $this->renderer->renderDefault($character);
         $scene = $stage->scene;
@@ -83,13 +99,7 @@ class GameLoop
             return $stage;
         }
 
-        // A first visit goes straight to the existing party/specialty flow.
-        // Its intermediate screens have no scene; keep their choices on refresh.
-        if ($scene !== null && $location === "village"
-            && $character->getProperty(NewDay::LastNewDayProperty) === null
-            && (!$this->race->hasRace($character) || !$this->specialty->hasMainSpecialty($character))
-        ) {
-            $this->newDay->render($stage, new Action(scene: $scene), $scene);
+        if ($this->rollOver($stage)) {
             $this->save($stage);
         } elseif ($scene !== null && $location === "inn" && $stage->getProperty("lots.innVersion") !== PoliticalInnTemplate::VERSION) {
             $this->renderer->render($stage, $scene);
@@ -104,6 +114,50 @@ class GameLoop
         return $stage;
     }
 
+    private function shouldRollOver(Stage $stage): bool
+    {
+        $scene = $stage->scene;
+        // Do not replace an existing onboarding/legacy/new-day screen, active encounter,
+        // sleeping or PvP screen, or the final challenge and its victory epilogue.
+        if ($scene === null || $scene->templateClass === DragonTemplate::class
+            || $scene->getProperty('lots.event') !== null
+            || $this->rest->isSleeping($stage) || $this->rest->isDueling($stage)
+        ) {
+            return false;
+        }
+
+        foreach ($stage->attachments ?? [] as $attachment) {
+            $battle = $attachment['data']['battleState'] ?? null;
+            if ($battle instanceof BattleState && !$battle->isOver()) {
+                return false;
+            }
+        }
+
+        return $this->newDay->isNewDay($stage->owner);
+    }
+
+    private function rollOver(Stage $stage): bool
+    {
+        if (!$this->shouldRollOver($stage)) {
+            return false;
+        }
+
+        $scene = $stage->scene;
+        if (in_array($scene->getProperty('lots.location'), ['graveyard', 'resurrection'], true)) {
+            $scene = $this->sceneRepository->getDefaultScene() ?? $scene;
+        }
+        $this->newDay->render($stage, new Action(scene: $scene), $scene);
+        return true;
+    }
+
+    private function refreshForUpdate(Character $character): void
+    {
+        $this->entityManager->refresh($character, LockMode::PESSIMISTIC_WRITE);
+        if ($character->stage !== null) {
+            $this->entityManager->refresh($character->stage, LockMode::PESSIMISTIC_WRITE);
+        }
+    }
+
     public function takeAction(
         Character $character,
         string $action,
@@ -115,26 +169,32 @@ class GameLoop
         }
 
         return $connection->transactional(function () use ($character, $action): Stage {
-            $this->entityManager->refresh($character, \Doctrine\DBAL\LockMode::PESSIMISTIC_WRITE);
-            if ($character->stage !== null) {
-                $this->entityManager->refresh($character->stage, \Doctrine\DBAL\LockMode::PESSIMISTIC_WRITE);
-            }
+            $this->refreshForUpdate($character);
             return $this->applyAction($character, $action);
         });
     }
 
     private function applyAction(Character $character, string $action): Stage
     {
-        $this->stopwatch->start("lotgd.GameLoop.takeAction");
-        $this->logger->debug("Take action{$action} for character with id={$character->id}");
-
         $stage = $character->stage;
+        if ($stage === null) {
+            return $this->loadStage($character);
+        }
+        if ($this->rollOver($stage)) {
+            $this->save($stage);
+            return $stage;
+        }
+
+        $this->logger->debug("Take action{$action} for character with id={$character->id}");
         $currentScene = $stage->scene;
         $renderDefault = true;
 
         $selectedAction = $this->actionService->getActionById($stage, $action);
 
         if (!$selectedAction) {
+            if ($currentScene === null && $stage->getProperty(NewDay::PendingStageProperty)) {
+                return $stage;
+            }
             throw new InvalidActionError("The action with the id {$action} is not valid.");
         }
 
@@ -147,6 +207,7 @@ class GameLoop
             throw new InvalidActionError('Finish the player fight first.');
         }
 
+        $this->stopwatch->start("lotgd.GameLoop.takeAction");
         $restNotice = $this->rest->handle($stage, $selectedAction);
         $targetScene = $this->sceneRepository->find($selectedAction->sceneId);
 
@@ -180,6 +241,7 @@ class GameLoop
             $this->logger->debug("Rendering scene");
 
             $stage = $this->renderer->render($character->stage, $targetScene);
+            $stage->setProperty(NewDay::PendingStageProperty, false);
 
             // Allow the scene template to change the scene
             if ($targetScene->templateClass) {

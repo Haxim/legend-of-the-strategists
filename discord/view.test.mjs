@@ -152,3 +152,18 @@ test('village presence uses a private game interaction and lists players without
   assert.deepEqual(list.allowedMentions.parse, []);
   assert.equal(rowsOf(list)[0][0].custom_id, 'lots:42:p0');
 });
+
+test('navigation component IDs are unique on the first and last action pages', () => {
+  const actions = Array.from({length: 17}, (_, i) => ({key: String(i).padStart(32, '0'), label: 'Option ' + i}));
+  for (const page of [0, 1, 2]) {
+    const ids = rowsOf(view({...state, actions}, page, 42)).flat().map(b => b.custom_id).filter(Boolean);
+    assert.equal(new Set(ids).size, ids.length, 'Duplicate component IDs on page ' + page);
+  }
+});
+
+test('a new day without a current scene still presents Continue', () => {
+  const message = view({...state, scene: null, title: 'It is a new day!', text: 'Today, you have 30 turns.',
+    actions: [{key:'0'.repeat(32), label:'Continue'}], turns:30}, 0, 42);
+  assert.match(message.embeds[0].toJSON().title, /It is a new day/);
+  assert.ok(rowsOf(message).flat().some(button => button.label === 'Continue'));
+});

@@ -145,8 +145,9 @@ export function view(stage, requestedPage, characterId, gameUrl) {
   );
   if (stage.board && !combat) nav.addComponents(button('b' + stage.board, 'Board', '💬'));
   if (pages > 1) {
-    nav.addComponents(button('p' + Math.max(0, page - 1), 'Prev', '◀️').setDisabled(page === 0));
-    nav.addComponents(button('p' + Math.min(pages - 1, page + 1), 'Next', '▶️').setDisabled(page + 1 === pages));
+    // Discord requires unique custom IDs even for disabled buttons.
+    nav.addComponents(button(page === 0 ? 'unavailable-prev' : 'p' + (page - 1), 'Prev', '◀️').setDisabled(page === 0));
+    nav.addComponents(button(page + 1 === pages ? 'unavailable-next' : 'p' + (page + 1), 'Next', '▶️').setDisabled(page + 1 === pages));
   }
   const needsWeb = gameUrl && (stage.web || stage.actions.length === 0);
   if (needsWeb && nav.components.length < 5) {

@@ -17,6 +17,7 @@ use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
 class NewDay
 {
+    const string PendingStageProperty = "lots.newDayPending";
     const string LastNewDayProperty = "lotgd2.internal.lastNewDay";
     const string OnNewDayBefore = "lotgd2.NewDay.event.before";
     const string OnNewDayAfter = "lotgd2.NewDay.event.after";
@@ -67,6 +68,7 @@ class NewDay
         // Reset before PreNewDay to have a "fresh" stage for listeners
         $this->logger->debug("{$character->id}: It is a new day.");
 
+        $stage->setProperty(self::PendingStageProperty, true);
         $stage->scene = null;
         $stage->title = "It is a new day!";
         $stage->paragraphs = [
