@@ -81,3 +81,31 @@ test('classic shortcuts can be turned off and that preference survives reload', 
 test('in-page shortcut toggle still works when storage is blocked', () => {
   assert.deepEqual(harness({storageBlocked: true, flip: true}), [undefined, false]);
 });
+
+test('classic shortcut control is restored after Turbo swaps the stage page', () => {
+  const events = new Map();
+  const prefs = new Map([['lots.classicShortcuts', 'off']]);
+  const makeToggle = () => ({
+    hidden: true,
+    handlerCount: 0,
+    setAttribute(name, value) { this[name] = value; },
+    addEventListener(type, fn) { this.handlerCount++; this[type] = fn; },
+  });
+  let toggle = makeToggle();
+  runInNewContext(script, {
+    localStorage: {getItem: key => prefs.get(key), setItem: (key, value) => prefs.set(key, value)},
+    document: {
+      querySelector: () => toggle,
+      addEventListener: (event, fn) => events.set(event, fn),
+    },
+  });
+  toggle = makeToggle();
+  events.get('turbo:render')();
+  events.get('turbo:load')();
+  assert.equal(toggle.hidden, false);
+  assert.equal(toggle['aria-pressed'], 'false');
+  assert.equal(toggle.handlerCount, 1);
+  toggle.click();
+  assert.equal(toggle['aria-pressed'], 'true');
+  assert.equal(prefs.get('lots.classicShortcuts'), 'on');
+});

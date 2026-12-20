@@ -6,13 +6,21 @@
         </div>
 
         <div class="card-body">
+            <div class="lots-mobile-opponent">
+                <strong>{{ battleState.badGuy.name }}</strong>
+                <span class="lots-fighter-level">Level {{ battleState.badGuy.level }}</span>
+            </div>
             <div class="lots-battle-fighters">
                 <div>
                     <strong>{{ battleState.goodGuy is instanceof("LotGD2\\Entity\\Battle\\CurrentCharacterFighter") ? "You" : battleState.goodGuy.name }}</strong>
                     <twig:Ui:Progress :max="battleState.goodGuy.maxHealth" :current="battleState.goodGuy.health" :accessibleLabel="'Your ' ~ measure" colored="true" displayCurrent="true" />
                 </div>
                 <div>
-                    <strong>{{ battleState.badGuy.name }}</strong>, Level {{ battleState.badGuy.level }}
+                    <div class="lots-desktop-opponent">
+                        <strong>{{ battleState.badGuy.name }}</strong>
+                        <span class="lots-fighter-level">Level {{ battleState.badGuy.level }}</span>
+                    </div>
+                    <strong class="lots-mobile-opponent-label" aria-hidden="true">Opponent</strong>
                     <twig:Ui:Progress :max="battleState.badGuy.maxHealth" :current="battleState.badGuy.health" :accessibleLabel="battleState.badGuy.name ~ ': ' ~ measure" colored="true" displayCurrent="true" />
                 </div>
             </div>

@@ -154,6 +154,8 @@ html[data-lots-theme="dark"]:has(.lots-gamepage) {
 }
 .lots-battle-fighters > div { min-width: 0; }
 .lots-battle-fighters > div:last-child { text-align: end; }
+.lots-mobile-opponent, .lots-mobile-opponent-label { display: none; }
+.lots-fighter-level { color: var(--lots-muted); font-size: .78em; white-space: nowrap; }
 .lots-battle-log { margin-top: .65rem; }
 .lots-battle-log dt:not(:first-child) { margin-top: .35rem; }
 .lots-shop-table { width: 100%; }
@@ -488,13 +490,33 @@ html[data-lots-theme="dark"]:has(.lots-gamepage) {
         border-bottom-width: 2px;
     }
     .lots-stage-page .lots-wordmark { font-size: clamp(1.06rem, 4.4vw, 1.45rem); }
-    .lots-stage-page .lots-header nav { gap: .35rem; font-size: .71rem; }
+    .lots-stage-page .lots-header nav {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(5.4rem, 100%), 1fr));
+        align-items: stretch;
+        width: 100%;
+        gap: .35rem;
+        font-size: .73rem;
+    }
     .lots-stage-page .lots-header nav :is(a, button):not([hidden]) {
-        display: inline-flex;
-        align-items: center;
+        display: grid;
+        place-items: center;
         min-height: 44px;
+        min-width: 0;
         padding: .15rem .28rem;
-        border: 0;
+        border: 1px solid #76685e;
+        border-radius: 999px;
+        background: #2a231f;
+        text-align: center;
+        text-decoration: none;
+        line-height: 1.16;
+        overflow-wrap: anywhere;
+    }
+    .lots-stage-page .lots-header [data-lots-shortcuts-toggle][aria-pressed="true"] {
+        border-color: #f18461;
+        box-shadow: none;
+        color: #ffb194;
+        background: #382921;
     }
     .lots-stage-page .lots-layout {
         grid-template-areas: "stats" "scene" "actions";
@@ -565,21 +587,76 @@ html[data-lots-theme="dark"]:has(.lots-gamepage) {
     }
     .lots-stage-page .lots-actions nav ul {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(8.5rem, 100%), 1fr));
-        gap: .06rem .25rem;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: .25rem;
     }
-    .lots-stage-page .lots-action-group { padding: .25rem .3rem 0; font-size: .61rem; line-height: 1.1; }
+    .lots-stage-page .lots-actions nav ul + ul { margin-top: .25rem; }
+    .lots-stage-page .lots-actions li:only-child { grid-column: 1 / -1; }
+    .lots-stage-page .lots-action-group { padding: .35rem .3rem .2rem; font-size: .61rem; line-height: 1.1; }
     .lots-stage-page .lots-action-button {
-        gap: .36rem;
+        gap: .3rem;
         align-items: center;
-        padding: .25rem .3rem;
-        font-size: .84rem;
-        line-height: 1.22;
+        justify-content: center;
+        padding: .25rem .5rem;
+        border: 1px solid var(--lots-rule);
+        border-radius: 999px;
+        background: var(--lots-bg);
+        font-size: .83rem;
+        line-height: 1.2;
+        text-align: center;
     }
+    .lots-stage-page .lots-action-button::before { display: none; }
+    .lots-stage-page .lots-action-label { min-width: 0; overflow-wrap: anywhere; text-wrap: balance; }
+    .lots-stage-page .lots-action-button:hover { background: var(--lots-soft); }
+    .lots-stage-page .lots-battle > .card-header { display: none; }
+    .lots-stage-page .lots-battle > .card-body { padding: .42rem .48rem; }
+    .lots-stage-page .lots-mobile-opponent {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        min-width: 0;
+        gap: .3rem .65rem;
+        margin-bottom: .4rem;
+        line-height: 1.2;
+    }
+    .lots-stage-page .lots-mobile-opponent > strong {
+        min-width: 0;
+        overflow-wrap: anywhere;
+        text-wrap: pretty;
+    }
+    .lots-stage-page .lots-desktop-opponent { display: none; }
+    .lots-stage-page .lots-mobile-opponent-label { display: block; }
+    .lots-stage-page .lots-battle-fighters > div {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        gap: .25rem;
+        line-height: 1.2;
+    }
+    .lots-stage-page .lots-battle-fighters strong {
+        display: block;
+        font-size: .92rem;
+        overflow-wrap: anywhere;
+        text-wrap: pretty;
+    }
+    .lots-stage-page .lots-battle-fighters .progressbar { margin-top: auto; }
+    .lots-stage-page .lots-fighter-level { flex: none; }
     .lots-stage-page .lots-layout .lots-actions .lots-desktop-fight { display: none; }
     .lots-stage-page .lots-action-links { display: flex; flex-wrap: wrap; gap: 0 .4rem; }
     .lots-stage-page .lots-action-links > a { display: inline-flex; align-items: center; min-height: 44px; margin: 0; padding-inline: .3rem; font-size: .77rem; }
     .lots-stage-page .lots-mobile-fight { padding: .2rem .45rem; }
+    .lots-stage-page .lots-shop-table th:nth-child(2) { width: 3.75rem; }
+    .lots-stage-page .lots-shop-table th:nth-child(3) { width: 3.15rem; }
+    .lots-stage-page .lots-shop-table th:nth-child(4) { width: 4.1rem; }
+    .lots-stage-page .lots-shop-table :is(th, td):is(:nth-child(2), :nth-child(3), :nth-child(4)) {
+        text-align: center;
+    }
+    .lots-stage-page .lots-shop-table td:last-child > span {
+        display: inline-block;
+        color: var(--lots-muted);
+        font-size: .72rem;
+        line-height: 1.15;
+    }
     .lots-stage-page .lots-battle-log { max-height: 4.5rem; font-size: .8rem; }
 }
 
@@ -619,11 +696,6 @@ html[data-lots-theme="dark"]:has(.lots-gamepage) {
     .lots-stage-page .lots-square-desktop { display: none; }
     .lots-stage-page .lots-layout { box-sizing: border-box; }
     .lots-stage-page .lots-battle-log { max-height: none; overflow: visible; }
-    .lots-stage-page .lots-square-mobile nav[aria-label="Quick actions"] .lots-action-button {
-        border: 1px solid var(--lots-rule);
-        background: var(--lots-bg);
-        border-radius: .35rem;
-    }
     .lots-square-more > summary {
         display: flex;
         align-items: center;

@@ -1,27 +1,34 @@
 (() => {
     const preference = 'lots.classicShortcuts';
-    const toggle = document.querySelector('[data-lots-shortcuts-toggle]');
+    const bound = new WeakSet();
     let enabled = true;
+    try {
+        enabled = localStorage.getItem(preference) !== 'off';
+    } catch {
+        // The control still works for this page when browser storage is unavailable.
+    }
+    const bindToggle = () => {
+        const toggle = document.querySelector('[data-lots-shortcuts-toggle]');
+        if (!toggle) return;
 
-    if (toggle) {
-        try {
-            enabled = localStorage.getItem(preference) !== 'off';
-        } catch {
-            // The control still works for this page when browser storage is unavailable.
-        }
-        const updateToggle = () => toggle.setAttribute('aria-pressed', String(enabled));
-        updateToggle();
+        toggle.setAttribute('aria-pressed', String(enabled));
+        toggle.hidden = false;
+        if (bound.has(toggle)) return;
+        bound.add(toggle);
         toggle.addEventListener('click', () => {
             enabled = !enabled;
-            updateToggle();
+            toggle.setAttribute('aria-pressed', String(enabled));
             try {
                 localStorage.setItem(preference, enabled ? 'on' : 'off');
             } catch {
                 // Do not discard the in-page preference.
             }
         });
-        toggle.hidden = false;
-    }
+    };
+    bindToggle();
+    document.addEventListener('DOMContentLoaded', bindToggle);
+    document.addEventListener('turbo:render', bindToggle);
+    document.addEventListener('turbo:load', bindToggle);
 
     const typing = 'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="combobox"]';
 
