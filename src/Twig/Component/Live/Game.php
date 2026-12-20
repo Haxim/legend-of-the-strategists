@@ -83,7 +83,7 @@ class Game extends AbstractController
             "turns" => $exile === null ? ["Turns", $health->getTurns($this->character), $health->getMaxTurns($this->character)]
                 : ["Exile turns", $exile['turns'], $exile['turnMax']],
             "health" => $exile === null ? ["Credibility", $health->getHealth($this->character), $health->getMaxHealth($this->character)]
-                : ["Spirit", $exile['hp'], $exile['max']],
+                : ["Relevance", $exile['hp'], $exile['max']],
             ["Stats"],
             "attack" => ["Attack", $attack],
             "defense" => ["Defence", $defense],

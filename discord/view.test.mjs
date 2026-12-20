@@ -168,11 +168,11 @@ test('a new day without a current scene still presents Continue', () => {
   assert.ok(rowsOf(message).flat().some(button => button.label === 'Continue'));
 });
 
-test('political exile uses the shared spirit and exile turn counters', () => {
+test('political exile labels relevance and exile turns', () => {
   const message = view({...state, text:'', exile:true, hp:58, max:60, turns:9, scene:'graveyard',
     battle:{name:'Rival', level:1, hp:52, max:55, messages:[]}}, 0, 42);
   const embed = message.embeds[0].toJSON();
-  assert.match(embed.description, /52\/55 spirit/);
-  assert.equal(embed.fields.find(field => field.name === '🕯️ Spirit').value, '**58/60**');
+  assert.match(embed.description, /52\/55 relevance/);
+  assert.equal(embed.fields.find(field => field.name === '📣 Relevance').value, '**58/60**');
   assert.equal(embed.fields.find(field => field.name === '⏳ Exile turns').value, '**9**');
 });

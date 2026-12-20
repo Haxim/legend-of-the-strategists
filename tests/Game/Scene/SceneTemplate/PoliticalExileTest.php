@@ -126,7 +126,8 @@ final class PoliticalExileTest extends KernelTestCase
         $this->useAction();
         self::assertArrayNotHasKey(FightTemplate::ActionGroupSearch, $this->stage->actionGroups);
         $actions = $this->stage->actionGroups[ActionGroup::EMPTY]->getActions();
-        self::assertNotNull(array_find($actions, static fn (Action $action): bool => $action->getParameter('op') === 'restore-spirit'));
+        $restore = array_find($actions, static fn (Action $action): bool => $action->getParameter('op') === 'restore-spirit');
+        self::assertSame('Restore relevance (10 Comeback Support)', $restore?->title);
 
         $this->useAction('restore-spirit');
         self::assertSame(60, $this->health->getSpirit($character));

@@ -138,7 +138,7 @@ class FightTemplate implements SceneTemplateInterface
                 new Paragraph(
                     id: "lotgd2.paragraph.fightTemplate.tooTired",
                     text: $exile
-                        ? "You are out of spirit or exile turns. If you cannot restore your spirit or make a comeback, wait for the next news cycle."
+                        ? "You are out of relevance or exile turns. If you can’t get back in the headlines or make a comeback, wait for the next news cycle."
                         : ($battleText["no_turns"] ?? "You are too tired to search the forest any longer today. Perhaps tomorrow you will have more energy."),
                 )
             ];
@@ -303,7 +303,7 @@ class FightTemplate implements SceneTemplateInterface
             if ($cost > 0 && $health->getExileTurns($character) > 0
                 && $support >= $cost && $support < PoliticalWorldTemplate::COMEBACK_COST) {
                 $stage->addAction(ActionGroup::EMPTY,
-                    new Action($scene, "Restore spirit ({$cost} comeback support)", ["op" => "restore-spirit"]));
+                    new Action($scene, "Restore relevance ({$cost} Comeback Support)", ["op" => "restore-spirit"]));
             }
         }
 
@@ -338,7 +338,7 @@ class FightTemplate implements SceneTemplateInterface
                 $this->character->setProperty(PoliticalWorldTemplate::FAVOUR, $support - $cost);
                 $health->setSpirit($this->character, $health->getMaxSpirit($this->character));
                 $this->stage->addParagraph(new Paragraph(id: 'lots.exile.restore',
-                    text: "Your spirit is restored. You spent {$cost} comeback support and remain in political exile."));
+                    text: "You get booked on a panel. Relevance restored for {$cost} Comeback Support. You’re still in political exile."));
             }
         }
         $this->defaultAction();

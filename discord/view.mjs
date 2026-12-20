@@ -157,7 +157,7 @@ export function view(stage, requestedPage, characterId, gameUrl) {
 
   const notes = [
     readable(stage.text, battle ? 1100 : 2700),
-    battle && '🎯 **' + readable(battle.name, 110) + '** · Lv ' + battle.level + ' · ' + battle.hp + '/' + battle.max + (stage.exile ? ' spirit' : ' credibility'),
+    battle && '🎯 **' + readable(battle.name, 110) + '** · Lv ' + battle.level + ' · ' + battle.hp + '/' + battle.max + (stage.exile ? ' relevance' : ' credibility'),
     stage.stale && 'That choice expired. The current scene is shown.',
     stage.web && (needsWeb && nav.components.length === 5 && stage.board && pages > 1
       ? 'Some controls are available in the [web game](' + gameUrl + ').'
@@ -174,7 +174,7 @@ export function view(stage, requestedPage, characterId, gameUrl) {
     embed.addFields({name: battle.round ? '📜 Round ' + battle.round : '📜 Latest exchange', value: readable(latest, 1024)});
   }
   embed.addFields(
-    {name: stage.exile ? '🕯️ Spirit' : '❤️ Credibility', value: '**' + stage.hp + '/' + stage.max + '**', inline: true},
+    {name: stage.exile ? '📣 Relevance' : '❤️ Credibility', value: '**' + stage.hp + '/' + stage.max + '**', inline: true},
     {name: stage.exile ? '⏳ Exile turns' : '⏳ Turns', value: '**' + stage.turns + '**', inline: true},
     {name: '🪙 Money', value: '**' + stage.gold + '**', inline: true},
   );
