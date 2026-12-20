@@ -79,6 +79,14 @@ The command expects an installed game with the standard LotGD scenes, races and 
 
 Docker Compose installations can use `./game/discord/lots up -d --build discord` to pick up changes to the Discord presentation.
 
+### Sign-in
+
+With Discord OAuth configured, the normal login screen only shows **Sign in
+with Discord**. A new Discord login creates a game account. Existing
+email/password players can use `/login?legacy=1` and then choose **Link Discord**
+from their character list to keep the same account. Installations without Discord
+OAuth still show the password form at `/login`.
+
 ### Local comment boards
 
 Chester’s, the Field of Flowers and Stalkinghorse Tavern each have their own board shared by web and Discord players. The Purgatory Board is separate and only open to characters in political exile while they’re in Political Purgatory and out of combat. The District and ordinary Wilderness have no boards. Older posts there are retained but no longer shown. The Discord board opens privately from the utility row, but the posts themselves are visible to players visiting that location. Discord embeds show plain text. The Patreon Back Room at Chester’s has a separate board for linked accounts with an assigned Discord role other than `@everyone`.

@@ -19,28 +19,27 @@
                 <p class="lots-notice lots-notice-error" role="alert">{{ message }}</p>
             {% endfor %}
 
-            {% if lots_discord_oauth.enabled %}
+            {% if lots_discord_oauth.enabled and not legacy_login and not error %}
                 <form method="post" action="{{ path('lots_discord_start') }}" data-turbo="false">
                     <input type="hidden" name="_token" value="{{ csrf_token('lots_discord_start') }}">
                     <button type="submit" class="lots-control lots-control-primary">Sign in with Discord</button>
                 </form>
-                <p class="lots-login-divider"><span>or use your game account</span></p>
+            {% else %}
+                <form action="{{ path('lotgd_login') }}" method="post" class="lots-login-form">
+                    <label for="username">Email</label>
+                    <input type="email" id="username" name="_username" autocomplete="username" value="{{ last_username }}" required>
+
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="_password" autocomplete="current-password" required>
+
+                    <label class="lots-remember" for="rememberme">
+                        <input id="rememberme" type="checkbox" name="_remember_me" checked>
+                        Keep me logged in
+                    </label>
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+                    <button class="lots-control lots-control-primary" type="submit">Sign in</button>
+                </form>
             {% endif %}
-
-            <form action="{{ path('lotgd_login') }}" method="post" class="lots-login-form">
-                <label for="username">Email</label>
-                <input type="email" id="username" name="_username" autocomplete="username" value="{{ last_username }}" required>
-
-                <label for="password">Password</label>
-                <input type="password" id="password" name="_password" autocomplete="current-password" required>
-
-                <label class="lots-remember" for="rememberme">
-                    <input id="rememberme" type="checkbox" name="_remember_me" checked>
-                    Keep me logged in
-                </label>
-                <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
-                <button class="lots-control {{ lots_discord_oauth.enabled ? 'lots-control-secondary' : 'lots-control-primary' }}" type="submit">Sign in</button>
-            </form>
         </section>
     </main>
 {% endblock %}
