@@ -9,6 +9,7 @@ use LotGD2\Entity\ActionGroup;
 use LotGD2\Entity\Mapped\Character;
 use LotGD2\Entity\Mapped\Stage;
 use LotGD2\Entity\Paragraph;
+use LotGD2\Game\Battle\Battle;
 use LotGD2\Game\GameTime\NewDay;
 use LotGD2\Game\Handler\HealthHandler;
 use LotGD2\Game\Handler\StatsHandler;
@@ -448,7 +449,12 @@ class CampaignRest
         if ($target !== null) {
             $parameters['lots.restTarget'] = $target;
         }
-        $stage->addAction(ActionGroup::EMPTY, new Action($stage->scene, $title, $parameters));
+        $reference = match ($op) {
+            'duel-attack' => Battle::FightActionAttack,
+            'duel-flee' => Battle::FightActionFlee,
+            default => null,
+        };
+        $stage->addAction(ActionGroup::EMPTY, new Action($stage->scene, $title, $parameters, reference: $reference));
     }
 
     private function say(Stage $stage, string $text): void

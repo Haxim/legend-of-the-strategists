@@ -165,6 +165,8 @@ final class CampaignRestTest extends TestCase
         self::assertTrue($rest->isDueling($stage));
         self::assertSame(9, $wealth->getGold($stage->owner));
         self::assertSame(['Attack', 'Withdraw'], $this->labels($stage));
+        self::assertSame('lotgd2.action.attack', $this->action($stage, 'Attack')->reference);
+        self::assertSame('lotgd2.action.flee', $this->action($stage, 'Withdraw')->reference);
         $this->runAction($rest, $stage, $this->action($stage, 'Attack'));
         self::assertFalse($rest->isDueling($stage));
         self::assertStringContainsString('earned 135 experience', $stage->paragraphs['lots.rest.message']->text);

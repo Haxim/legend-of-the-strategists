@@ -212,6 +212,9 @@ html[data-lots-theme="dark"]:has(.lots-gamepage) {
         gap: .28rem;
     }
     .lots-mobile-fight ul { margin: 0; padding: 0; list-style: none; }
+    .lots-mobile-duel-meters { display: flex; flex-wrap: wrap; gap: .15rem .8rem; margin: 0 0 .3rem; font-size: .85rem; }
+    .lots-mobile-duel-meters > span { min-width: 0; }
+
     .lots-mobile-fight .lots-action-button { width: 100%; }
     .lots-layout .lots-actions .lots-desktop-fight { display: none; }
     .lots-battle-log { max-block-size: 10rem; max-block-size: clamp(6.5rem, 22svh, 10rem); padding: .2rem .3rem .2rem .15rem; overflow: auto; }

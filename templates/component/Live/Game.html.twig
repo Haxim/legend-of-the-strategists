@@ -2,7 +2,9 @@
     {% set stage = this.stage %}
     {% set stats = this.charStats %}
     {% set boardLocation = this.boardLocation(stage) %}
-    {% set fightActions = stage.actionGroups['lotgd2.actionGroup.battle'].actions ?? [] %}
+    {% set duel = stage.getProperty('lots.restDuel') %}
+    {% set fightActions = duel ? (stage.actionGroups['lotgd.actionGroup.empty'].actions ?? [])
+        : (stage.actionGroups['lotgd2.actionGroup.battle'].actions ?? []) %}
 
     <div class="lots-layout">
         <main id="lots-scene" class="lots-scene" tabindex="-1">
@@ -12,6 +14,10 @@
             </header>
             {% if fightActions is not empty %}
                 <nav class="lots-mobile-fight" aria-label="Combat actions" data-lots-shortcut-scope>
+                    {% if duel %}
+                        <p class="lots-mobile-duel-meters">Credibility: <strong>{{ stats.health[1] }}/{{ stats.health[2] }}</strong>
+                            <span>{{ duel.name }}: <strong>{{ duel.hp }}/{{ duel.max }}</strong></span></p>
+                    {% endif %}
                     <ul>
                         {% for action in fightActions %}
                             <twig:Action :action="action" :character="character" />
@@ -20,6 +26,9 @@
                 </nav>
             {% endif %}
             <div class="lots-scene-body">
+                {% if this.actionNotice %}
+                    <p class="lots-notice" role="status">{{ this.actionNotice }}</p>
+                {% endif %}
                 {% for paragraph in stage.paragraphs %}
                     {% do [component_name, component_vars] = paragraph|getComponent %}
                     {% set component_vars = component_vars|merge({scene: stage.scene}) %}
@@ -76,7 +85,7 @@
                 {% endif %}
                 {% set ungrouped = stage.actionGroups['lotgd.actionGroup.empty'].actions ?? [] %}
                 {% if ungrouped is not empty %}
-                    <ul>
+                    <ul{% if duel %} class="lots-desktop-fight"{% endif %}>
                         {% for action in ungrouped %}
                             <twig:Action :action="action" :character="character" />
                         {% endfor %}

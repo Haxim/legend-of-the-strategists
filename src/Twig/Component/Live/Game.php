@@ -14,6 +14,7 @@ use LotGD2\Game\Handler\HealthHandler;
 use LotGD2\Game\Handler\RaceHandler;
 use LotGD2\Game\Handler\StatsHandler;
 use LotGD2\Game\GameLoop;
+use LotGD2\Game\Error\InvalidActionError;
 use LotGD2\Game\Campaign\CampaignContent;
 use LotGD2\Game\Commentary\CommentBoard;
 use LotGD2\Game\Presence\PlayerPresence;
@@ -36,6 +37,8 @@ class Game extends AbstractController
 
     #[LiveProp]
     public ?Character $character;
+
+    public ?string $actionNotice = null;
 
     public function __construct(
         private readonly GameLoop $game,
@@ -123,7 +126,12 @@ class Game extends AbstractController
 
         $this->access->requireOwnership($this->character);
         $this->game->setCharacter($this->character);
-        $this->game->takeAction($this->character, $actionId);
+        try {
+            $this->game->takeAction($this->character, $actionId);
+        } catch (InvalidActionError) {
+            $this->actionNotice = 'That choice is no longer available. The scene has been refreshed.';
+            return null;
+        }
         if ($this->game->wentToSleep()) {
             $this->addFlash('success', 'Your character is asleep.');
             return $this->redirectToRoute('lotgd_main', status: Response::HTTP_SEE_OTHER);
