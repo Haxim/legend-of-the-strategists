@@ -20,8 +20,10 @@ use LotGD2\Event\BattleSkillActivationEvent;
 use LotGD2\Event\SimpleStageParameterEvent;
 use LotGD2\Event\StageChangeEvent;
 use LotGD2\Game\Battle\BattleEvent\BattleEventInterface;
+use LotGD2\Game\Battle\BattleEvent\BuffMessageEvent;
 use LotGD2\Game\Battle\BattleEvent\DamageEvent;
 use LotGD2\Game\Battle\BattleEvent\DeathEvent;
+use LotGD2\Game\Campaign\EmergencyEndorsement;
 use LotGD2\Game\GameLoop;
 use LotGD2\Game\GameStateService;
 use LotGD2\Game\Handler\BuffHandler;
@@ -204,6 +206,7 @@ class Battle
         $this->stopWatch?->start("lotgd2.Battle.fightOneRound");
 
         $battleState->setCharacter($character);
+        $battleState->endorsementUsedThisRound = false;
 
         $goodGuyBuffs = $this->handlerRegistry->get(BuffHandler::class)->getBuffList($character);
         $badGuyBuffs = $this->handlerRegistry->get(BuffHandler::class)->getBuffList($battleState->badGuy);
@@ -256,7 +259,7 @@ class Battle
         if ($damageRound & BattleTurn::DamageTurnBadGuy) {
             $activeOpponent = $battleState->badGuy;
             foreach ($battleState->reserveOpponents as $index => $opponent) {
-                if ($battleState->result === BattleStateStatusEnum::BadGuyWon) {
+                if ($battleState->result === BattleStateStatusEnum::BadGuyWon || $battleState->endorsementUsedThisRound) {
                     break;
                 }
                 $battleState->badGuy = $opponent;
@@ -329,6 +332,14 @@ class Battle
 
             // DEATH
             if ($battleState->goodGuy->health <= 0) {
+                if ($previousHealth > 0 && EmergencyEndorsement::rescue($battleState)) {
+                    $rescue = new BuffMessageEvent($battleState->goodGuy, $battleState->badGuy, [
+                        'message' => 'An old organizer vouches for you just in time. Your Emergency Endorsement is spent, but you stay in the fight.',
+                    ]);
+                    $rescue->apply();
+                    $eventsToAdd->add($rescue);
+                    break;
+                }
                 $eventsToAdd->add(new DeathEvent($battleState->goodGuy, $battleState->badGuy, ["victim" => $battleState->goodGuy]));
                 $battleState->result = BattleStateStatusEnum::BadGuyWon;
                 break;
@@ -440,7 +451,7 @@ class Battle
             $rounds -= 1;
             $this->fightOneRound($event->character, $battleState, $battleTurn);
 
-            if ($battleState->isOver()) {
+            if ($battleState->isOver() || $battleState->endorsementUsedThisRound) {
                 break;
             }
 

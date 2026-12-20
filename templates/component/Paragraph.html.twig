@@ -2,9 +2,13 @@
     "class": "lotgd-stage-paragraph " ~ colorClasses
 }) }}>
     <div class="paragraph">
-        {{ paragraph.text|parse({
-            "character": character,
-        }|merge(paragraph.context))|raw }}
+        {% if paragraph.kwargs.plainText|default(false) %}
+            <p>{{ paragraph.text }}</p>
+        {% else %}
+            {{ paragraph.text|parse({
+                "character": character,
+            }|merge(paragraph.context))|raw }}
+        {% endif %}
     </div>
 
     {% if is_granted("ROLE_DEBUG") %}

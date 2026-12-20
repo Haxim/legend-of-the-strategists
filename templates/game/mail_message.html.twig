@@ -1,0 +1,19 @@
+{% extends 'lots/layout.html.twig' %}
+
+{% block title %}Character Mail | Legend of the Strategists{% endblock %}
+{% block lots_navigation %}
+    <a href="{{ path('lots_character_mail', {character: character.id}) }}">Back to inbox</a>
+{% endblock %}
+{% block body %}
+<main id="lots-main" class="lots-console lots-board" tabindex="-1">
+    <h1>{{ entry.subject }}</h1>
+    <p>From {{ entry.system_message ? 'System notification' : entry.sender_name }} · {{ entry.posted_at|date('M j H:i', 'UTC') }} UTC</p>
+    <p class="lots-comment-text">{{ entry.body }}</p>
+    {% if entry.read_at is null %}
+        <form method="post">
+            <input type="hidden" name="_token" value="{{ csrf_token(csrf) }}">
+            <button type="submit" class="lots-control lots-control-primary">Mark as read</button>
+        </form>
+    {% endif %}
+</main>
+{% endblock %}

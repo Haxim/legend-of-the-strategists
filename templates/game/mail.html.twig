@@ -1,0 +1,41 @@
+{% extends 'lots/layout.html.twig' %}
+
+{% block title %}Character Mail | Legend of the Strategists{% endblock %}
+{% block lots_navigation %}
+    <a href="{{ path('lotgd_game_stage', {character: character.id}) }}">Back to game</a>
+{% endblock %}
+{% block body %}
+<main id="lots-main" class="lots-console lots-board" tabindex="-1">
+    <h1>Character Mail</h1>
+    <p>Private notes to {{ character.name }}. Nothing is sent by email or Discord DM.</p>
+    {% for message in app.flashes('lots-mail-status') %}<p role="status">{{ message }}</p>{% endfor %}
+    <section aria-labelledby="lots-inbox-heading">
+        <h2 id="lots-inbox-heading">Inbox ({{ unread }} unread)</h2>
+        <ul>
+            {% for mail in messages %}
+                <li>
+                    <a href="{{ path('lots_character_mail_message', {character: character.id, message: mail.id}) }}">{{ mail.subject }}</a>
+                    · {{ mail.system_message ? 'System notification' : mail.sender_name }} · {{ mail.posted_at|date('M j H:i', 'UTC') }} UTC
+                    {% if mail.read_at is null %}<strong>Unread</strong>{% endif %}
+                </li>
+            {% else %}
+                <li>No notes on this page.</li>
+            {% endfor %}
+        </ul>
+        {% if older %}<a class="lots-control" href="{{ path('lots_character_mail', {character: character.id}) }}">Newest notes</a>{% endif %}
+        {% if before %}<a class="lots-control" href="{{ path('lots_character_mail', {character: character.id, before: before}) }}">Older notes</a>{% endif %}
+    </section>
+    <form class="lots-access-card" method="post" action="{{ path('lots_character_mail', {character: character.id}) }}">
+        <h2>Write a note</h2>
+        {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+        <input type="hidden" name="_token" value="{{ csrf_token(csrf) }}">
+        <label for="lots-mail-recipient">Recipient’s character name</label>
+        <input id="lots-mail-recipient" name="recipient" maxlength="50" required value="{{ draft.recipient }}">
+        <label for="lots-mail-subject">Subject</label>
+        <input id="lots-mail-subject" name="subject" maxlength="70" required value="{{ draft.subject }}">
+        <label for="lots-mail-body">Message</label>
+        <textarea id="lots-mail-body" name="body" rows="5" maxlength="1200" required>{{ draft.body }}</textarea>
+        <button type="submit" class="lots-control lots-control-primary">Send note</button>
+    </form>
+</main>
+{% endblock %}

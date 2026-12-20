@@ -5,20 +5,29 @@ namespace LotGD2\Tests\Game\Scene\SceneTemplate;
 
 use LotGD2\Entity\Action;
 use LotGD2\Entity\ActionGroup;
+use LotGD2\Entity\Character\EquipmentItem;
 use LotGD2\Entity\Mapped\Character;
 use LotGD2\Entity\Mapped\Scene;
 use LotGD2\Entity\Mapped\Specialty;
 use LotGD2\Entity\Mapped\Stage;
+use LotGD2\Entity\Mapped\User;
+use LotGD2\Game\Campaign\CampaignContent;
 use LotGD2\Game\GameStateService;
 use LotGD2\Game\GameTime\NewDay;
+use LotGD2\Game\Handler\DragonCounterHandler;
+use LotGD2\Game\Handler\EquipmentHandler;
+use LotGD2\Game\Handler\HandlerRegistry;
 use LotGD2\Game\Handler\HealthHandler;
 use LotGD2\Game\Handler\SpecialtyHandler;
+use LotGD2\Game\Handler\WealthHandler;
 use LotGD2\Game\Random\DiceBagInterface;
 use LotGD2\Game\Scene\SceneRenderer;
 use LotGD2\Game\Scene\SceneTemplate\ForestDiscoveryTemplate;
+use LotGD2\Game\Scene\SceneTemplate\RivalDossiers;
 use LotGD2\Game\Scene\SpecialService;
 use LotGD2\Game\Stage\ActionService;
 use LotGD2\Game\Stage\ContextManager;
+use LotGD2\Repository\CharacterRepository;
 use LotGD2\Repository\SceneRepository;
 use LotGD2\Repository\SpecialtyRepository;
 use LotGD2\Twig\ParseRuntime;
@@ -31,6 +40,7 @@ use Symfony\Component\Stopwatch\Stopwatch;
 
 #[CoversClass(ForestDiscoveryTemplate::class)]
 #[CoversClass(SpecialService::class)]
+#[CoversClass(RivalDossiers::class)]
 final class ForestDiscoveryTemplateTest extends TestCase
 {
     private Scene $forest;
@@ -44,6 +54,8 @@ final class ForestDiscoveryTemplateTest extends TestCase
     private Specialty $research;
     private Specialty $communications;
     private ActionService $actions;
+    private WealthHandler $wealth;
+    private ?Character $rival;
     private int $roll = 1;
 
     protected function setUp(): void
@@ -54,7 +66,14 @@ final class ForestDiscoveryTemplateTest extends TestCase
         $this->character = new Character(name: 'Strategist', level: 1, properties: [
             HealthHandler::HealthPropertyName => 4, HealthHandler::Turns => 5, NewDay::LastNewDayProperty => 15,
         ]);
+        $account = new User();
+        (new \ReflectionProperty(User::class, 'id'))->setValue($account, 23);
+        $this->character->account = $account;
         $this->stage = new Stage(owner: $this->character, scene: $this->forest);
+        $this->rival = new Character(name: 'Rival {{ Demo }}', level: 3, properties: [
+            WealthHandler::GoldPropertyName => 94721, WealthHandler::GemPropertyName => 1874,
+            DragonCounterHandler::CounterPropertyName => 6,
+        ]);
         $this->research = new Specialty(name: 'Opposition Research');
         $this->communications = new Specialty(name: 'Communications');
         (new \ReflectionProperty(Specialty::class, 'id'))->setValue($this->research, 11);
@@ -74,7 +93,30 @@ final class ForestDiscoveryTemplateTest extends TestCase
         $logger = new NullLogger();
         $dice = $this->createStub(DiceBagInterface::class);
         $dice->method('throw')->willReturnCallback(fn () => $this->roll);
-        $health = new HealthHandler($this->createStub(GameStateService::class), $logger);
+        $game = $this->createStub(GameStateService::class);
+        $health = new HealthHandler($game, $logger);
+        $this->wealth = new WealthHandler($game, $logger);
+        $equipment = new EquipmentHandler($logger);
+        $equipment->setItemInSlot($this->rival, EquipmentHandler::WeaponSlot, new EquipmentItem('Door Knocking', 2, 5));
+        $equipment->setItemInSlot($this->rival, EquipmentHandler::ArmorSlot, new EquipmentItem('Press Office', 5, 10));
+        $characters = $this->createStub(CharacterRepository::class);
+        $characters->method('listDossierRivals')->willReturnCallback(static function (int $owner, int $offset, int $limit): array {
+            self::assertSame(23, $owner);
+            self::assertSame(6, $limit);
+            return $offset === 0 ? array_map(static fn (int $id): array => [
+                'id' => $id, 'name' => $id === 40 ? 'Rival {{ Demo }}' : "Candidate {$id}", 'level' => 3,
+            ], range(40, 45)) : [['id' => 45, 'name' => 'Candidate 45', 'level' => 3]];
+        });
+        $characters->method('findDossierRival')->willReturnCallback(function (int $owner, int $id): ?Character {
+            self::assertSame(23, $owner);
+            return $id === 40 ? $this->rival : null;
+        });
+        $handlers = new HandlerRegistry();
+        $victories = $this->createStub(DragonCounterHandler::class);
+        $victories->method('getDragonCounter')->willReturnCallback(
+            static fn (Character $target): int => $target->getProperty(DragonCounterHandler::CounterPropertyName, 0));
+        $handlers->addHandler(DragonCounterHandler::class, $victories);
+        $dossiers = new RivalDossiers($characters, $this->wealth, $equipment, new CampaignContent($handlers, $dice));
         $this->specialties = new SpecialtyHandler($logger, $this->createStub(Security::class), new Stopwatch(), $repository);
         $this->actions = new ActionService();
         $renderer = $this->createStub(SceneRenderer::class);
@@ -89,7 +131,7 @@ final class ForestDiscoveryTemplateTest extends TestCase
             $this->template->onSceneChange();
         });
         $this->specials = new SpecialService($scenes, $dice, $renderer, $logger);
-        $this->template = new ForestDiscoveryTemplate($health, $this->specialties, $repository, $this->specials);
+        $this->template = new ForestDiscoveryTemplate($health, $this->specialties, $repository, $this->specials, $dossiers);
     }
 
     #[TestWith([1, 'flowers'])]
@@ -107,7 +149,7 @@ final class ForestDiscoveryTemplateTest extends TestCase
 
     public function testOrdinaryRollAndSearchElsewhereDoNotEnterARareScene(): void
     {
-        $this->roll = 3;
+        $this->roll = 4;
         self::assertFalse($this->specials->tryForestDiscovery($this->stage));
         self::assertSame($this->forest, $this->stage->scene);
 
@@ -168,6 +210,53 @@ final class ForestDiscoveryTemplateTest extends TestCase
         self::assertStringContainsString($backtick . '4red' . $backtick . '0', $html);
         self::assertStringContainsString('<span class="lots-colour-red">red</span>', $html);
         self::assertStringContainsString('<span class="lots-colour-green">green</span>', $html);
+    }
+
+    public function testDossierIsQuotedFirstAndOnlyDisclosesPublicRecordAndEquippedTactics(): void
+    {
+        $this->roll = 2;
+        self::assertTrue($this->specials->tryForestDiscovery($this->stage));
+        $this->take($this->actionNamed('Rival dossiers (20 money each)'));
+        $this->take($this->actionNamed('More rivals'));
+        $this->actionNamed('Candidate 45 (Lv 3)');
+        $this->take($this->actionNamed('Previous rivals'));
+        $this->take($this->actionNamed('Rival  Demo (Lv 3)'));
+        self::assertSame(50, $this->wealth->getGold($this->character));
+        $payment = $this->actionNamed('Buy dossier for 20 money');
+        $this->take($payment);
+        self::assertSame(30, $this->wealth->getGold($this->character));
+
+        $record = $this->stage->paragraphs['lots.discovery.dossier'];
+        self::assertSame(['name', 'career', 'level', 'wins', 'offense', 'defense'], array_keys($record->context));
+        self::assertSame('Door Knocking', $record->context['offense']);
+        self::assertSame('Press Office', $record->context['defense']);
+        self::assertSame(6, $record->context['wins']);
+        self::assertStringNotContainsString('{', $record->context['name']);
+
+        $this->take($payment);
+        self::assertSame(30, $this->wealth->getGold($this->character));
+        self::assertStringContainsString('got yours', $this->stage->paragraphs['lots.discovery.dossier']->text);
+    }
+
+    public function testMissingDossierRivalIsNotChargedAndFlowerVisitDoesNotOfferDossiers(): void
+    {
+        $this->roll = 1;
+        self::assertTrue($this->specials->tryForestDiscovery($this->stage));
+        $titles = array_map(static fn (Action $action): ?string => $action->title,
+            $this->stage->actionGroups[ActionGroup::EMPTY]->getActions());
+        self::assertNotContains('Rival dossiers (20 money each)', $titles);
+
+        $this->stage->scene = $this->forest;
+        $this->roll = 2;
+        self::assertTrue($this->specials->tryForestDiscovery($this->stage));
+        $this->take($this->actionNamed('Rival dossiers (20 money each)'));
+        $this->take($this->actionNamed('Rival  Demo (Lv 3)'));
+        $payment = $this->actionNamed('Buy dossier for 20 money');
+        $this->rival = null;
+        $this->take($payment);
+
+        self::assertSame(50, $this->wealth->getGold($this->character));
+        self::assertStringContainsString('not charged', $this->stage->paragraphs['lots.discovery.dossier']->text);
     }
 
     private function take(Action $action): void

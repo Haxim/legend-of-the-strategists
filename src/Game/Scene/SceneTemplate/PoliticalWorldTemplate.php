@@ -12,6 +12,7 @@ use LotGD2\Game\Handler\HealthHandler;
 use LotGD2\Repository\CharacterRepository;
 use LotGD2\Repository\SceneRepository;
 use LotGD2\Game\Stage\ActionService;
+use LotGD2\Game\Social\MorningBriefing;
 use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
 
 #[Autoconfigure(public: true)]
@@ -28,6 +29,7 @@ final class PoliticalWorldTemplate implements SceneTemplateInterface
         private readonly SceneRepository $scenes,
         private readonly HealthHandler $health,
         private readonly ActionService $actions,
+        private readonly MorningBriefing $briefing,
     ) {
     }
 
@@ -41,26 +43,38 @@ final class PoliticalWorldTemplate implements SceneTemplateInterface
                 $this->health->addResurrection($this->character);
                 $this->health->heal($this->character);
                 $this->health->setTurns($this->character, max(0, $this->health->getMaxTurns($this->character) - 6));
+                $this->briefing->comeback($this->character);
                 $this->actions->resetActionGroups($this->stage);
                 $this->stage->addAction(ActionGroup::EMPTY, new Action($this->scenes->getDefaultScene(), 'Return to the Political District'));
             }
             return;
         }
 
-        $characters = array_filter($this->characters->findAll(), fn (Character $character): bool =>
-            $location === 'halloffame'
-                ? $this->content->victories($character) > 0
-                : is_string($character->getProperty('lots.lastVictory'))
-        );
-        usort($characters, fn (Character $a, Character $b): int => $location === 'halloffame'
-            ? $this->content->victories($b) <=> $this->content->victories($a)
-            : strcmp($b->getProperty('lots.lastVictory'), $a->getProperty('lots.lastVictory'))
-        );
+        if ($location === 'news') {
+            $entries = $this->briefing->recent();
+            foreach ($entries as $entry) {
+                $this->stage->addParagraph(new Paragraph(id: 'lots.news.' . $entry['id'],
+                    text: gmdate('M j H:i', (int) $entry['posted_at']) . ' UTC · ' . $entry['story'],
+                    kwargs: ['plainText' => true]));
+            }
+            if ($entries === []) {
+                $this->stage->addParagraph(new Paragraph(id: 'lots.news.empty', text: 'No dispatches yet.'));
+            }
+            $this->stage->addAction(ActionGroup::EMPTY, new Action($this->scene, 'Refresh briefing'));
+            return;
+        }
+        if ($location !== 'halloffame') {
+            return;
+        }
+        $characters = array_filter($this->characters->findAll(),
+            fn (Character $character): bool => $this->content->victories($character) > 0);
+        usort($characters, fn (Character $a, Character $b): int =>
+            $this->content->victories($b) <=> $this->content->victories($a));
         foreach (array_slice($characters, 0, 20) as $character) {
             $this->stage->addParagraph(new Paragraph(id: 'lots.record.' . $character->id,
-                text: '{{ name }} · {{ career }} · {{ wins }} campaign victories',
-                context: ['name' => $character->name, 'career' => $this->content->careerTitle($character),
-                    'wins' => $this->content->victories($character)]));
+                text: $character->name . ' · ' . $this->content->careerTitle($character) . ' · '
+                    . $this->content->victories($character) . ' campaign victories',
+                kwargs: ['plainText' => true]));
         }
     }
 }

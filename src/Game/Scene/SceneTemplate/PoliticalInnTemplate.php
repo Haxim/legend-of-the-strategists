@@ -19,7 +19,7 @@ final class PoliticalInnTemplate implements SceneTemplateInterface
 {
     use DefaultSceneTemplate;
 
-    public const int VERSION = 3;
+    public const int VERSION = 4;
 
     private const array RAPPORT = [
         'introduce' => [2, 4],

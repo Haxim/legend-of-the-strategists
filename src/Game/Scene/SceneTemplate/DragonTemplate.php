@@ -17,6 +17,7 @@ use LotGD2\Event\SimpleStageParameterEvent;
 use LotGD2\Form\Scene\SceneTemplate\DragonTemplateType;
 use LotGD2\Game\Battle\Battle;
 use LotGD2\Game\Campaign\CampaignContent;
+use LotGD2\Game\Social\MorningBriefing;
 use LotGD2\Game\Handler\HealthHandler;
 use LotGD2\Game\Handler\WealthHandler;
 use LotGD2\Game\Handler\BuffHandler;
@@ -64,6 +65,7 @@ class DragonTemplate implements SceneTemplateInterface
         readonly private ActionService            $actionService,
         readonly private GameStateService         $gameStateService,
         readonly private ?CampaignContent $campaignContent = null,
+        readonly private ?MorningBriefing $briefing = null,
     ) {
 
     }
@@ -277,6 +279,7 @@ class DragonTemplate implements SceneTemplateInterface
             unset($bank[BankTemplate::DefaultBankAccountName]);
             $this->character->setProperty("bank", $bank);
             $wins = $this->campaignContent->victories($this->character);
+            $this->briefing?->victory($this->character, $wins);
             $wealth = $this->handlerRegistry->get(WealthHandler::class);
             $flawless = $this->action->getParameter("flawless", false);
             $wealth->setGold($this->character, min(300, ($wins + 1) * 50) + ($flawless ? 150 : 0));

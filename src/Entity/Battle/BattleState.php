@@ -54,6 +54,11 @@ class BattleState
 
     public bool $exile = false;
 
+    public bool $allowsEmergencyEndorsement = false;
+
+    #[Ignore]
+    public bool $endorsementUsedThisRound = false;
+
     /**
      * @param FighterInterface $goodGuy The good guy
      * @param FighterInterface $badGuy The bad guy

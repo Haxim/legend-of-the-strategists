@@ -26,6 +26,7 @@ final readonly class InnPastimes
     private const string ELIXIR_CAMPAIGN = 'lots.chesterElixirCampaign';
     private const string ELIXIR_COUNT = 'lots.chesterElixirCount';
     private const string APPLE_CYCLE = 'lots.chesterAppleCycle';
+    private const string STORY_CYCLE = 'lots.chesterStoryCycle';
     private const array ELIXIRS = [
         'elixir-attack' => ['Talking Point', '+1 attack'],
         'elixir-defense' => ['No Comment', '+1 defense'],
@@ -45,6 +46,7 @@ final readonly class InnPastimes
     {
         $this->offer($stage, 'Chester’s special drinks', 'elixirs');
         $this->offer($stage, 'Fundraiser apple bobbing', 'apple-bobbing');
+        $this->offer($stage, 'Ask for an old campaign story', 'campaign-story');
 
         if ($operation === 'elixirs') {
             $unavailable = $this->elixirUnavailable($character);
@@ -69,7 +71,38 @@ final readonly class InnPastimes
             }
         } elseif ($operation === 'bob-apple') {
             $this->bobForApple($stage, $character);
+        } elseif ($operation === 'campaign-story') {
+            $this->tellCampaignStory($stage, $character);
         }
+    }
+
+    private function tellCampaignStory(Stage $stage, Character $character): void
+    {
+        if (!$this->health->isAlive($character)) {
+            $this->describe($stage, 'Chester looks you over. “Let’s get you out of exile before we start on old campaigns.”');
+            return;
+        }
+
+        $cycle = $this->newsCycle($character);
+        if ($character->getProperty(self::STORY_CYCLE) === $cycle) {
+            $this->describe($stage, '“I already told you one. If you weren’t listening, you’re ready for management.”');
+            return;
+        }
+
+        $character->setProperty(self::STORY_CYCLE, $cycle);
+        $roll = $this->dice->throw(4);
+        $story = match ($roll) {
+            1 => '“We once won a riding because somebody took the short route back out after supper. Not because of the speech. We told the candidate it was the speech.”',
+            2 => '“I kept losing entire afternoons to easy doors. Try looking for trouble when you can spare the credibility. If you can’t, there’s no prize for ignoring the healer.”',
+            3 => '“The chair promised a short meeting. He meant the first agenda item. I should’ve charged him for the room.”',
+            default => '“We printed a victory banner before the polls closed. It was a good banner. We used the back of it for the concession speech.”',
+        };
+
+        if ($roll === 1 && $this->health->getTurns($character) < $this->health->getMaxTurns($character)) {
+            $this->health->addTurns($character, 1);
+            $story .= ' Chester points out the shortcut. You gain one turn.';
+        }
+        $this->describe($stage, $story);
     }
 
     private function elixirUnavailable(Character $character): ?string

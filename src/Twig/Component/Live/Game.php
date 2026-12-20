@@ -17,6 +17,7 @@ use LotGD2\Game\GameLoop;
 use LotGD2\Game\Campaign\CampaignContent;
 use LotGD2\Game\Commentary\CommentBoard;
 use LotGD2\Game\Presence\PlayerPresence;
+use LotGD2\Game\Social\CharacterMail;
 use LotGD2\Repository\RaceRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
@@ -42,6 +43,7 @@ class Game extends AbstractController
         private readonly CampaignContent $campaignContent,
         private readonly CommentBoard $commentBoard,
         private readonly PlayerPresence $presence,
+        private readonly CharacterMail $mail,
     ) {
     }
 
@@ -61,6 +63,12 @@ class Game extends AbstractController
     public function boardLabel(string $location): string
     {
         return CommentBoard::LABELS[$location];
+    }
+
+    public function unreadMail(): int
+    {
+        $this->access->requireOwnership($this->character);
+        return $this->mail->unread($this->character);
     }
 
     public function boardLocation(Stage $stage): ?string

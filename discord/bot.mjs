@@ -2,7 +2,7 @@ import {ActionRowBuilder, Client, Events, GatewayIntentBits, MessageFlags, Modal
   TextInputBuilder, TextInputStyle} from 'discord.js';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
-import {view, roster, boardView, presenceView, allowed} from './view.mjs';
+import {view, roster, boardView, presenceView, mailboxView, mailMessageView, allowed} from './view.mjs';
 
 const config = {
   guild: process.env.LOTS_GUILD,
@@ -31,11 +31,14 @@ async function handle(i) {
     && /^[a-f0-9]{32}$/.test(i.values[0]);
   const action = i.isButton() && /^lots:[1-9]\d{0,9}:([a-f0-9]{32}|p\d{1,5})$/.test(i.customId);
   const presence = i.isButton() && /^lots:[1-9]\d{0,9}:who$/.test(i.customId);
+  const mailMatch = /^lots:([1-9]\d{0,9}):mail(compose|send|read[1-9]\d{0,9}|older[1-9]\d{0,9})?$/.exec(i.customId ?? '');
+  const mailOpen = Boolean(mailMatch && i.isButton() && mailMatch[2] !== 'send');
+  const mailSend = Boolean(mailMatch?.[2] === 'send' && i.isModalSubmit() && i.isFromMessage());
   const boardMatch = /^lots:([1-9]\d{0,9}):([bwm])(village|forest|inn|flowers|stalkinghorse)$/.exec(i.customId ?? '');
   const boardOpen = i.isButton() && boardMatch?.[2] === 'b';
   const boardWrite = i.isButton() && boardMatch?.[2] === 'w';
   const boardPost = i.isModalSubmit() && i.isFromMessage() && boardMatch?.[2] === 'm';
-  if (!start && !select && !pick && !rosterPage && !action && !actionMenu && !boardOpen && !boardWrite && !boardPost && !presence) return;
+  if (!start && !select && !pick && !rosterPage && !action && !actionMenu && !boardOpen && !boardWrite && !boardPost && !presence && !mailOpen && !mailSend) return;
 
   const reply = content => i.reply({content,flags:MessageFlags.Ephemeral});
   if (!allowed(i,config)) return reply('This game is available in its configured server.');
@@ -43,6 +46,14 @@ async function handle(i) {
     return reply('That board has closed. Look for a local board when you’re inside a gathering place.');
   }
   const discordId = i.user.id;
+  if (mailOpen && mailMatch[2] === 'compose') {
+    const input = (key, label, max, style) => new ActionRowBuilder().addComponents(new TextInputBuilder()
+      .setCustomId(key).setLabel(label).setMaxLength(max).setStyle(style).setRequired(true));
+    const modal = new ModalBuilder().setCustomId('lots:' + mailMatch[1] + ':mailsend').setTitle('Write a private note')
+      .addComponents(input('recipient', 'Recipient’s character name', 50, TextInputStyle.Short),
+        input('subject', 'Subject', 70, TextInputStyle.Short), input('body', 'Message', 1200, TextInputStyle.Paragraph));
+    return i.showModal(modal);
+  }
   if (boardWrite) {
     const body = new TextInputBuilder().setCustomId('body').setLabel('Message visible to players here')
       .setStyle(TextInputStyle.Paragraph).setMaxLength(400).setRequired(true);
@@ -59,16 +70,22 @@ async function handle(i) {
 
     const [, selectedId, buttonKey] = action || actionMenu || presence ? i.customId.split(':') : [];
     const key = actionMenu ? i.values[0] : buttonKey;
-    const characterId = boardOpen || boardPost ? boardMatch[1]
+    const characterId = mailOpen || mailSend ? mailMatch[1] : boardOpen || boardPost ? boardMatch[1]
       : pick ? i.customId.slice(7) : select ? i.values[0] : selectedId;
     const args = ['bin/console','lots:discord','--no-interaction','--no-ansi',discordId];
     if (characterId) args.push(characterId);
-    if (presence) args.push('--presence');
+    if (mailOpen || mailSend) args.push('--mail=' + (mailMatch[2] || 'inbox').replace(/^(read|older)(\d+)$/, '$1-$2'));
+    else if (presence) args.push('--presence');
     else if (key && !key.startsWith('p')) args.push(key);
 
     if (boardOpen || boardPost) args.push('--board=' + boardMatch[3]);
     if (boardPost) args.push('--post');
     const command = execute('php',args,{timeout:45000,maxBuffer:2097152});
+    if (mailSend) {
+      command.child.stdin.on('error', () => {});
+      command.child.stdin.end(JSON.stringify(Object.fromEntries(['recipient','subject','body']
+        .map(key => [key, i.fields.getTextInputValue(key)]))));
+    }
     if (boardPost) {
       command.child.stdin.on('error', () => {});
       command.child.stdin.end(i.fields.getTextInputValue('body'));
@@ -81,6 +98,10 @@ async function handle(i) {
       await i.editReply(roster(result.characters, rosterPage ? Number(i.customId.slice(6)) : 0, config.gameUrl));
     } else if (result.status === 'unavailable') {
       await i.editReply({content:'That character is unavailable. Run /lots to choose one of your characters.', embeds:[], components:[]});
+    } else if (result.status === 'mailbox') {
+      await i.editReply(mailboxView(result, characterId));
+    } else if (result.status === 'mail-message') {
+      await i.editReply(mailMessageView(result, characterId));
     } else if (result.status === 'presence') {
       await i.editReply(presenceView(result, characterId));
     } else if (result.status === 'board') {

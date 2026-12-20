@@ -27,6 +27,7 @@ final class ForestDiscoveryTemplate implements SceneTemplateInterface
         private readonly SpecialtyHandler $specialties,
         private readonly SpecialtyRepository $specialtyRepository,
         private readonly SpecialService $specials,
+        private readonly RivalDossiers $dossiers,
     ) {
     }
 
@@ -85,6 +86,7 @@ final class ForestDiscoveryTemplate implements SceneTemplateInterface
 
         $this->offer('Learn the colour codes', 'colours');
         $this->offer('Change your main specialty', 'specialties');
+        $this->dossiers->render($this->stage, $this->action);
     }
 
     private function offer(string $title, string $operation, ?int $id = null): void

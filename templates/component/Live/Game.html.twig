@@ -72,6 +72,8 @@
                 {% if this.presenceAvailable(stage) %}
                     <a class="lots-board-link" href="{{ path('lots_player_presence', {character: character.id}) }}">👥 Who's Around</a>
                 {% endif %}
+                {% set unreadMail = this.unreadMail() %}
+                <a class="lots-board-link" href="{{ path('lots_character_mail', {character: character.id}) }}">✉️ Mail{% if unreadMail %} ({{ unreadMail }} unread){% endif %}</a>
                 {% if boardLocation %}
                     <a class="lots-board-link" href="{{ path('lots_comment_board', {character: character.id, location: boardLocation}) }}">💬 {{ this.boardLabel(boardLocation) }}</a>
                 {% endif %}
@@ -82,6 +84,9 @@
             <h2 class="lots-panel-title" id="lots-stats-title">Character</h2>
             <div class="lots-character">
                 <h3>{{ stats.name[1] }}</h3>
+                {% if character.getProperty('lots.emergencyEndorsement') == true %}
+                    <p class="lots-kicker">Emergency Endorsement ready</p>
+                {% endif %}
                 <p>Level {{ stats.level[1] }} · {{ stats.career[1] }}{% if stats.race[1] %} · {{ stats.race[1] }}{% endif %}</p>
             </div>
             <div class="lots-meters">

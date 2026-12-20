@@ -13,6 +13,7 @@ use LotGD2\Game\GameLoop;
 use LotGD2\Game\Campaign\CampaignContent;
 use LotGD2\Game\Commentary\CommentBoard;
 use LotGD2\Game\Presence\PlayerPresence;
+use LotGD2\Game\Social\CharacterMail;
 use LotGD2\Game\Scene\SceneAttachment\SimpleShopAttachment;
 use LotGD2\Game\Handler\HealthHandler;
 use LotGD2\Game\Handler\WealthHandler;
@@ -36,6 +37,7 @@ final class DiscordStageCommand extends Command
         private readonly CampaignContent $campaignContent,
         private readonly CommentBoard $commentBoard,
         private readonly PlayerPresence $presence,
+        private readonly CharacterMail $mail,
     ) {
         parent::__construct();
     }
@@ -47,7 +49,8 @@ final class DiscordStageCommand extends Command
             ->addArgument('choice', InputArgument::OPTIONAL)
             ->addOption('board', null, InputOption::VALUE_REQUIRED)
             ->addOption('post', null, InputOption::VALUE_NONE)
-            ->addOption('presence', null, InputOption::VALUE_NONE);
+            ->addOption('presence', null, InputOption::VALUE_NONE)
+            ->addOption('mail', null, InputOption::VALUE_REQUIRED);
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
@@ -63,6 +66,16 @@ final class DiscordStageCommand extends Command
         $user = $this->em->getRepository(User::class)->findOneBy(['discordId' => $discordId]);
         if (!$user || !in_array('ROLE_USER', $user->getRoles(), true)) {
             return $this->write($output, ['status' => 'unlinked']);
+        }
+
+        $mail = $input->getOption('mail');
+        if ($mail !== null) {
+            if ($id === null || !preg_match('/^(inbox|send|read-[1-9][0-9]{0,9}|older-[1-9][0-9]{0,9})$/D', $mail)) {
+                return Command::INVALID;
+            }
+            $owned = $this->em->getRepository(Character::class)->findOneBy(['id' => (int) $id, 'account' => $user]);
+            return $owned instanceof Character ? $this->mailbox($owned, $mail, $output)
+                : $this->write($output, ['status' => 'unavailable']);
         }
 
         if ($id === null) {
@@ -122,7 +135,9 @@ final class DiscordStageCommand extends Command
             }
             $lines = [];
             foreach ($stage->paragraphs ?? [] as $paragraph) {
-                $lines[] = $this->plain($paragraph->text, ['character' => $character, ...$paragraph->context]);
+                $lines[] = ($paragraph->kwargs['plainText'] ?? false)
+                    ? $paragraph->text
+                    : $this->plain($paragraph->text, ['character' => $character, ...$paragraph->context]);
             }
             $battle = null;
             $web = false;
@@ -188,12 +203,46 @@ final class DiscordStageCommand extends Command
                 'board' => $location,
                 'boardLabel' => CommentBoard::LABELS[$location ?? ''] ?? null,
                 'who' => PlayerPresence::availableAt($stage),
+                'endorsement' => $character->getProperty('lots.emergencyEndorsement', false) === true,
+                'mailUnread' => $this->mail->unread($character),
                 'title' => $stage->title, 'text' => implode("\n", $lines), 'battle' => $battle,
                 'web' => $web, 'stale' => $stale, 'actions' => $buttons,
             ], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
         });
         $output->writeln($json, OutputInterface::OUTPUT_RAW);
         return Command::SUCCESS;
+    }
+
+    private function mailbox(Character $character, string $operation, OutputInterface $output): int
+    {
+        if (str_starts_with($operation, 'read-')) {
+            $id = (int) substr($operation, 5);
+            $message = $this->mail->message($character, $id);
+            if ($message !== null) {
+                $this->mail->markRead($character, $id);
+                return $this->write($output, ['status' => 'mail-message', 'message' => $message]);
+            }
+            return $this->write($output, ['status' => 'mailbox', 'messages' => $this->mail->inbox($character, 8),
+                'error' => 'That note is not available.']);
+        }
+
+        $error = null;
+        $sent = false;
+        if ($operation === 'send') {
+            $fields = json_decode((string) stream_get_contents(STDIN, 8193), true);
+            if (!is_array($fields) || !is_string($fields['recipient'] ?? null)
+                || !is_string($fields['subject'] ?? null) || !is_string($fields['body'] ?? null)) {
+                return Command::INVALID;
+            }
+            $error = $this->mail->send($character, $fields['recipient'], $fields['subject'], $fields['body']);
+            $sent = $error === null;
+        }
+        $before = str_starts_with($operation, 'older-') ? (int) substr($operation, 6) : null;
+        $rows = $this->mail->inbox($character, 9, $before);
+        return $this->write($output, [
+            'status' => 'mailbox', 'messages' => array_slice($rows, 0, 8), 'older' => isset($rows[8]) ? (int) $rows[7]['id'] : null,
+            'unread' => $this->mail->unread($character), 'error' => $error, 'sent' => $sent,
+        ]);
     }
 
     private function write(OutputInterface $output, array $result): int

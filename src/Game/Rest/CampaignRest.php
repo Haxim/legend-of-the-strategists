@@ -18,6 +18,7 @@ use LotGD2\Game\Scene\SceneTemplate\PoliticalInnTemplate;
 use LotGD2\Repository\CharacterRepository;
 use LotGD2\Game\Random\DiceBagInterface;
 use LotGD2\Game\Stage\ActionService;
+use LotGD2\Game\Social\MorningBriefing;
 
 class CampaignRest
 {
@@ -36,6 +37,7 @@ class CampaignRest
         private readonly ActionService $actions,
         private readonly WealthHandler $wealth,
         private readonly CharacterRepository $characters,
+        private readonly ?MorningBriefing $briefing = null,
     ) {
     }
 
@@ -264,6 +266,7 @@ class CampaignRest
             $this->db->update('campaign_sleep', ['raided' => 1, 'raid_loss' => $loss], ['character_id' => $duel['id']]);
             $xp = 5 * $duel['level'];
             $this->stats->addExperience($character, $xp);
+            $this->briefing?->duel($character, $duel['id'], $duel['name'], true, $duel['shelter'] === 'room');
             return "You won the player fight and earned {$xp} experience. Your rival will lose credibility when they wake.";
         }
 
@@ -272,6 +275,7 @@ class CampaignRest
         $this->health->setHealth($character, max(1, $hp - $counter));
         if ($counter >= $hp) {
             $stage->setProperty(self::DUEL, false);
+            $this->briefing?->duel($character, $duel['id'], $duel['name'], false, $duel['shelter'] === 'room');
             return 'Your rival wins. You get away with 1 credibility.';
         }
         $stage->setProperty(self::DUEL, $duel);

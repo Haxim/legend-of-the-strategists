@@ -6,7 +6,9 @@ namespace LotGD2\Game\Scene;
 use LotGD2\Entity\Action;
 use LotGD2\Entity\ActionGroup;
 use LotGD2\Entity\Mapped\Scene;
+use LotGD2\Entity\Paragraph;
 use LotGD2\Game\Campaign\CampaignContent;
+use LotGD2\Game\Campaign\EmergencyEndorsement;
 use LotGD2\Game\Scene\SceneTemplate\ForestDiscoveryTemplate;
 use LotGD2\Game\Scene\SceneTemplate\PoliticalEventTemplate;
 use LotGD2\Entity\Mapped\Stage;
@@ -93,7 +95,17 @@ class SpecialService
         }
 
         // One percent each, before checking the normal political event pool.
-        $destination = match ($this->diceBag->throw(100)) {
+        $roll = $this->diceBag->throw(100);
+        if ($roll === 3 && EmergencyEndorsement::find($stage->owner)) {
+            $stage->addParagraph(new Paragraph(
+                id: 'lots.wilderness.emergencyEndorsement',
+                text: 'A retired organizer slips you their number. “If everything falls apart, call me. Once.” You have an Emergency Endorsement. It will save you from one defeat in the Wilderness.',
+            ));
+            $stage->addAction(ActionGroup::EMPTY, new Action($stage->scene, 'Continue'));
+            return true;
+        }
+
+        $destination = match ($roll) {
             1 => 'flowers',
             2 => 'stalkinghorse',
             default => null,

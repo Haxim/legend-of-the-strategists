@@ -202,6 +202,7 @@ class FightTemplate implements SceneTemplateInterface
             }
             $battleState = $this->battle->start($this->character, $creature, $this->gameStateService);
             $battleState->reserveOpponents = $opponents;
+            $battleState->allowsEmergencyEndorsement = $area === "forest";
             if ($exile) {
                 $battleState->exile = true;
                 $battleState->goodGuy->maxHealth = $health->getMaxSpirit($this->character);

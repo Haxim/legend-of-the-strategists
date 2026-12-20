@@ -43,6 +43,7 @@ final class PoliticalInnTemplateTest extends TestCase
     private StatsHandler $stats;
     private BuffHandler $buffs;
     private int $appleRoll = 5;
+    private int $storyRoll = 3;
 
     protected function setUp(): void
     {
@@ -56,7 +57,7 @@ final class PoliticalInnTemplateTest extends TestCase
         $this->stats = new StatsHandler($logger, $this->createStub(EquipmentHandler::class));
         $this->buffs = new BuffHandler($logger, $dice, $this->createStub(ExpressionService::class));
         $appleDice = $this->createStub(DiceBagInterface::class);
-        $appleDice->method('throw')->willReturnCallback(fn () => $this->appleRoll);
+        $appleDice->method('throw')->willReturnCallback(fn (int $max) => $max === 4 ? $this->storyRoll : $this->appleRoll);
         $pastimes = new InnPastimes($this->wealth, $this->health, $this->stats, $this->buffs, $appleDice);
         $this->inn = new PoliticalInnTemplate($this->content, new CharmHandler($logger), $this->wealth, $dice, $pastimes);
     }
@@ -165,6 +166,31 @@ final class PoliticalInnTemplateTest extends TestCase
         $this->visit('bob-apple');
         self::assertSame(4, $this->wealth->getGold($this->character));
         self::assertSame([], $this->buffs->getBuffs($this->character));
+    }
+
+    public function testChesterStoryTurnIsFreeAndCanOnlyBeEarnedOncePerNewsCycle(): void
+    {
+        $this->storyRoll = 1;
+        $this->health->setTurns($this->character, 9);
+        $this->wealth->setGold($this->character, 5);
+        self::assertContains('Ask for an old campaign story', $this->labels($this->visit()));
+        self::assertStringContainsString('gain one turn', $this->pastime('campaign-story'));
+        self::assertSame(10, $this->health->getTurns($this->character));
+        self::assertSame(5, $this->wealth->getGold($this->character));
+        self::assertStringContainsString('already told you one', $this->pastime('campaign-story'));
+        self::assertSame(10, $this->health->getTurns($this->character));
+
+        $this->character->setProperty(NewDay::LastNewDayProperty, 1);
+        $this->storyRoll = 3;
+        self::assertStringContainsString('short meeting', $this->pastime('campaign-story'));
+        self::assertSame(10, $this->health->getTurns($this->character));
+
+        $this->storyRoll = 1;
+        $this->character->setProperty(NewDay::LastNewDayProperty, 2);
+        $max = $this->health->getMaxTurns($this->character);
+        $this->health->setTurns($this->character, $max);
+        self::assertStringNotContainsString('gain one turn', $this->pastime('campaign-story'));
+        self::assertSame($max, $this->health->getTurns($this->character));
     }
 
     private function pastime(string $operation): string

@@ -114,3 +114,16 @@ At Chester's, two Political Capital buys a permanent point of attack, defense
 or maximum credibility (one drink per campaign, three over the character's
 career). The fundraiser apple barrel costs five money once per news cycle;
 rare apples can improve or worsen defense for up to 12 PvE combat rounds.
+
+### Old campaign stories, endorsements, dossiers and mail
+
+- Ask Chester for an old campaign story once per news cycle. Some stories
+  come with a practical tip or an extra Wilderness turn.
+- An **Emergency Endorsement** is a rare Wilderness discovery. Hold at most
+  one. It is spent automatically to survive one otherwise-fatal Wilderness
+  round, restores a quarter of maximum credibility, and stops auto-fighting.
+  It cannot be used in PvP, Purgatory or the Final Challenge.
+- Chance at the rare Stalkinghorse Tavern sells dossiers about rival
+  characters, limited to public records and equipped tactics.
+- Private character mail stays in the game. The Morning Briefing records
+  notable game results, not private correspondence.

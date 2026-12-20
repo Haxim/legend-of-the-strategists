@@ -59,6 +59,7 @@ function getActionLabel(action) {
   if (action.kind === 'skill') return [action.label || 'Use skill', '✨'];
   const label = action.label?.trim() || 'Continue';
   const normalized = label.toLowerCase();
+  if (normalized === 'mail' || normalized.startsWith('mail (')) return [label, '✉️'];
   if (normalized === "who's around") return [label, '👥'];
   if (Object.hasOwn(locations, normalized)) return locations[normalized];
   if (/^(sleep|go to sleep)/.test(normalized)) return [label, '💤'];
@@ -133,7 +134,10 @@ export function view(stage, requestedPage, characterId, gameUrl) {
   };
   const disabled = kind => button('unavailable-' + kind, kind === 'attack' ? 'Attack' : 'Flee', kind === 'attack' ? '⚔️' : '🏃').setDisabled(true);
   const presence = stage.who === true && !combat;
-  const actions = presence ? [...stage.actions, {key:'who', label:"Who's Around"}] : stage.actions;
+  const actions = presence
+    ? [...stage.actions, {key:'who', label:"Who's Around"},
+      {key:'mail', label:stage.mailUnread ? 'Mail (' + stage.mailUnread + ')' : 'Mail'}]
+    : stage.actions;
   const actionGrid = actionRowsFor(actions, combat, actionButton, disabled);
   const pinned = combat ? actionGrid.shift() : null;
   const pageSize = actionRows - (pinned ? 1 : 0);
@@ -160,6 +164,8 @@ export function view(stage, requestedPage, characterId, gameUrl) {
   const notes = [
     readable(stage.text, battle ? 1100 : 2700),
     battle && '🎯 **' + readable(battle.name, 110) + '** · Lv ' + battle.level + ' · ' + battle.hp + '/' + battle.max + (stage.exile ? ' relevance' : ' credibility'),
+    stage.endorsement && '🗳️ Emergency Endorsement ready.',
+    stage.mailUnread > 0 && '✉️ ' + stage.mailUnread + ' unread in-game ' + (stage.mailUnread === 1 ? 'note' : 'notes') + '.',
     stage.stale && 'That choice expired. The current scene is shown.',
     stage.web && (needsWeb && nav.components.length === 5 && stage.board && pages > 1
       ? 'Some controls are available in the [web game](' + gameUrl + ').'
@@ -182,6 +188,37 @@ export function view(stage, requestedPage, characterId, gameUrl) {
   );
 
   return {content: null, embeds: [embed], components: rows, allowedMentions: {parse: []}};
+}
+
+export function mailboxView(result, characterId) {
+  const prefix = 'lots:' + characterId + ':mail';
+  const button = (op, label, icon) => makeButton(prefix + op, label, icon);
+  const head = new ActionRowBuilder().addComponents(button('compose', 'Write note', '✍️'),
+    button('', 'Newest', '🔄'), makeButton('lots:' + characterId + ':p0', 'Back to game', '↩️'));
+  if (result.older) head.addComponents(button('older' + result.older, 'Older notes', '▶️'));
+  const rows = [head];
+  const lines = [];
+  const buttons = [];
+  for (const [index, message] of result.messages.slice(0, 8).entries()) {
+    const ordinal = index + 1;
+    lines.push(ordinal + '. ' + (message.read_at == null ? '🔵 ' : '') +
+      '**' + readable(message.subject, 85) + '** · ' + readable(Number(message.system_message) === 1 ? 'System notification' : message.sender_name, 55));
+    buttons.push(button('read' + message.id, 'Read ' + ordinal, '✉️'));
+  }
+  for (let i = 0; i < buttons.length; i += 4) rows.push(new ActionRowBuilder().addComponents(buttons.slice(i, i + 4)));
+  const description = [result.error && readable(result.error, 180), result.sent && 'Note sent.',
+    lines.length ? lines.join('\n') : 'No notes on this page.'].filter(Boolean).join('\n\n');
+  const embed = new EmbedBuilder().setColor(brandOrange)
+    .setTitle('✉️ Character Mail' + (result.unread ? ' · ' + result.unread + ' unread' : '')).setDescription(description);
+  return {content: null, embeds: [embed], components: rows, allowedMentions: {parse: []}};
+}
+
+export function mailMessageView(result, characterId) {
+  const message = result.message;
+  const embed = new EmbedBuilder().setColor(brandOrange).setTitle(readable(message.subject, 200))
+    .setDescription('From **' + readable(Number(message.system_message) === 1 ? 'System notification' : message.sender_name, 75) + '**\n\n' + readable(message.body, 3600));
+  const row = new ActionRowBuilder().addComponents(makeButton('lots:' + characterId + ':mail', 'Back to inbox', '↩️'));
+  return {content: null, embeds:[embed], components:[row], allowedMentions:{parse:[]}};
 }
 
 export function presenceView(result, characterId) {

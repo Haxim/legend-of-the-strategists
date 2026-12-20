@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {view, allowed, roster, boardView, presenceView} from './view.mjs';
+import {view, allowed, roster, boardView, presenceView, mailboxView, mailMessageView} from './view.mjs';
 
 const state = {text: '@everyone '.repeat(600), battle: null, name: 'Player', title: 'Forest', actions: []};
 const rowsOf = message => message.components.map(row => row.toJSON().components);
@@ -188,4 +188,16 @@ test('only the three local board payloads add an identified board button', () =>
     const rows = rowsOf(view({...state, scene, board:null, who:scene === 'village'}, 0, 42)).flat();
     assert.ok(rows.every(button => !button.custom_id?.startsWith('lots:42:b')));
   }
+});
+
+test('private mail views escape formatting, suppress mentions, and support older notes', () => {
+  const inbox = mailboxView({messages:[{id:91, sender_name:'@everyone', subject:'**note**', read_at:null}], older:4, unread:1}, 42);
+  const buttons = rowsOf(inbox).flat();
+  assert.ok(buttons.some(button => button.custom_id === 'lots:42:mailread91'));
+  assert.ok(buttons.some(button => button.custom_id === 'lots:42:mailolder4'));
+  assert.deepEqual(inbox.allowedMentions.parse, []);
+  assert.ok(inbox.embeds[0].toJSON().description.includes('\\*\\*note\\*\\*'));
+  const message = mailMessageView({message:{sender_name:'x', body:'@everyone', subject:'Subject', system_message:1}}, 42);
+  assert.match(message.embeds[0].toJSON().description, /System notification/);
+  assert.deepEqual(message.allowedMentions.parse, []);
 });
