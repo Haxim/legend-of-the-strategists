@@ -20,7 +20,7 @@ final class CommentBoardTest extends TestCase
     {
         $db = $this->createMock(Connection::class);
         $db->expects($this->once())->method('fetchAllAssociative')->with($this->stringContains('LIMIT 8'), ['forest'])
-            ->willReturn([['body' => '^2Hello', 'created_at' => '2026-12-19 17:00:00', 'name' => 'Alex']]);
+            ->willReturn([['body' => '`2Hello', 'created_at' => '2026-12-19 17:00:00', 'name' => 'Alex']]);
         $board = new CommentBoard($db);
         $scene = new Scene();
         $scene->setProperty('lots.location', 'forest');
@@ -37,9 +37,9 @@ final class CommentBoardTest extends TestCase
         $db->method('transactional')->willReturnCallback(static fn ($run) => $run());
         $db->method('fetchOne')->willReturnOnConsecutiveCalls(7, null);
         $db->expects($this->once())->method('insert')->with('scene_comment', $this->callback(static fn (array $values) =>
-            $values['author_id'] === 7 && $values['location'] === 'forest' && $values['body'] === '^2Hello',
+            $values['author_id'] === 7 && $values['location'] === 'forest' && $values['body'] === '`2Hello',
         ))->willReturn(1);
-        $this->assertNull((new CommentBoard($db))->post($this->character(), 'forest', ' ^2Hello '));
+        $this->assertNull((new CommentBoard($db))->post($this->character(), 'forest', ' `2Hello '));
     }
 
     public function testPostingDoesNotAcceptEmptyOrRapidRepeatMessages(): void
@@ -51,7 +51,7 @@ final class CommentBoardTest extends TestCase
         $board = new CommentBoard($db);
         $character = $this->character();
 
-        $this->assertSame('Write something before posting.', $board->post($character, 'forest', '^2 ^0'));
+        $this->assertSame('Write something before posting.', $board->post($character, 'forest', '`2 `0'));
         $this->assertSame('Wait 15 seconds between posts.', $board->post($character, 'forest', 'Hello again'));
     }
 

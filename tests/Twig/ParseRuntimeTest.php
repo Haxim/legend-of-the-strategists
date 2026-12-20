@@ -73,8 +73,8 @@ class ParseRuntimeTest extends TestCase
     }
     public function testClassicColoursRenderWithoutTreatingUserTextAsMarkup(): void
     {
-        $result = $this->createParseRuntime()->parsePart('<p>^4red ^0&amp; &lt;b&gt;literal&lt;/b&gt;</p>', []);
+        $result = $this->createParseRuntime()->parsePart('<p>`4red `0^2 &amp; &lt;b&gt;literal&lt;/b&gt;</p>', []);
         $this->assertStringContainsString('<span class="lots-colour-red">red </span>', $result);
-        $this->assertStringContainsString('&amp; &lt;b&gt;literal&lt;/b&gt;', $result);
+        $this->assertStringContainsString('^2 &amp; &lt;b&gt;literal&lt;/b&gt;', $result);
     }
 }

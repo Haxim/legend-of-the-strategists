@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace LotGD2\Game\Commentary;
 
-/** LoGD's classic colour alphabet. Caret is a second prefix; doubling either prefix quotes it. */
+/** LoGD's classic backtick colour codes. A doubled backtick is literal. */
 final class ClassicColour
 {
     private const array COLOURS = [
@@ -29,7 +29,7 @@ final class ClassicColour
         for ($i = 0; $i < $length; ++$i) {
             $char = $text[$i];
             $next = $text[$i + 1] ?? '';
-            if ($char === '^' || $char === chr(96)) {
+            if ($char === '`') {
                 if ($char === $next) {
                     $buffer .= $char;
                     ++$i;

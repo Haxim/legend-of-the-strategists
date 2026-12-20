@@ -81,7 +81,7 @@ Docker Compose installations can use `./game/discord/lots up -d --build discord`
 
 ### Local comment boards
 
-The Political District, Political Wilderness and Chester’s have separate comment boards shared by web and Discord players. The Discord board opens privately from the utility row, but the posts themselves are visible to players visiting that location. Use `^4` for red, `^2` for green, and `^0` to reset; the original LoGD backtick prefix also works. Discord embeds show plain text. Double a prefix to type it literally.
+The Political District, Political Wilderness and Chester’s have separate comment boards shared by web and Discord players. The Discord board opens privately from the utility row, but the posts themselves are visible to players visiting that location. Use `` `4 `` for red, `` `2 `` for green, and `` `0 `` to reset. Discord embeds show plain text. Type two backticks for a literal backtick.
 
 Update an existing deployment with normal Doctrine migrations (no fixture reload) before enabling the new boards. Rebuild the Discord bot from the new checkout so it picks up the controls:
 

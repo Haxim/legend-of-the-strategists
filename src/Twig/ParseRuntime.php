@@ -158,7 +158,7 @@ class ParseRuntime implements RuntimeExtensionInterface
                 continue;
             }
             $text = (string) $child->nodeValue;
-            if (!str_contains($text, '^') && !str_contains($text, chr(96))) {
+            if (!str_contains($text, '`')) {
                 continue;
             }
             $fragment = $document->createDocumentFragment();
