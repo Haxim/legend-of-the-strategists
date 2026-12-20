@@ -81,7 +81,7 @@ class Game extends AbstractController
             "level" => ["Level", $this->character->level],
             "experience" => ["Experience", $this->handlerRegistry->get(StatsHandler::class)->getExperience($this->character), $this->handlerRegistry->get(StatsHandler::class)->getRequiredExperience($this->character)],
             "turns" => $exile === null ? ["Turns", $health->getTurns($this->character), $health->getMaxTurns($this->character)]
-                : ["Press Hits", $exile['turns'], $exile['turnMax']],
+                : ["Comeback Efforts", $exile['turns'], $exile['turnMax']],
             "health" => $exile === null ? ["Credibility", $health->getHealth($this->character), $health->getMaxHealth($this->character)]
                 : ["Relevance", $exile['hp'], $exile['max']],
             ["Stats"],

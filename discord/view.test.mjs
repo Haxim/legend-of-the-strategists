@@ -168,12 +168,12 @@ test('a new day without a current scene still presents Continue', () => {
   assert.ok(rowsOf(message).flat().some(button => button.label === 'Continue'));
 });
 
-test('political exile shows Relevance and remaining Press Hits', () => {
+test('political exile shows Relevance and remaining Comeback Efforts', () => {
   const message = view({...state, text:'', exile:true, hp:58, max:60, turns:9, scene:'graveyard',
     battle:{name:'Rival', level:1, hp:52, max:55, messages:[]}}, 0, 42);
   const embed = message.embeds[0].toJSON();
   assert.match(embed.description, /52\/55 relevance/);
   assert.equal(embed.fields.find(field => field.name === '📣 Relevance').value, '**58/60**');
-  assert.equal(embed.fields.find(field => field.name === '🎙️ Press Hits').value, '**9**');
+  assert.equal(embed.fields.find(field => field.name === '⏳ Comeback Efforts').value, '**9**');
   assert.ok(embed.fields.every(field => !/exile turns/i.test(field.name)));
 });

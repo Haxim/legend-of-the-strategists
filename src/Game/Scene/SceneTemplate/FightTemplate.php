@@ -140,7 +140,7 @@ class FightTemplate implements SceneTemplateInterface
                     id: "lotgd2.paragraph.fightTemplate.tooTired",
                     text: $exile
                         ? ($health->getExileTurns($this->character) <= 0
-                            ? "You’re out of press hits this news cycle. Make a comeback if you can, or wait for the next cycle."
+                            ? "You’re out of comeback efforts this news cycle. Make a comeback if you can, or wait for the next cycle."
                             : self::ExileExhaustedText)
                         : ($battleText["no_turns"] ?? "You are too tired to search the forest any longer today. Perhaps tomorrow you will have more energy."),
                 )
