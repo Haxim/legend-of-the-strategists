@@ -102,7 +102,7 @@ class BattleState
         if ($this->goodGuy instanceof CurrentCharacterFighter) {
             $health = $handlerRegistry->get(HealthHandler::class);
             if ($this->exile) {
-                $this->character->setProperty("lots.exileHealth", $this->goodGuy->health);
+                $health->setSpirit($this->character, $this->goodGuy->health ?? 0);
             } else {
                 $health->setHealth($this->character, $this->goodGuy->health);
             }

@@ -174,12 +174,14 @@ final class DiscordStageCommand extends Command
                     'reference' => $action->reference,
                 ];
             }
+            $exile = $this->health->getExileMeters($stage);
             return json_encode([
                 'status' => 'stage', 'name' => $character->name, 'level' => $character->level,
-                'hp' => $this->health->getHealth($character), 'max' => $this->health->getMaxHealth($character),
+                'hp' => $exile['hp'] ?? $this->health->getHealth($character), 'max' => $exile['max'] ?? $this->health->getMaxHealth($character),
+                'exile' => $exile !== null,
                 'career' => $this->campaignContent->careerTitle($character),
                 'wins' => $this->campaignContent->victories($character),
-                'turns' => $this->health->getTurns($character), 'gold' => $this->wealth->getGold($character),
+                'turns' => $exile['turns'] ?? $this->health->getTurns($character), 'gold' => $this->wealth->getGold($character),
                 'scene' => $stage->scene?->properties['lots.location'] ?? null,
                 'board' => $this->commentBoard->location($stage),
                 'title' => $stage->title, 'text' => implode("\n", $lines), 'battle' => $battle,

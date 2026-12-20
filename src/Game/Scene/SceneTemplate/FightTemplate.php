@@ -78,6 +78,7 @@ class FightTemplate implements SceneTemplateInterface
 
         match($op) {
             "search" => $this->searchAction(),
+            "restore-spirit" => $this->restoreSpiritAction(),
             default => $this->defaultAction(),
         };
     }
@@ -126,18 +127,19 @@ class FightTemplate implements SceneTemplateInterface
         $battleText = $themed ? $this->campaignContent->table("world.json")["battle_text"] : [];
         $exile = $area === "graveyard";
         $health = $this->handlerRegistry->get(HealthHandler::class);
-        $exileMax = 50 + 10 * $this->character->level + ($themed ? $this->campaignContent->victories($this->character) * 2 : 0);
         if ($health->isAlive($this->character) === $exile) {
             $this->defaultAction();
             return;
         }
-        if (($exile ? $this->character->getProperty("lots.exileTurns", 10) : $health->getTurns($this->character)) <= 0
-            || ($exile && $this->character->getProperty("lots.exileHealth", $exileMax) <= 0)) {
+        if (($exile ? $health->getExileTurns($this->character) : $health->getTurns($this->character)) <= 0
+            || ($exile && $health->getSpirit($this->character) <= 0)) {
             $this->defaultAction();
             $this->stage->paragraphs = [
                 new Paragraph(
                     id: "lotgd2.paragraph.fightTemplate.tooTired",
-                    text: $battleText["no_turns"] ?? "You are too tired to search the forest any longer today. Perhaps tomorrow you will have more energy.",
+                    text: $exile
+                        ? "You are out of spirit or exile turns. If you cannot restore your spirit or make a comeback, wait for the next news cycle."
+                        : ($battleText["no_turns"] ?? "You are too tired to search the forest any longer today. Perhaps tomorrow you will have more energy."),
                 )
             ];
 
@@ -187,7 +189,7 @@ class FightTemplate implements SceneTemplateInterface
 
         if ($attachment) {
             if ($exile) {
-                $this->character->setProperty("lots.exileTurns", $this->character->getProperty("lots.exileTurns", 10) - 1);
+                $health->spendExileTurn($this->character);
             } else {
                 $health->decrementTurns($this->character);
             }
@@ -195,8 +197,9 @@ class FightTemplate implements SceneTemplateInterface
             $battleState->reserveOpponents = $opponents;
             if ($exile) {
                 $battleState->exile = true;
-                $battleState->goodGuy->maxHealth = $exileMax;
-                $battleState->goodGuy->health = $this->character->getProperty("lots.exileHealth", $exileMax);
+                $battleState->goodGuy->maxHealth = $health->getMaxSpirit($this->character);
+                $battleState->goodGuy->health = $health->getSpirit($this->character);
+                [$battleState->goodGuy->attack, $battleState->goodGuy->defense] = $this->campaignContent->exileCombatStats($this->character);
             }
 
             $this->stage->addAttachment($attachment, data: [
@@ -248,7 +251,9 @@ class FightTemplate implements SceneTemplateInterface
         Character $character,
     ): void {
         $exile = ($scene->properties["lots.location"] ?? null) === "graveyard";
-        if ($this->handlerRegistry->get(HealthHandler::class)->isAlive($character) !== $exile) {
+        $health = $this->handlerRegistry->get(HealthHandler::class);
+        if ($health->isAlive($character) !== $exile
+            && (!$exile || ($health->getExileTurns($character) > 0 && $health->getSpirit($character) > 0))) {
             $actionGroup = new ActionGroup(self::ActionGroupSearch, $scene->title);
 
             $actionGroup->addAction(
@@ -292,6 +297,16 @@ class FightTemplate implements SceneTemplateInterface
             $stage->addActionGroup($actionGroup);
         }
 
+        if ($exile && !$health->isAlive($character)) {
+            $cost = $this->spiritRecoveryCost($health, $character);
+            $support = (int) $character->getProperty(PoliticalWorldTemplate::FAVOUR, 0);
+            if ($cost > 0 && $health->getExileTurns($character) > 0
+                && $support >= $cost && $support < PoliticalWorldTemplate::COMEBACK_COST) {
+                $stage->addAction(ActionGroup::EMPTY,
+                    new Action($scene, "Restore spirit ({$cost} comeback support)", ["op" => "restore-spirit"]));
+            }
+        }
+
         if ($this->security->isGranted("ROLE_CHEATS_ENABLED")) {
             $cheatsGroup = new ActionGroup("lotgd2.actionGroup.fightTemplate.cheats", "Cheats");
             $cheatsGroup->setActions([
@@ -310,6 +325,30 @@ class FightTemplate implements SceneTemplateInterface
 
             $stage->addActionGroup($cheatsGroup);
         }
+    }
+
+    private function restoreSpiritAction(): void
+    {
+        $health = $this->handlerRegistry->get(HealthHandler::class);
+        if ($this->scene->getProperty('lots.location') === 'graveyard' && !$health->isAlive($this->character)) {
+            $cost = $this->spiritRecoveryCost($health, $this->character);
+            $support = (int) $this->character->getProperty(PoliticalWorldTemplate::FAVOUR, 0);
+            if ($cost > 0 && $health->getExileTurns($this->character) > 0
+                && $support >= $cost && $support < PoliticalWorldTemplate::COMEBACK_COST) {
+                $this->character->setProperty(PoliticalWorldTemplate::FAVOUR, $support - $cost);
+                $health->setSpirit($this->character, $health->getMaxSpirit($this->character));
+                $this->stage->addParagraph(new Paragraph(id: 'lots.exile.restore',
+                    text: "Your spirit is restored. You spent {$cost} comeback support and remain in political exile."));
+            }
+        }
+        $this->defaultAction();
+    }
+
+    private function spiritRecoveryCost(HealthHandler $health, Character $character): int
+    {
+        $max = $health->getMaxSpirit($character);
+        $missing = $max - $health->getSpirit($character);
+        return $missing > 0 ? max(1, (int) round(10 * $missing / $max)) : 0;
     }
 
     /**

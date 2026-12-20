@@ -6,6 +6,7 @@ namespace LotGD2\Game\Handler;
 use LotGD2\Attribute\PropertyHandler;
 use LotGD2\Entity\AlertParagraph;
 use LotGD2\Entity\Mapped\Character;
+use LotGD2\Entity\Mapped\Stage;
 use LotGD2\Entity\Paragraph;
 use LotGD2\Event\CharacterChangeEvent;
 use LotGD2\Event\FormExtensionEvent;
@@ -33,6 +34,9 @@ readonly class HealthHandler
     const string Resurrections = "resurrections";
     const string Age = "age";
     const string Turns = "turns";
+    public const int ExileTurnLimit = 10;
+    private const string ExileHealth = "lots.exileHealth";
+    private const string ExileTurns = "lots.exileTurns";
 
     const string DefaultTurnsGameSetting = "lotgd2_gameSetting_defaultTurns";
 
@@ -105,6 +109,44 @@ readonly class HealthHandler
     public function isAlive(Character $character): bool
     {
         return $this->getHealth($character) > 0;
+    }
+
+    public function getMaxSpirit(Character $character): int
+    {
+        return 50 + 10 * $character->level + 2 * max(0, (int) $character->getProperty(DragonCounterHandler::CounterPropertyName, 0));
+    }
+
+    public function getSpirit(Character $character): int
+    {
+        $max = $this->getMaxSpirit($character);
+        return max(0, min($max, (int) $character->getProperty(self::ExileHealth, $max)));
+    }
+
+    public function setSpirit(Character $character, int $spirit): void
+    {
+        $character->setProperty(self::ExileHealth, max(0, min($this->getMaxSpirit($character), $spirit)));
+    }
+
+    public function getExileTurns(Character $character): int
+    {
+        return max(0, (int) $character->getProperty(self::ExileTurns, self::ExileTurnLimit));
+    }
+
+    public function spendExileTurn(Character $character): void
+    {
+        $character->setProperty(self::ExileTurns, max(0, $this->getExileTurns($character) - 1));
+    }
+
+    /** @return array{hp:int, max:int, turns:int, turnMax:int}|null */
+    public function getExileMeters(Stage $stage): ?array
+    {
+        $character = $stage->owner;
+        if ($stage->scene?->getProperty('lots.location') !== 'graveyard' || $this->isAlive($character)) {
+            return null;
+        }
+
+        return ['hp' => $this->getSpirit($character), 'max' => $this->getMaxSpirit($character),
+            'turns' => $this->getExileTurns($character), 'turnMax' => self::ExileTurnLimit];
     }
 
     public function getResurrections(Character $character): int
@@ -186,8 +228,8 @@ readonly class HealthHandler
             context: ["age" => $this->getAge($event->character)]
         ));
 
-        $event->character->setProperty("lots.exileTurns", 10);
-        $event->character->setProperty("lots.exileHealth", null);
+        $event->character->setProperty(self::ExileTurns, self::ExileTurnLimit);
+        $event->character->setProperty(self::ExileHealth, null);
 
         // Reset turns
         $this->setTurns(character: $event->character);

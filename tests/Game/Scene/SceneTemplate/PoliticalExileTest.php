@@ -1,0 +1,158 @@
+<?php
+declare(strict_types=1);
+
+namespace LotGD2\Tests\Game\Scene\SceneTemplate;
+
+use Doctrine\DBAL\Platforms\SqlitePlatform;
+use Doctrine\DBAL\Types\Type;
+use Doctrine\ORM\EntityManagerInterface;
+use LotGD2\Entity\Action;
+use LotGD2\Entity\ActionGroup;
+use LotGD2\Entity\Battle\BattleState;
+use LotGD2\Entity\Mapped\Attachment;
+use LotGD2\Entity\Mapped\Character;
+use LotGD2\Entity\Mapped\Scene;
+use LotGD2\Entity\Mapped\Stage;
+use LotGD2\Event\StageChangeEvent;
+use LotGD2\Game\Battle\Battle;
+use LotGD2\Game\Battle\BattleStateStatusEnum;
+use LotGD2\Game\Battle\BattleTurn;
+use LotGD2\Game\Campaign\CampaignContent;
+use LotGD2\Game\ExpressionService;
+use LotGD2\Game\GameStateService;
+use LotGD2\Game\Handler\BuffHandler;
+use LotGD2\Game\Handler\DragonCounterHandler;
+use LotGD2\Game\Handler\EquipmentHandler;
+use LotGD2\Game\Handler\HandlerRegistry;
+use LotGD2\Game\Handler\HealthHandler;
+use LotGD2\Game\Handler\StatsHandler;
+use LotGD2\Game\Random\DiceBag;
+use LotGD2\Game\Random\DiceBagInterface;
+use LotGD2\Game\Scene\SceneAttachment\BattleAttachment;
+use LotGD2\Game\Scene\SceneRenderer;
+use LotGD2\Game\Scene\SceneTemplate\FightTemplate;
+use LotGD2\Game\Scene\SceneTemplate\PoliticalWorldTemplate;
+use LotGD2\Game\Scene\SpecialService;
+use LotGD2\Game\Stage\ActionService;
+use LotGD2\Repository\AttachmentRepository;
+use LotGD2\Repository\CreatureRepository;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Psr\Log\NullLogger;
+use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\EventDispatcher\EventDispatcher;
+use Symfony\Component\Serializer\Normalizer\ObjectNormalizer;
+
+final class PoliticalExileTest extends KernelTestCase
+{
+    private HealthHandler $health;
+    private FightTemplate $fight;
+    private Battle $battle;
+    private Stage $stage;
+    private Scene $scene;
+    private ActionService $actions;
+
+    protected function setUp(): void
+    {
+        $game = $this->createStub(GameStateService::class);
+        $logger = new NullLogger();
+        $dice = new DiceBag(19);
+        // Defender survives a real hit: outgoing 4-1, incoming 2-0.
+        $damageDice = $this->createStub(DiceBagInterface::class);
+        $damageDice->method('pseudoBell')->willReturnOnConsecutiveCalls(4, 1, 2, 0);
+        $dispatcher = new EventDispatcher();
+        $handlers = new HandlerRegistry();
+        $this->health = new HealthHandler($game, $logger);
+        $equipment = $this->createStub(EquipmentHandler::class);
+        $handlers->addHandler(HealthHandler::class, $this->health);
+        $handlers->addHandler(EquipmentHandler::class, $equipment);
+        $handlers->addHandler(StatsHandler::class, new StatsHandler($logger, $equipment));
+        $handlers->addHandler(DragonCounterHandler::class, $this->createStub(DragonCounterHandler::class));
+        $handlers->addHandler(BuffHandler::class, new BuffHandler($logger, $dice, new ExpressionService($logger, $handlers)));
+        $this->actions = new ActionService();
+        $attachments = $this->createStub(AttachmentRepository::class);
+        $attachments->method('__call')->willReturn(new Attachment('Battle', BattleAttachment::class));
+        $this->battle = new Battle($logger, null, $dispatcher, new ObjectNormalizer(),
+            new BattleTurn($damageDice, $logger), $this->createStub(SceneRenderer::class),
+            $this->actions, $attachments, $dice, $handlers);
+        $this->fight = new FightTemplate($this->createStub(Security::class), $logger, $dispatcher, $attachments,
+            $dice, $this->createStub(CreatureRepository::class), $this->battle, $handlers,
+            $this->createStub(SpecialService::class), $game, new CampaignContent($handlers, $dice));
+        $this->scene = new Scene(title: 'Political Purgatory', templateConfig: [
+            'specialChance' => 0, 'searchFightAction' => 'Find a rival',
+        ], templateClass: FightTemplate::class);
+        $this->scene->setProperty('lots.location', 'graveyard');
+        $character = new Character(name: 'Rookie', level: 1, properties: ['health' => 0, 'turns' => 17]);
+        $this->stage = new Stage(owner: $character, scene: $this->scene);
+        $character->stage = $this->stage;
+        $this->actions->resetActionGroups($this->stage);
+    }
+
+    public function testLevelOneStartsAtSixtySpiritAndSurvivesARealRoundAfterPersistence(): void
+    {
+        self::assertSame(['hp' => 60, 'max' => 60, 'turns' => 10, 'turnMax' => 10], $this->health->getExileMeters($this->stage));
+        $this->useAction('search');
+        $attack = $this->actions->getActionById($this->stage, Battle::FightActionAttack);
+        self::assertInstanceOf(Action::class, $attack);
+        self::bootKernel();
+        // The action and stage payload are JSON documents in the real database.
+        self::getContainer()->get(EntityManagerInterface::class)->getConnection();
+        $type = Type::getType('json_document');
+        $platform = new SqlitePlatform();
+        $attack = $type->convertToPHPValue($type->convertToDatabaseValue([$attack], $platform), $platform)[0];
+        $battle = $attack->getParameter('battleState');
+        self::assertInstanceOf(BattleState::class, $battle);
+        self::assertTrue($battle->exile);
+        self::assertSame(60, $battle->goodGuy->health);
+        self::assertSame(60, $battle->goodGuy->maxHealth);
+        self::assertSame(4, $battle->goodGuy->attack);
+        self::assertSame(4, $battle->goodGuy->defense);
+        self::assertSame(2, $battle->badGuy->defense);
+        self::assertSame(9, $this->health->getExileTurns($this->stage->owner));
+
+        $attack->setParameter('surprise', false);
+        $this->battle->onBeforeSameSceneChange(new StageChangeEvent($this->stage, $attack, $this->scene));
+        self::assertSame(BattleStateStatusEnum::Undecided, $battle->result);
+        self::assertSame(58, $battle->goodGuy->health);
+        self::assertSame(['hp' => 58, 'max' => 60, 'turns' => 9, 'turnMax' => 10], $this->health->getExileMeters($this->stage));
+        self::assertSame(0, $this->health->getHealth($this->stage->owner));
+        self::assertSame(17, $this->health->getTurns($this->stage->owner));
+    }
+
+    public function testExhaustedSpiritCanBeRestoredWithoutResurrectionUsingEarnedSupport(): void
+    {
+        $character = $this->stage->owner;
+        $this->health->setSpirit($character, 0);
+        $character->setProperty(PoliticalWorldTemplate::FAVOUR, 12);
+        $this->useAction();
+        self::assertArrayNotHasKey(FightTemplate::ActionGroupSearch, $this->stage->actionGroups);
+        $actions = $this->stage->actionGroups[ActionGroup::EMPTY]->getActions();
+        self::assertNotNull(array_find($actions, static fn (Action $action): bool => $action->getParameter('op') === 'restore-spirit'));
+
+        $this->useAction('restore-spirit');
+        self::assertSame(60, $this->health->getSpirit($character));
+        self::assertSame(0, $this->health->getHealth($character));
+        self::assertSame(2, $character->getProperty(PoliticalWorldTemplate::FAVOUR));
+        self::assertSame(10, $this->health->getExileTurns($character));
+        self::assertArrayHasKey(FightTemplate::ActionGroupSearch, $this->stage->actionGroups);
+    }
+
+    public function testLivingScenesDoNotExposeSpiritAndCannotRedeemSupport(): void
+    {
+        $this->scene->setProperty('lots.location', 'forest');
+        $this->stage->owner->setProperty(PoliticalWorldTemplate::FAVOUR, 12);
+        $this->health->setSpirit($this->stage->owner, 0);
+        self::assertNull($this->health->getExileMeters($this->stage));
+
+        $this->useAction('restore-spirit');
+        self::assertSame(0, $this->health->getSpirit($this->stage->owner));
+        self::assertSame(12, $this->stage->owner->getProperty(PoliticalWorldTemplate::FAVOUR));
+    }
+
+    private function useAction(?string $operation = null): void
+    {
+        $this->actions->resetActionGroups($this->stage);
+        $action = new Action($this->scene, parameters: ['op' => $operation]);
+        $this->fight->setSceneChangeParameter($this->stage, $action, $this->scene);
+        $this->fight->onSceneChange();
+    }
+}

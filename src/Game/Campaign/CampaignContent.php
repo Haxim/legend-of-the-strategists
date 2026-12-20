@@ -8,6 +8,7 @@ use LotGD2\Entity\Mapped\Character;
 use LotGD2\Game\Handler\DragonCounterHandler;
 use LotGD2\Game\Handler\HandlerRegistry;
 use LotGD2\Game\Handler\HealthHandler;
+use LotGD2\Game\Handler\StatsHandler;
 use LotGD2\Game\Random\DiceBagInterface;
 
 final class CampaignContent
@@ -87,10 +88,10 @@ final class CampaignContent
         }
         if ($area === 'graveyard') {
             $row = $this->dice->pick($pool)[0];
-            $stats = $this->handlers->get(\LotGD2\Game\Handler\StatsHandler::class);
+            [$attack, $defense] = $this->exileCombatStats($character);
             $range = max(2, (int) ceil($level / 1.5 + 1.5 * sqrt($victories)));
-            $row['attack'] = max(2, $stats->getTotalAttack($character) - $this->dice->pseudoBell(2, $range));
-            $row['defence'] = max(2, $stats->getTotalDefense($character) - $this->dice->pseudoBell(2, $range));
+            $row['attack'] = max(2, $attack - $this->dice->pseudoBell(2, $range));
+            $row['defence'] = max(2, $defense - $this->dice->pseudoBell(2, $range));
             $row['credibility'] = $level * 5 + 50 + 2 * $victories;
             $row['level'] = $level;
             return [$this->fighter($row)];
@@ -131,6 +132,16 @@ final class CampaignContent
             $group[] = $this->fighter($row, $bonus);
         }
         return $group;
+    }
+
+    /** @return array{int,int} */
+    public function exileCombatStats(Character $character): array
+    {
+        // A newly exiled campaigner should not face the opponent's stat floor
+        // with only their 1/1 starter stats. Apply this only to spirit combat.
+        $stats = $this->handlers->get(StatsHandler::class);
+        $minimum = 4 + intdiv(max(0, $character->level - 1), 2);
+        return [max($minimum, $stats->getTotalAttack($character)), max($minimum, $stats->getTotalDefense($character))];
     }
 
     public function mentor(Character $character): ?Fighter
