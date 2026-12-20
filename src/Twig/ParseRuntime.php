@@ -54,6 +54,8 @@ class ParseRuntime implements RuntimeExtensionInterface
         bool $useParagraphs = true,
     ): string {
         $text = $this->normalizeLineBreaks($text);
+        // Older saved encounter and training stages used this unsupported highlight notation.
+        $text = str_replace('<.{{ badGuy.name }}.>', '<l:highlight>{{ badGuy.name }}</l:highlight>', $text);
         $context = [... $this->contextManager->getDefaultContext(), ... $context];
 
         $textParts = explode("\n", $text);

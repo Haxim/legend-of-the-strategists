@@ -129,8 +129,8 @@
     }
   ],
   "battle_text": {
-    "intro": "You encounter {{ badGuy.name }}, who is relying on {{ badGuy.weapon }}.",
-    "surprised": "{{ badGuy.name }} catches you off guard with {{ badGuy.weapon }}.",
+    "intro": "You encounter <l:highlight>{{ badGuy.name }}</l:highlight>{% if badGuy.weapon %}, who is relying on {{ badGuy.weapon }}{% endif %}.",
+    "surprised": "<l:highlight>{{ badGuy.name }}</l:highlight> catches you off guard{% if badGuy.weapon %} with {{ badGuy.weapon }}{% endif %}.",
     "attack": "Attack",
     "flee": "Withdraw from the encounter",
     "win": "You have won the political encounter.",

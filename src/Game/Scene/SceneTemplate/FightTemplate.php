@@ -222,7 +222,10 @@ class FightTemplate implements SceneTemplateInterface
                 new Paragraph(
                     id: "lotgd2.paragraph.fightTemplate.encounter",
                     text: $battleText[$surprised ? "surprised" : "intro"] ?? "You encounter {{ badGuy.name }}.",
-                    context: ["badGuy" => $battleState->badGuy],
+                    context: ["badGuy" => [
+                        "name" => $battleState->badGuy->name,
+                        "weapon" => $battleState->badGuy->weapon,
+                    ]],
                 ),
             ];
             if ($opponents) {

@@ -71,6 +71,15 @@ class ParseRuntimeTest extends TestCase
 
         $this->assertSame($expected, $runtime->parsePart($input, []));
     }
+    public function testLegacyEncounterHighlightDoesNotSwallowTheName(): void
+    {
+        $result = $this->createParseRuntime()->parse(
+            'You are in an encounter with <.{{ badGuy.name }}.>.',
+            ['badGuy' => ['name' => 'Angry Parent']],
+        );
+        self::assertStringContainsString('with <l:highlight>Angry Parent</l:highlight>.', $result);
+    }
+
     public function testClassicColoursRenderWithoutTreatingUserTextAsMarkup(): void
     {
         $result = $this->createParseRuntime()->parsePart('<p>`4red `0^2 &amp; &lt;b&gt;literal&lt;/b&gt;</p>', []);

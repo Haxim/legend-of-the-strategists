@@ -36,9 +36,11 @@ use LotGD2\Game\Scene\SceneTemplate\FightTemplate;
 use LotGD2\Game\Scene\SceneTemplate\PoliticalWorldTemplate;
 use LotGD2\Game\Scene\SpecialService;
 use LotGD2\Game\Stage\ActionService;
+use LotGD2\Game\Stage\ContextManager;
 use LotGD2\Repository\AttachmentRepository;
 use LotGD2\Repository\CreatureRepository;
 use LotGD2\Repository\SceneRepository;
+use LotGD2\Twig\ParseRuntime;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Psr\Log\NullLogger;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -199,6 +201,38 @@ final class PoliticalExileTest extends KernelTestCase
         self::assertSame(14, $this->actions->getActionById($this->stage, 'lots.location.healer')?->sceneId);
         self::assertSame(13, $this->actions->getActionById($this->stage, 'lots.location.village')?->sceneId);
         self::assertSame(6, $this->health->getHealth($character));
+    }
+
+    public function testWildernessNarrationShowsTheOpponentAndOpeningTactic(): void
+    {
+        $this->scene->setProperty('lots.location', 'forest');
+        $this->health->setHealth($this->stage->owner, 10);
+        $this->useAction('search');
+        $attack = $this->actions->getActionById($this->stage, Battle::FightActionAttack);
+        self::assertInstanceOf(Action::class, $attack);
+        $opponent = $attack->getParameter('battleState')->badGuy;
+        self::assertNotEmpty($opponent->name);
+        self::assertNotEmpty($opponent->weapon);
+
+        self::bootKernel();
+        self::getContainer()->get(EntityManagerInterface::class)->getConnection();
+        $type = Type::getType('json_document');
+        $platform = new SQLitePlatform();
+        $parser = new ParseRuntime(new NullLogger(), $this->createStub(ContextManager::class));
+        $render = function (string $id) use ($type, $platform, $parser): string {
+            $paragraph = $type->convertToPHPValue(
+                $type->convertToDatabaseValue([$this->stage->paragraphs[$id]], $platform), $platform
+            )[0];
+            return html_entity_decode(strip_tags($parser->parse($paragraph->text, $paragraph->context)));
+        };
+
+        $opening = $render('lotgd2.paragraph.fightTemplate.encounter');
+        self::assertStringContainsString($opponent->name, $opening);
+        self::assertStringContainsString($opponent->weapon, $opening);
+
+        $this->battle->onBeforeSameSceneChange(new StageChangeEvent($this->stage, $attack, $this->scene));
+        self::assertStringContainsString('You are in an encounter with ' . $opponent->name . '.',
+            $render('lotgd2.paragraph.DefaultFightTrait.FightMessage'));
     }
 
     private function useAction(?string $operation = null): void

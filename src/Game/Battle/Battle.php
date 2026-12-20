@@ -398,9 +398,9 @@ class Battle
         $event->stage->paragraphs = [
             new Paragraph(
                 id: "lotgd2.paragraph.DefaultFightTrait.FightMessage",
-                text: "You are in an encounter with <.{{ badGuy.name }}.>.",
+                text: "You are in an encounter with <l:highlight>{{ badGuy.name }}</l:highlight>.",
                 context: [
-                    "badGuy" => $battleState->badGuy,
+                    "badGuy" => ["name" => $battleState->badGuy->name],
                 ]
             )
         ];
