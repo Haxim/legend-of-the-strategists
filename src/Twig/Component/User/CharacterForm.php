@@ -8,6 +8,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use LotGD2\Entity\Mapped\Character;
 use LotGD2\Form\CharacterType;
 use LotGD2\Game\Character\CharacterService;
+use LotGD2\Game\Character\ReservedCharacterNameException;
 use LotGD2\Security\CharacterAccess;
 use LotGD2\Twig\Component\ComponentWithSaveStatusTrait;
 use LotGD2\Twig\Component\ModalFormInterface;
@@ -75,6 +76,10 @@ class CharacterForm extends AbstractController implements ModalFormInterface
             }
             try {
                 $characterService->saveNewCharacter($character, $entityManager);
+            } catch (ReservedCharacterNameException $exception) {
+                $this->getForm()->get('name')->addError(new FormError($exception->getMessage()));
+                $this->formView = null;
+                throw new UnprocessableEntityHttpException('Form validation failed in component.', $exception);
             } catch (UniqueConstraintViolationException) {
                 // A different player may have claimed the name after the precheck.
                 $this->addFlash('error', $nameUnavailable);

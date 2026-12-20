@@ -10,6 +10,8 @@ use LotGD2\Entity\Mapped\Character;
 use LotGD2\Entity\Mapped\User;
 use LotGD2\Game\Character\CharacterService;
 use LotGD2\Game\Character\CharacterTitleService;
+use LotGD2\Game\Character\ReservedCharacterNames;
+use LotGD2\Game\Character\ReservedCharacterNameException;
 use LotGD2\Repository\CharacterRepository;
 use LotGD2\Security\CharacterAccess;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -54,5 +56,51 @@ final class CharacterSlotLimitTest extends TestCase
         }
         $service->saveNewCharacter($candidate, $em);
         self::assertSame($account, $candidate->account);
+    }
+
+    #[TestWith(['Corey'])]
+    #[TestWith(['COREYHOGAN'])]
+    #[TestWith(['corey_hogan'])]
+    #[TestWith(['Ｃｏｒｅｙ．Ｈｏｇａｎ'])]
+    #[TestWith(['Córéy-Hógan'])]
+    #[TestWith(['corey_hogan2'])]
+    #[TestWith(['Carter'])]
+    #[TestWith(['Annalise Klingbeil'])]
+    #[TestWith(['Producer Haxim'])]
+    #[TestWith(['Chester’s'])]
+    public function testReservedVariantsRequireTheirOwnLinkedDiscordAccount(string $name): void
+    {
+        $names = new ReservedCharacterNames();
+        self::assertTrue($names->isUnavailable($name, null));
+        self::assertTrue($names->isUnavailable($name, '123456789012345678'));
+    }
+
+    public function testVerifiedCastIdOnlyUnlocksThatPersonsAliases(): void
+    {
+        $names = new ReservedCharacterNames('{"corey":"123456789012345678"}');
+        self::assertFalse($names->isUnavailable('Corey_Hogan', '123456789012345678'));
+        self::assertTrue($names->isUnavailable('Corey_Hogan', '123456789012345679'));
+        self::assertTrue($names->isUnavailable('Corey_Hogan', null));
+        self::assertTrue($names->isUnavailable('Carter', '123456789012345678'));
+        self::assertFalse($names->isUnavailable('Casey Carter', null));
+        self::assertFalse($names->isUnavailable('Carterson', null));
+        self::assertTrue((new ReservedCharacterNames('{bad json'))->isUnavailable('Corey', '123456789012345678'));
+    }
+
+    public function testReservedNameCannotBePersistedByTheCreationService(): void
+    {
+        $account = (new User())->setDiscordId('123456789012345679');
+        $security = $this->createStub(Security::class);
+        $security->method('getUser')->willReturn($account);
+        $security->method('isGranted')->willReturn(true);
+        $service = new CharacterService(
+            new CharacterAccess($security), $this->createStub(EventDispatcherInterface::class),
+            $this->createStub(CharacterRepository::class), $this->createStub(CharacterTitleService::class),
+            new ReservedCharacterNames('{"corey":"123456789012345678"}'),
+        );
+        $em = $this->createMock(EntityManagerInterface::class);
+        $em->expects(self::never())->method('persist');
+        $this->expectException(ReservedCharacterNameException::class);
+        $service->saveNewCharacter(new Character(name: 'corey_hogan'), $em);
     }
 }

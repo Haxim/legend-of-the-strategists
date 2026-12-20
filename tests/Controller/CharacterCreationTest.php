@@ -52,6 +52,13 @@ final class CharacterCreationTest extends WebTestCase
             self::assertSelectorTextContains('.modal-body', '50 characters or fewer');
             self::assertSame(0, $em->getRepository(Character::class)->count([]));
 
+            foreach (['corey_hogan', 'Carter'] as $reserved) {
+                $submit($reserved);
+                self::assertResponseStatusCodeSame(422);
+                self::assertSelectorTextContains('.modal-body', 'That name is reserved');
+                self::assertSame(0, $em->getRepository(Character::class)->count([]));
+            }
+
             $submit('Casey Example');
             self::assertResponseStatusCodeSame(204);
             self::assertResponseHeaderSame('X-Live-Redirect', '1');

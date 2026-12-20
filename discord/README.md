@@ -85,3 +85,20 @@ role lookup inside the existing bot container. Keep both services on the same
 privileged gateway intent is needed. Deploy with the two-file wrapper so both
 containers pick up the lookup configuration. If verification is unavailable,
 the room is closed and the regular bar still works.
+
+### Reserved cast names
+
+New characters cannot use reserved cast or NPC names, including common
+spacing, punctuation, and capitalization variants. Existing characters are
+unaffected. To grant a cast member access to only their own name variants,
+set `LOTS_CAST_DISCORD_IDS` in `/opt/lots/.env` and recreate the web service.
+For example, with an illustrative Discord user ID:
+
+```dotenv
+LOTS_CAST_DISCORD_IDS='{"corey":"123456789012345678"}'
+```
+
+Recognized keys are `corey`, `carter`, `shannon`, `zain`, `annalise`,
+`leah`, `haxim`, and `chester`. Omit keys that should remain reserved
+for everyone. The exception uses the Discord user ID linked to the signed-in
+game account, not a Discord display name, role, or submitted ID.

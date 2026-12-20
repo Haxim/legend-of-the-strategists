@@ -23,6 +23,7 @@ class CharacterService
         private readonly EventDispatcherInterface $eventDispatcher,
         private readonly CharacterRepository $characterRepository,
         private readonly CharacterTitleService $titleService,
+        private readonly ReservedCharacterNames $reservedNames = new ReservedCharacterNames(),
     ) {
 
     }
@@ -54,6 +55,9 @@ class CharacterService
     public function saveNewCharacter(Character $character, EntityManagerInterface $em): void
     {
         $account = $this->access->account();
+        if ($this->reservedNames->isUnavailable($character->name ?? '', $account->getDiscordId())) {
+            throw new ReservedCharacterNameException(ReservedCharacterNames::MESSAGE);
+        }
         $connection = $em->getConnection();
         $connection->transactional(function () use ($account, $character, $em): void {
             // Serialize slot checks for this account even if two creation requests arrive together.

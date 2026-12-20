@@ -6,6 +6,7 @@ services:
       APP_DEBUG: "0"
       LOTS_NEWS_CYCLE_SECONDS: ${LOTS_NEWS_CYCLE_SECONDS:-86400}
       LOTS_PATRON_LOOKUP_URL: http://discord:9797
+      LOTS_CAST_DISCORD_IDS: ${LOTS_CAST_DISCORD_IDS:-}
   discord:
     build: ./game/discord
     restart: unless-stopped
