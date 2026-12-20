@@ -119,10 +119,12 @@ test('empty scenes retain refresh and stale feedback', () => {
   assert.equal(rowsOf(message)[0][0].custom_id,'lots:42:p0');
 });
 
-test('all eight character slots are buttons and a larger roster paginates', () => {
+test('all five slots are buttons and larger existing rosters remain playable', () => {
   const characters = Array.from({length: 10}, (_, i) => ({id:String(i+1),name:'Character '+(i+1),level:1}));
   const first = rowsOf(roster(characters.slice(0, 8),0,'https://game.example'));
   assert.deepEqual(first.map(row => row.length), [2,2,2,2]);
+  const five = rowsOf(roster(characters.slice(0, 5), 0, 'https://game.example'));
+  assert.deepEqual(five.flat().map(button => button.custom_id), ['lots:c:1', 'lots:c:2', 'lots:c:3', 'lots:c:4', 'lots:c:5']);
   assert.equal(first[0][0].custom_id, 'lots:c:1');
   const pageTwo = rowsOf(roster(characters,1,'https://game.example'));
   assert.deepEqual(pageTwo[1].map(button => button.custom_id), ['lots:c:9','lots:c:10']);

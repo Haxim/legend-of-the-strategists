@@ -7,7 +7,6 @@ use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use LotGD2\Entity\Mapped\Character;
 use LotGD2\Event\NewEntityEvent;
-use LotGD2\Game\GameStateService;
 use LotGD2\Repository\CharacterRepository;
 use LotGD2\Security\CharacterAccess;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
@@ -15,7 +14,7 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 class CharacterService
 {
-    const string CharacterSlotGameSetting = "lotgd2.core.characters.total_slots";
+    public const int CharacterSlotLimit = 5;
     const string CharacterFormExtensionEventName = "lotgd2_character_FormExtension";
     const string NewCharacterEventName = "lotgd2_character_new";
 
@@ -23,7 +22,6 @@ class CharacterService
         private readonly CharacterAccess $access,
         private readonly EventDispatcherInterface $eventDispatcher,
         private readonly CharacterRepository $characterRepository,
-        private readonly GameStateService $gameStateService,
         private readonly CharacterTitleService $titleService,
     ) {
 
@@ -40,7 +38,7 @@ class CharacterService
 
     public function getTotalSlots(): int
     {
-        return $this->gameStateService->getSetting(self::CharacterSlotGameSetting) ?? 8;
+        return self::CharacterSlotLimit;
     }
 
     public function getAvailableSlots(): int
