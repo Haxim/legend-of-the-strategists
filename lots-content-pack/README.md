@@ -11,7 +11,7 @@ Use this pack alongside the earlier implementation brief. It supplies actual nam
 - `titles.tsv`: 33 titles including zero victories and the 32nd victory.
 - `parties.json`: five party alignments and existing race configuration keys. Party affiliation is personal, not the municipal candidate's formal party label.
 - `specialties.json`: 3 specialties, 12 skills, with upstream identifiers and themed strings. Preserve upstream buff identifiers and numeric mechanics; adapt message keys and template variables to the actual existing buff schema. Not every generic message key applies to every buff.
-- `world.json`: terminology, locations, actions, battle copy and recurring NPC roles. The hub is the Political District rather than a literal legislature so that the municipal campaigns make sense. The location keys after the current upstream scenes describe intended additions, not evidence they already exist.
+- `world.json`: terminology, locations, actions, battle copy and recurring NPC roles. The hub is the Public Square rather than a literal legislature so that the municipal campaigns make sense. The location keys after the current upstream scenes describe intended additions, not evidence they already exist.
 - `events.json`: 28 fully written two-choice events. Effects use money, xp, hp (credibility), turns. Values are proposed content balancing, NOT verified NB-Core event formulae. Clamp healing to max, never permit negative balances or turns; disable unaffordable actions with clear text. Prefer existing event/turn cost handling and avoid charging twice. Scale or revise rewards if testing shows imbalance. Preserve the existing overall special-event chance and use safe structured effects, not arbitrary scripts.
 
 ## Chester’s and professional networking

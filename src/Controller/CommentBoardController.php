@@ -5,7 +5,7 @@ namespace LotGD2\Controller;
 
 use LotGD2\Entity\Mapped\Character;
 use LotGD2\Game\Commentary\CommentBoard;
-use LotGD2\Game\Presence\PlayerPresence;
+use LotGD2\Game\GameLoop;
 use LotGD2\Security\CharacterAccess;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -17,11 +17,11 @@ final class CommentBoardController extends AbstractController
 {
     #[Route('/game/{character}/board/{location}', 'lots_comment_board', methods: ['GET', 'POST'])]
     #[IsGranted('ROLE_USER')]
-    public function board(Character $character, string $location, Request $request, CharacterAccess $access, CommentBoard $board, PlayerPresence $presence): Response
+    public function board(Character $character, string $location, Request $request, CharacterAccess $access, CommentBoard $board, GameLoop $game): Response
     {
         $access->requireOwnership($character);
         $route = ['character' => $character->id, 'location' => $location];
-        if ($board->location($character->stage) !== $location) {
+        if ($board->location($game->getStage($character)) !== $location) {
             return $this->redirectToRoute('lotgd_game_stage', ['character' => $character->id]);
         }
 
@@ -38,7 +38,6 @@ final class CommentBoardController extends AbstractController
             return $this->redirectToRoute('lots_comment_board', $route, Response::HTTP_SEE_OTHER);
         }
 
-        $presence->touch($character);
         $restrictedBoard = CommentBoard::isRestricted($location);
         $response = $this->render('game/board.html.twig', [
             'character' => $character,

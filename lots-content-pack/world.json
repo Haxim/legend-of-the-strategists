@@ -23,7 +23,7 @@
   "locations": [
     {
       "upstream_key": "village",
-      "name": "The Political District",
+      "name": "The Public Square",
       "description": "Volunteers hurry past with clipboards, staffers stare at their phones and a candidate practises a statement outside the community hall. Nobody appears to have noticed you. Every establishment seems to have a different opinion about the state of the country.",
       "groups": [
         "Out and About",
@@ -95,7 +95,7 @@
         "talk_annalise": "Ask Annalise about your next move",
         "socialize": "Talk shop",
         "room": "Rent a room",
-        "leave": "Return to the Political District"
+        "leave": "Return to the Public Square"
       }
     },
     {

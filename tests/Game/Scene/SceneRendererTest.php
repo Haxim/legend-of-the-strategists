@@ -105,7 +105,7 @@ class SceneRendererTest extends TestCase
             self::assertSame('Database description', $scene->description);
             if ($key === 'training') {
                 self::assertSame('Campaign Training', $stage->title);
-                $district = new Scene(title: 'The Political District');
+                $district = new Scene(title: 'The Public Square');
                 $connection = new SceneConnection(sourceScene: $district, targetScene: $scene, sourceLabel: 'The Backroom');
                 self::assertSame('Campaign Training', $renderer->createActionFromConnection($district, $connection, $stage->owner)->title);
             }

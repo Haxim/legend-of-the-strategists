@@ -38,7 +38,7 @@ final class CampaignBusTest extends TestCase
     protected function setUp(): void
     {
         $this->character = new Character(level: 12, properties: [NewDay::LastNewDayProperty => 10]);
-        $this->district = new Scene(title: 'The Political District');
+        $this->district = new Scene(title: 'The Public Square');
         $this->district->setProperty('lots.location', 'village');
         (new \ReflectionProperty(Scene::class, 'id'))->setRawValue($this->district, 1);
         $this->tavern = new Scene(title: 'Stalkinghorse Tavern', templateClass: ForestDiscoveryTemplate::class);

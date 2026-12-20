@@ -45,7 +45,7 @@ final class PoliticalWorldTemplate implements SceneTemplateInterface
                 $this->health->setTurns($this->character, max(0, $this->health->getMaxTurns($this->character) - 6));
                 $this->briefing->comeback($this->character);
                 $this->actions->resetActionGroups($this->stage);
-                $this->stage->addAction(ActionGroup::EMPTY, new Action($this->scenes->getDefaultScene(), 'Return to the Political District'));
+                $this->stage->addAction(ActionGroup::EMPTY, new Action($this->scenes->getDefaultScene(), 'Return to the Public Square'));
             }
             return;
         }

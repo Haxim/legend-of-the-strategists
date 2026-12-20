@@ -43,7 +43,6 @@ class Game extends AbstractController
         private readonly HandlerRegistry $handlerRegistry,
         private readonly CampaignContent $campaignContent,
         private readonly CommentBoard $commentBoard,
-        private readonly PlayerPresence $presence,
         private readonly CharacterMail $mail,
     ) {
     }
@@ -52,7 +51,6 @@ class Game extends AbstractController
     public function getStage(): Stage
     {
         $this->access->requireOwnership($this->character);
-        $this->presence->touch($this->character);
         return $this->game->getStage($this->character);
     }
 

@@ -7,7 +7,8 @@ const clip = (text, limit) => text.length <= limit ? text : text.slice(0, limit 
 const readable = (text, limit) => clip(escapeMarkdown(String(text ?? '').trim()), limit);
 
 const locations = {
-  'the political district': ['Political District', '🏙️'],
+  'the public square': ['The Public Square', '🏙️'],
+  'the political district': ['The Public Square', '🏙️'],
   'the political wilderness': ['Political Wilderness', '🌲'],
   'field of flowers': ['Field of Flowers', '🌼'],
   'stalkinghorse tavern': ['Stalkinghorse Tavern', '🍺'],
@@ -77,7 +78,7 @@ const travelOrder = [
   'news', 'halloffame', 'dragon', 'graveyard', 'resurrection',
 ];
 const travelLabels = [
-  ['the political district', 'back to the village', 'village square'],
+  ['the public square', 'the political district', 'back to the village', 'village square'],
   ['the political wilderness', 'the forest', 'back to the forest'],
   ['campaign training', 'the backroom', "bluspring's warrior training"], ['crisis management', "healer's hut"],
   ["carter's war room", "mightye's weapons"], ['communications office', 'pegasus armors'],

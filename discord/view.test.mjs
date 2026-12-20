@@ -137,7 +137,7 @@ test('an account without characters gets a direct website button', () => {
 
 test('the Wilderness keeps a pine tree and pins routes through a change in local actions', () => {
   const stage = {...state, scene: 'forest', title: 'The Political Wilderness'};
-  const district = {label:'The Political District', key:'01', reference:'lots.location.village'};
+  const district = {label:'The Public Square', key:'01', reference:'lots.location.village'};
   const healer = {label:'Crisis Management', key:'02', reference:'lots.location.healer'};
   const ask = {label:'Look for a political encounter', key:'03'};
   const after = view({...stage,battle:{name:'A rival',hp:0,max:10},actions:[ask,healer,district]},0,42);
@@ -195,7 +195,7 @@ test('War Chest travel and sleep controls have distinct icons', () => {
 
 
 test('village presence uses a private game interaction and lists players without notifications', () => {
-  const stage = {...state, who:true, board:null, title:'The Political District'};
+  const stage = {...state, who:true, board:null, title:'The Public Square'};
   const district = rowsOf(view(stage, 0, 42)).flat();
   assert.equal(district.find(button => button.label === "Who's Around").custom_id, 'lots:42:who');
   const list = presenceView({players:[

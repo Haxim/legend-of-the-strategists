@@ -132,7 +132,7 @@ class SpecialService
         if ($byBus) {
             $stage->addParagraph(new Paragraph(id: CampaignBus::DQ_VISIT, text: 'The bus is waiting outside.'));
         }
-        $stage->addAction(ActionGroup::EMPTY, new Action($stage->scene, $byBus ? 'Return to the Political District' : 'Continue'));
+        $stage->addAction(ActionGroup::EMPTY, new Action($stage->scene, $byBus ? 'Return to the Public Square' : 'Continue'));
     }
 
     public function visitDiscovery(Stage $stage, string $destination, bool $byBus = false): bool

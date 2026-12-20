@@ -100,16 +100,19 @@ docker compose exec web php bin/console doctrine:migrations:migrate --no-interac
 
 ### Sleeping and rival challenges
 
-The Political District has free field sleeping; Chester rents rooms at the usual
+The Public Square has free field sleeping; Chester rents rooms at the usual
 price. **Sleep in the fields** and **Sleep in your room** take you straight back
 to character select without signing you out. To resume, pick that character and
-select **Wake up**. Sleeping does not advance the news cycle or refill turns.
+select **Wake up**. After 15 minutes without game activity, a living character
+becomes a field sleeper automatically. Their next game action wakes them without
+discarding any saved fight. Sleeping does not advance the news cycle or refill turns.
+Background board refreshes do not count as activity.
 
 A news cycle lasts 24 hours by default, measured from the character’s last new
 day. For a test server, set `LOTS_NEWS_CYCLE_SECONDS=1800` in its Compose `.env`
 to use 30-minute cycles on both web and Discord.
 
-Look for field sleepers in the District or ask Chester for the keys (level 2+).
+Look for field sleepers in the Public Square or ask Chester for the keys (level 2+).
 The fields are free; using the keys costs four times what a room would cost
 the challenger. Only sleepers from another account within one level who went
 to sleep in the last 24 hours are eligible. Players have one separate PvP
@@ -130,7 +133,7 @@ combat rounds.
 
 ### Campaign Bus
 
-At level 12, buy the bus in the Political District for 8,000 Money. It grants
+At level 12, buy the bus in the Public Square for 8,000 Money. It grants
 +1 defence until the next campaign victory. Once per news cycle you can drive
 to either the Centre Street Dairy Queen or the Stalkinghorse Tavern if you’ve
 discovered that stop on foot. The bus does not grant any extra fights or bypass

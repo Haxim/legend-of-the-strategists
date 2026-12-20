@@ -325,7 +325,7 @@ final class PoliticalInnTemplateTest extends TestCase
         $stage = new Stage(owner: $this->character, scene: $scene);
         $stage->addParagraph(new Paragraph(id: Stage::SceneText, text: 'Old copy stored in the database.'));
         (new ActionService())->resetActionGroups($stage);
-        $stage->addAction(ActionGroup::EMPTY, new Action(title: 'Return to the Political District'));
+        $stage->addAction(ActionGroup::EMPTY, new Action(title: 'Return to the Public Square'));
         $this->inn->setSceneChangeParameter($stage,
             new Action($scene, parameters: $operation === null ? [] : ['hospitality' => $operation]), $scene);
         $this->inn->onSceneChange();

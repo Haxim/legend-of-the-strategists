@@ -24,7 +24,7 @@ final readonly class PlayerPresence
             && !$stage->getProperty('lots.sleeping') && !$stage->getProperty('lots.restDuel');
     }
 
-    public function touch(Character $character): void
+    public function touch(Character $character, ?int $now = null): void
     {
         if ($character->id === null) {
             return;
@@ -33,7 +33,7 @@ final readonly class PlayerPresence
         $this->db->executeStatement(
             'INSERT INTO character_presence (character_id, last_active) VALUES (?, ?)
              ON DUPLICATE KEY UPDATE last_active = GREATEST(last_active, VALUES(last_active))',
-            [$character->id, time()],
+            [$character->id, $now ?? time()],
         );
     }
 

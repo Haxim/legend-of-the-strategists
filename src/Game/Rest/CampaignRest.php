@@ -25,7 +25,7 @@ class CampaignRest
 {
     private const string OP = 'lots.rest';
     private const string QUICK_SLEEP = 'lots.rest.quick';
-    private const string DAY_RAIDED = 'lots.restDayRaided';
+    public const string DAY_RAIDED = 'lots.restDayRaided';
     private const string DAY_ATTACK = 'lots.restDayAttack';
     private const int RAID_WINDOW = 86400;
     private const int DUEL_WINDOW = 900;
@@ -40,6 +40,7 @@ class CampaignRest
         private readonly WealthHandler $wealth,
         private readonly CharacterRepository $characters,
         private readonly ?MorningBriefing $briefing = null,
+        private readonly ?IdleFieldSleep $idle = null,
     ) {
     }
 
@@ -176,7 +177,7 @@ class CampaignRest
             } elseif ($place === 'room' && ($character->level < 2 || $this->wealth->getGold($character) < $this->bribe($character))) {
                 $this->say($stage, 'Chester taps the ledger. “The room keys are ' . $this->bribe($character) . ' money. Cash.”');
             } else {
-                $targets = $this->db->fetchAllAssociative(
+                $targets = ($place === 'fields' ? $this->idle?->targets($character) : null) ?? $this->db->fetchAllAssociative(
                     'SELECT r.character_id, r.level, c.name FROM campaign_sleep r JOIN ' . chr(96) . 'character' . chr(96) . ' c ON c.id = r.character_id
                     WHERE r.account_id <> ? AND r.shelter = ? AND r.level BETWEEN ? AND ?
                     AND r.started_at >= ? AND r.raided = 0 ORDER BY r.started_at DESC, r.character_id LIMIT 8',
@@ -208,6 +209,9 @@ class CampaignRest
         }
         if ($place === 'room' && $this->wealth->getGold($character) < $this->bribe($character)) {
             return 'You cannot afford Chester’s keys.';
+        }
+        if ($place === 'fields' && $this->idle !== null && !$this->idle->materialize($character, $target)) {
+            return 'That rival is no longer available. No money or player fight spent.';
         }
         $row = $this->availableSleeper($character, $place, $target);
         $rival = $row ? $this->characters->find($target) : null;
@@ -305,7 +309,8 @@ class CampaignRest
             [$target],
         );
         return (!$row || (int) $row['account_id'] === $character->account->getId()
-            || $row['shelter'] !== $place || abs($character->level - (int) $row['level']) > 1
+            || ($row['shelter'] !== $place && !($place === 'fields' && $row['shelter'] === IdleFieldSleep::SHELTER))
+            || abs($character->level - (int) $row['level']) > 1
             || (int) $row['started_at'] < time() - self::RAID_WINDOW || (int) $row['raided'] !== 0)
             ? null : $row;
     }

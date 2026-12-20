@@ -16,6 +16,7 @@ use LotGD2\Game\Campaign\CampaignBus;
 use LotGD2\Game\Error\InvalidActionError;
 use LotGD2\Game\GameTime\NewDay;
 use LotGD2\Game\Rest\CampaignRest;
+use LotGD2\Game\Rest\IdleFieldSleep;
 use LotGD2\Game\Scene\SceneRenderer;
 use LotGD2\Game\Scene\SceneTemplate\DragonTemplate;
 use LotGD2\Game\Scene\SceneTemplate\FightTemplate;
@@ -56,6 +57,7 @@ class GameLoop
         readonly private CampaignRest $rest,
         readonly private ?PatronRoomAccess $patronAccess = null,
         readonly private ?CampaignBus $campaignBus = null,
+        readonly private ?IdleFieldSleep $idleSleep = null,
     ) {
         $this->container = $this->kernel->getContainer();
     }
@@ -82,16 +84,34 @@ class GameLoop
         $existing = $character->stage;
         // Web reads can now change the day. Use the same character lock as Discord and actions,
         // then re-read so simultaneous clients cannot both grant the new day's rewards.
-        if ($character->id !== null && ($existing === null || $this->shouldRollOver($existing) || PatronRoomAccess::isInside($existing))
+        if ($character->id !== null && ($this->idleSleep !== null || $existing === null || $this->shouldRollOver($existing) || PatronRoomAccess::isInside($existing))
             && !$this->entityManager->getConnection()->isTransactionActive()
         ) {
             return $this->entityManager->getConnection()->transactional(function () use ($character): Stage {
                 $this->refreshForUpdate($character);
-                return $this->loadStage($character);
+                return $this->loadWithActivity($character);
             });
         }
 
-        return $this->loadStage($character);
+        return $this->loadWithActivity($character);
+    }
+
+    private function loadWithActivity(Character $character): Stage
+    {
+        $notice = $this->idleSleep?->arrive($character);
+        $stage = $this->loadStage($character);
+        if ($notice !== null) {
+            $this->describeIdleWake($stage, $notice);
+            $this->save($stage);
+        }
+        return $stage;
+    }
+
+    private function describeIdleWake(Stage $stage, ?string $notice): void
+    {
+        if ($notice !== null) {
+            $stage->addParagraph(new Paragraph(id: 'lots.rest.idleWake', text: $notice));
+        }
     }
 
     private function loadStage(Character $character): Stage
@@ -205,11 +225,13 @@ class GameLoop
 
     private function applyAction(Character $character, string $action): Stage
     {
+        $notice = $this->idleSleep?->arrive($character);
         $stage = $character->stage;
         if ($stage === null) {
             return $this->loadStage($character);
         }
         if ($this->rollOver($stage) || $this->leaveRevokedPatronRoom($stage)) {
+            $this->describeIdleWake($stage, $notice);
             $this->save($stage);
             return $stage;
         }
@@ -222,6 +244,10 @@ class GameLoop
 
         if (!$selectedAction) {
             if ($currentScene === null && $stage->getProperty(NewDay::PendingStageProperty)) {
+                if ($notice !== null) {
+                    $this->describeIdleWake($stage, $notice);
+                    $this->save($stage);
+                }
                 return $stage;
             }
             throw new InvalidActionError("The action with the id {$action} is not valid.");
@@ -237,6 +263,7 @@ class GameLoop
         }
 
         if ($this->campaignBus?->handle($stage, $selectedAction)) {
+            $this->describeIdleWake($stage, $notice);
             $this->save($stage);
             return $stage;
         }
@@ -287,6 +314,7 @@ class GameLoop
             $this->campaignBus?->sync($stage);
         }
 
+        $this->describeIdleWake($stage, $notice);
         $this->save($stage);
         $this->wentToSleep = !$wasSleeping && $this->rest->isSleeping($stage);
 

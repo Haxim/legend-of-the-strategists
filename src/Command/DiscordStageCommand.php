@@ -98,7 +98,6 @@ final class DiscordStageCommand extends Command
                 return '{"status":"unavailable"}';
             }
             $character = $this->em->find(Character::class, $id);
-            $this->presence->touch($character);
             $this->game->setCharacter($character);
             $stage = $this->game->getStage($character);
             $boardLocation = $this->commentBoard->location($stage);
