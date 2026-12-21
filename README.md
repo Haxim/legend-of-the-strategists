@@ -108,9 +108,11 @@ becomes a field sleeper automatically. Their next game action wakes them without
 discarding any saved fight. Sleeping does not advance the news cycle or refill turns.
 Background board refreshes do not count as activity.
 
-A news cycle lasts 24 hours by default, measured from the character’s last new
-day. For a test server, set `LOTS_NEWS_CYCLE_SECONDS=1800` in its Compose `.env`
-to use 30-minute cycles on both web and Discord.
+The server-wide news cycle changes at midnight Alberta time (UTC−06:00
+year-round). A character receives the reset when they next open or play the
+game, not once for each day they missed. For a test server, set
+`LOTS_NEWS_CYCLE_SECONDS=1800` in its Compose `.env` to use shared 30-minute
+cycles on both web and Discord.
 
 Look for field sleepers in the Public Square or ask Chester for the keys (level 2+).
 The fields are free; using the keys costs four times what a room would cost

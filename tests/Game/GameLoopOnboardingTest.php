@@ -14,7 +14,9 @@ use LotGD2\Entity\Mapped\Character;
 use LotGD2\Entity\Mapped\Scene;
 use LotGD2\Entity\Mapped\Stage;
 use LotGD2\Game\GameLoop;
+use LotGD2\Game\GameStateService;
 use LotGD2\Game\GameTime\NewDay;
+use LotGD2\Game\Handler\HealthHandler;
 use LotGD2\Game\Rest\CampaignRest;
 use LotGD2\Game\Rest\PvpChallengeLock;
 use LotGD2\Game\Scene\SceneRenderer;
@@ -223,18 +225,107 @@ class GameLoopOnboardingTest extends TestCase
         self::assertSame($battle, $stage->attachments[0]['data']['battleState']);
     }
 
-    public function testNewsDayDefaultAndShortTestOverride(): void
+    #[TestWith(['2027-01-15T06:00:00Z'])]
+    #[TestWith(['2027-07-15T06:00:00Z'])]
+    public function testNewsDayStartsAtOneAlbertaMidnightForAllCharacters(string $midnightUtc): void
     {
-        $now = time();
-        $live = new NewDay(new NullLogger(), new ActionService(), new EventDispatcher());
-        $quick = new NewDay(new NullLogger(), new ActionService(), new EventDispatcher(), 1800);
-        $character = new Character(properties: [NewDay::LastNewDayProperty => $now - 1900]);
-        self::assertFalse($live->isNewDay($character));
+        $midnight = strtotime($midnightUtc);
+        $now = $midnight - 1;
+        $live = $this->fixedNewDay($now);
+        $early = new Character(properties: [NewDay::LastNewDayProperty => $midnight - 72000]);
+        $late = new Character(properties: [NewDay::LastNewDayProperty => $now]);
+
+        self::assertFalse($live->isNewDay($early));
+        self::assertFalse($live->isNewDay($late));
+        $now = $midnight;
+        self::assertTrue($live->isNewDay($early));
+        self::assertTrue($live->isNewDay($late));
+        self::assertTrue($live->isNewDay(new Character()));
+
+        $live->setLastNewDay($late);
+        self::assertFalse($live->isNewDay($late));
+        $now += 3600;
+        self::assertFalse($live->isNewDay($late));
+    }
+
+    public function testShortCyclesUseSharedBoundariesToo(): void
+    {
+        $now = strtotime('2027-01-15T06:29:59Z');
+        $quick = $this->fixedNewDay($now, seconds: 1800);
+        $character = new Character(properties: [NewDay::LastNewDayProperty => $now - 10]);
+
+        self::assertFalse($quick->isNewDay($character));
+        ++$now;
         self::assertTrue($quick->isNewDay($character));
-        $character->setProperty(NewDay::LastNewDayProperty, $now - NewDay::DEFAULT_SECONDS - 100);
-        self::assertTrue($live->isNewDay($character));
-        $character->setProperty(NewDay::LastNewDayProperty, null);
-        self::assertTrue($live->isNewDay($character));
+    }
+
+    public function testExhaustedPurgatoryRevivesOnceAtAlbertaMidnightAndContinuesToTown(): void
+    {
+        $now = strtotime('2027-07-15T05:59:59Z');
+        $character = new Character(properties: [
+            NewDay::LastNewDayProperty => $now - 1,
+            HealthHandler::HealthPropertyName => 0,
+            HealthHandler::Turns => 0,
+        ]);
+        $health = new HealthHandler($this->createStub(GameStateService::class), null);
+        for ($i = 0; $i < HealthHandler::ExileTurnLimit; ++$i) {
+            $health->spendExileTurn($character);
+        }
+
+        $town = new Scene(title: 'Public Square');
+        $town->setProperty('lots.location', 'village');
+        (new \ReflectionProperty(Scene::class, 'id'))->setRawValue($town, 5);
+        $exile = new Scene(title: 'Political Purgatory');
+        $exile->setProperty('lots.location', 'graveyard');
+        $character->stage = $stage = new Stage(owner: $character, scene: $exile, title: 'Political Purgatory');
+        $dispatch = new EventDispatcher();
+        $dispatch->addListener(NewDay::OnNewDayAfter, $health->onNewDayEvent(...));
+        $em = $this->createMock(EntityManagerInterface::class);
+        $em->expects($this->exactly(2))->method('flush');
+        $db = $this->createStub(Connection::class);
+        $db->method('isTransactionActive')->willReturn(true);
+        $em->method('getConnection')->willReturn($db);
+        $sceneRepository = $this->createStub(SceneRepository::class);
+        $sceneRepository->method('getDefaultScene')->willReturn($town);
+        $sceneRepository->method('find')->willReturnCallback(static fn ($id): ?Scene => $id === $town->id ? $town : null);
+        $renderer = $this->createMock(SceneRenderer::class);
+        $renderer->expects($this->once())->method('render')->with($stage, $town)
+            ->willReturnCallback(static function (Stage $stage, Scene $scene): Stage {
+                $stage->scene = $scene;
+                $stage->title = $scene->title;
+                return $stage;
+            });
+        $loop = $this->loop($renderer, $this->fixedNewDay($now, $dispatch), $em,
+            scenes: $sceneRepository, actionService: new ActionService());
+
+        self::assertSame($exile, $loop->getStage($character)->scene);
+        self::assertFalse($health->isAlive($character));
+        self::assertSame(0, $health->getExileTurns($character));
+        self::assertSame(0, $health->getTurns($character));
+
+        ++$now;
+        self::assertSame('It is a new day!', $loop->getStage($character)->title);
+        self::assertSame($health->getMaxHealth($character), $health->getHealth($character));
+        self::assertSame(HealthHandler::DefaultWildernessTurns, $health->getTurns($character));
+        self::assertSame(HealthHandler::ExileTurnLimit, $health->getExileTurns($character));
+        self::assertSame($now, $character->getProperty(NewDay::LastNewDayProperty));
+        self::assertArrayHasKey('lotgd.paragraph.Health.newDay.resurrection', $stage->paragraphs);
+        $continue = array_values($stage->actionGroups[ActionGroup::EMPTY]->getActions());
+        self::assertCount(1, $continue);
+        self::assertSame('Continue', $continue[0]->title);
+        self::assertSame($town->id, $continue[0]->sceneId);
+        self::assertSame($stage, $loop->getStage($character));
+        self::assertSame($town, $loop->takeAction($character, $continue[0]->id)->scene);
+        self::assertSame(1, $health->getAge($character));
+    }
+
+    private function fixedNewDay(int &$now, ?EventDispatcher $dispatcher = null, int $seconds = NewDay::DEFAULT_SECONDS): NewDay
+    {
+        $newDay = $this->getMockBuilder(NewDay::class)
+            ->setConstructorArgs([new NullLogger(), new ActionService(), $dispatcher ?? new EventDispatcher(), $seconds])
+            ->onlyMethods(['now'])->getMock();
+        $newDay->method('now')->willReturnCallback(static function () use (&$now): int { return $now; });
+        return $newDay;
     }
 
     public function testSavedPurgatoryNoticeNoLongerMentionsTurns(): void
@@ -273,7 +364,7 @@ class GameLoopOnboardingTest extends TestCase
         self::assertSame('Saved bank screen', $character->stage->title);
     }
 
-    private function loop(SceneRenderer $renderer, NewDay $newDay, EntityManagerInterface $manager, ?PvpChallengeLock $lock = null): GameLoop
+    private function loop(SceneRenderer $renderer, NewDay $newDay, EntityManagerInterface $manager, ?PvpChallengeLock $lock = null, ?SceneRepository $scenes = null, ?ActionService $actionService = null): GameLoop
     {
         $kernel = $this->createStub(Kernel::class);
         $kernel->method('getContainer')->willReturn($this->createStub(ContainerInterface::class));
@@ -285,8 +376,8 @@ class GameLoopOnboardingTest extends TestCase
             new NullLogger(),
             $this->createStub(EventDispatcherInterface::class),
             $renderer,
-            $this->createStub(SceneRepository::class),
-            $this->createStub(ActionService::class),
+            $scenes ?? $this->createStub(SceneRepository::class),
+            $actionService ?? $this->createStub(ActionService::class),
             $newDay,
             $this->createStub(CampaignRest::class),
             challengeLock: $lock,

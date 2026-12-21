@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace LotGD2\Game\GameTime;
 
-use DateTime;
 use LotGD2\Entity\Action;
 use LotGD2\Entity\ActionGroup;
 use LotGD2\Entity\Mapped\Character;
@@ -19,6 +18,8 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 class NewDay
 {
     public const int DEFAULT_SECONDS = 86400;
+    // Alberta time is UTC-06:00 year-round. The common epoch is midnight ABT.
+    private const int ALBERTA_MIDNIGHT_EPOCH = 21600;
 
     const string PendingStageProperty = "lots.newDayPending";
     const string LastNewDayProperty = "lotgd2.internal.lastNewDay";
@@ -43,21 +44,22 @@ class NewDay
 
         if ($lastNewDay === null) {
             return true;
-        } else {
-            $lastNewDay = (int)$lastNewDay;
-
-            $interval = new DateTime()->getTimestamp() - $lastNewDay;
-
-            if ($interval >= $this->daySeconds) {
-                return true;
-            }
-            return false;
         }
+
+        $elapsed = $this->now() - self::ALBERTA_MIDNIGHT_EPOCH;
+        $cycleStart = self::ALBERTA_MIDNIGHT_EPOCH + intdiv($elapsed, $this->daySeconds) * $this->daySeconds;
+
+        return (int) $lastNewDay < $cycleStart;
     }
 
-    public function setLastNewDay(Character $character): void
+    protected function now(): int
     {
-        $thisNewDay = new DateTime()->getTimestamp();
+        return time();
+    }
+
+    public function setLastNewDay(Character $character, ?int $thisNewDay = null): void
+    {
+        $thisNewDay ??= $this->now();
         $this->logger->debug("{$character->id}: Set last new day to {$thisNewDay}.");
 
         $character->setProperty(self::LastNewDayProperty, $thisNewDay);
@@ -72,6 +74,7 @@ class NewDay
     public function render(Stage $stage, Action $action, Scene $scene): void
     {
         $character = $stage->owner;
+        $startedAt = $this->now();
 
         // Reset before PreNewDay to have a "fresh" stage for listeners
         $this->logger->debug("{$character->id}: It is a new day.");
@@ -101,8 +104,8 @@ class NewDay
         // Connect to the originally targeted Scene
         $this->addContinueAction($stage, $scene, $action);
 
-        // Set the last new day to the current day.
-        $this->setLastNewDay($character);
+        // Store the actual processing time (used by sleeper checks), not the cycle boundary.
+        $this->setLastNewDay($character, $startedAt);
 
         $event = new StageChangeEvent($stage, $action, $scene);
         $this->eventDispatcher->dispatch($event, self::OnNewDayAfter);
