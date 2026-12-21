@@ -309,7 +309,8 @@ class GameLoopOnboardingTest extends TestCase
         self::assertSame(HealthHandler::DefaultWildernessTurns, $health->getTurns($character));
         self::assertSame(HealthHandler::ExileTurnLimit, $health->getExileTurns($character));
         self::assertSame($now, $character->getProperty(NewDay::LastNewDayProperty));
-        self::assertArrayHasKey('lotgd.paragraph.Health.newDay.resurrection', $stage->paragraphs);
+        self::assertSame(1, $health->getResurrections($character));
+        self::assertSame(1, $stage->paragraphs['lotgd.paragraph.Health.newDay.resurrection']->context['resurrections']);
         $continue = array_values($stage->actionGroups[ActionGroup::EMPTY]->getActions());
         self::assertCount(1, $continue);
         self::assertSame('Continue', $continue[0]->title);

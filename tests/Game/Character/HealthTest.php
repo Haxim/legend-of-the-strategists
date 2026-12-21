@@ -230,10 +230,25 @@ final class HealthTest extends TestCase
             $this->createStub(LoggerInterface::class),
         );
 
-        $this->assertSame(10, $health->getResurrections($character));
+        $this->assertSame(0, $health->getResurrections($character));
 
         $health->addResurrection($character);
-        $this->assertSame(11, $health->getResurrections($character));
+        $this->assertSame(1, $health->getResurrections($character));
+        $health->addResurrection($character);
+        $this->assertSame(2, $health->getResurrections($character));
+    }
+
+    public function testExistingResurrectionCountIsPreserved(): void
+    {
+        $character = new Character(properties: [HealthHandler::Resurrections => 12]);
+        $health = new HealthHandler(
+            $this->createStub(GameStateService::class),
+            $this->createStub(LoggerInterface::class),
+        );
+
+        $this->assertSame(12, $health->getResurrections($character));
+        $health->addResurrection($character);
+        $this->assertSame(13, $health->getResurrections($character));
     }
 
     public function testAge(): void

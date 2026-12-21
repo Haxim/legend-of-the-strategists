@@ -152,14 +152,15 @@ readonly class HealthHandler
 
     public function getResurrections(Character $character): int
     {
-        return $character->getProperty(static::Resurrections, 10);
+        return $character->getProperty(static::Resurrections, 0);
     }
 
     public function addResurrection(Character $character): self
     {
-        $character->setProperty(self::Resurrections, $this->getResurrections($character) + 1);
+        $count = $this->getResurrections($character) + 1;
+        $character->setProperty(self::Resurrections, $count);
 
-        $this->logger?->debug("{$character->id}: resurrections incremented to {$this->getTurns($character)}.");
+        $this->logger?->debug("{$character->id}: resurrections incremented to {$count}.");
         return $this;
     }
 
