@@ -226,6 +226,15 @@ export function view(stage, requestedPage, characterId, gameUrl) {
     .setFooter({text: clip(stage.name + ' · Level ' + stage.level + (stage.career ? ' · ' + stage.career : '') + (pages > 1 ? ' · Actions ' + (page + 1) + '/' + pages : ''), 240)});
   if (notes.length) embed.setDescription(notes.join('\n\n'));
 
+  const visibleIds = new Set(rows.flatMap(row => row.components.map(button => button.data.custom_id)));
+  const skillHints = combat ? actions.filter(action => action.kind === 'skill' && action.hint &&
+    visibleIds.has('lots:' + characterId + ':' + action.key)) : [];
+  if (skillHints.length) {
+    const groups = [...new Set(skillHints.map(action => action.group).filter(Boolean))];
+    embed.addFields({name: readable(groups.join(' · ') || 'Skill effects', 256),
+      value: clip(skillHints.map(action => '**' + readable(action.label, 80) + '**: ' + readable(action.hint, 140)).join('\n'), 1024)});
+  }
+
   const latest = battle?.messages?.filter(Boolean).join('\n');
   if (latest) {
     embed.addFields({name: battle.round ? '📜 Round ' + battle.round : '📜 Latest exchange', value: readable(latest, 1024)});

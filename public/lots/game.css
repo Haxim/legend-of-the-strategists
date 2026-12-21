@@ -779,3 +779,12 @@ html[data-lots-theme="dark"]:has(.lots-gamepage) {
     background: var(--lots-soft);
     border-color: var(--lots-accent);
 }
+
+/* Touch users need the same help without hovering a combat button. */
+.lots-skill-hint { display: none; }
+@media (hover: none), (max-width: 800px) {
+    .lots-skill-hint { display: block; color: var(--lots-muted); font-size: .72rem; font-weight: 400; margin-top: .2rem; }
+}
+.lots-action-button:focus-visible .lots-skill-hint {
+    display: block; color: var(--lots-muted); font-size: .72rem; font-weight: 400; margin-top: .2rem;
+}

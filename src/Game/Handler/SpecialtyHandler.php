@@ -9,6 +9,7 @@ use LotGD2\Entity\ActionGroup;
 use LotGD2\Entity\AlertParagraph;
 use LotGD2\Entity\Battle\Buff;
 use LotGD2\Entity\Character\CharacterSpecialty;
+use LotGD2\Entity\Character\SpecialtySkill;
 use LotGD2\Entity\Mapped\Character;
 use LotGD2\Entity\Mapped\Stage;
 use LotGD2\Entity\Mapped\Specialty;
@@ -39,6 +40,36 @@ class SpecialtyHandler implements DiceBagAwareInterface
     const string ActionGodMode = "lotgd2.action.SpecialtyHandler.godMode";
     const string SpecialtyProperty = "specialties";
     const string MainSpecialtyProperty = "main_specialty";
+    public const string SkillHint = 'lots.skillHint';
+
+    // Stable prototype IDs survive the LOTS import, which renames the skills.
+    private const array SKILL_EFFECTS = [
+        'lotgd2.specialties.darkArts.1' => 'Deal extra damage each round',
+        'lotgd2.specialties.darkArts.2' => 'Deal an extra hit for 1.5–3× your Attack',
+        'lotgd2.specialties.darkArts.3' => 'Halve the opponent’s damage',
+        'lotgd2.specialties.darkArts.4' => 'Prevent the opponent from dealing normal damage',
+        'lotgd2.specialties.mysticalPowers.1' => 'Restore credibility equal to your level each round',
+        'lotgd2.specialties.mysticalPowers.2' => 'Deal extra damage each round, up to 3× your level',
+        'lotgd2.specialties.mysticalPowers.3' => 'Recover credibility equal to damage you deal',
+        'lotgd2.specialties.mysticalPowers.4' => 'Reflect twice the damage you take back at the opponent',
+        'lotgd2.specialties.thievery.1' => 'Halve the opponent’s damage',
+        'lotgd2.specialties.thievery.2' => 'Double your Attack',
+        'lotgd2.specialties.thievery.3' => 'Reduce the opponent’s Attack to zero',
+        'lotgd2.specialties.thievery.4' => 'Triple your Attack and Defense',
+    ];
+
+    public static function skillHint(SpecialtySkill $skill): ?string
+    {
+        $effect = self::SKILL_EFFECTS[$skill->buff->id] ?? null;
+        if ($effect === null) {
+            return null;
+        }
+        if ($skill->buff->rounds > 1) {
+            return "{$effect} for {$skill->buff->rounds} rounds.";
+        }
+
+        return $effect . '.';
+    }
 
     public function __construct(
         private LoggerInterface $logger,
@@ -153,10 +184,11 @@ class SpecialtyHandler implements DiceBagAwareInterface
     public function incrementMainSpecialty(Character $character, int $level): bool
     {
         $specialty = $this->getMainCharacterSpecialty($character);
-        $specialty->level += $level;
-
+        $oldLevel = $specialty->level;
         $oldUses = $specialty->uses;
-        $specialty->uses = (int)floor($specialty->level / 3);
+        $specialty->level += $level;
+        // Award only newly earned points. Neither refill spent points nor erase unused ones.
+        $specialty->uses += intdiv($specialty->level, 3) - intdiv($oldLevel, 3);
 
         $this->logger->debug("{$character}: Specialty level of {$specialty->name} increased to {$specialty->level}, uses now: {$specialty->uses} (was {$oldUses} before)", [
             "characterSpecialty" => $specialty,
@@ -362,6 +394,7 @@ class SpecialtyHandler implements DiceBagAwareInterface
         }
 
         self::labelSelection($event->stage);
+        $this->addSelectionSkillHelp($event->stage, $specialties);
         return true;
     }
 
@@ -386,6 +419,71 @@ class SpecialtyHandler implements DiceBagAwareInterface
         return $changed;
     }
 
+    /** @param list<Specialty>|null $specialties */
+    public function addSelectionSkillHelp(Stage $stage, ?array $specialties = null): bool
+    {
+        $group = $stage->actionGroups['lotgd2.actionGroup.Specialty'] ?? null;
+        $id = 'lots.specialty.skillGuide';
+        if ($group === null || isset($stage->paragraphs[$id])) {
+            return false;
+        }
+
+        $skills = [];
+        $specialties ??= $this->specialtyRepository->findAll();
+        foreach ($specialties as $specialty) {
+            $entries = [];
+            foreach ($specialty->skills as $skill) {
+                if (($hint = self::skillHint($skill)) !== null) {
+                    $entries[] = ['name' => $skill->name, 'cost' => $skill->costs, 'effect' => $hint];
+                }
+            }
+            if ($entries !== []) {
+                $skills[] = ['name' => $specialty->name, 'entries' => $entries];
+            }
+        }
+        if ($skills === []) {
+            return false;
+        }
+
+        $stage->addParagraph(new Paragraph($id, <<<'TWIG'
+            You spend skill points in combat. Your daily points reset each news cycle.
+            {% for specialty in skills %}<br><br><l:highlight>{{ specialty.name }}</l:highlight>
+            {% for skill in specialty.entries %}<br>{{ skill.name }} ({{ skill.cost }} {{ skill.cost == 1 ? 'point' : 'points' }}): {{ skill.effect }}
+            {% endfor %}{% endfor %}
+            TWIG, ['skills' => $skills]));
+        return true;
+    }
+
+    // Keep the descriptions available on encounters that were already in progress.
+    public function refreshBattleSkillHelp(Stage $stage): bool
+    {
+        $changed = false;
+        foreach ($stage->actionGroups as $group) {
+            if (!str_starts_with($group->id, 'lotgd2.actionGroup.Specialty.')) {
+                continue;
+            }
+            $specialty = null;
+            foreach ($group->getActions() as $action) {
+                if ($action->getParameter(self::SkillHint) !== null) {
+                    continue;
+                }
+                $id = $action->getParameter('specialty');
+                $key = $action->getParameter('specialty_skill');
+                if (!is_int($id) || (!is_int($key) && !is_string($key))) {
+                    continue;
+                }
+                $specialty ??= $this->specialtyRepository->find($id);
+                $skill = $specialty?->skills[$key] ?? null;
+                if ($skill !== null && ($hint = self::skillHint($skill)) !== null) {
+                    $action->setParameter(self::SkillHint, $hint);
+                    $changed = true;
+                }
+            }
+        }
+
+        return $changed;
+    }
+
     #[AsEventListener(Battle::OnAddFightActions)]
     public function onBattleNavigationAddSkills(BattleNavigationChangeEvent $event): void
     {
@@ -400,6 +498,9 @@ class SpecialtyHandler implements DiceBagAwareInterface
 
             // Separate query for each specialty is okay, because that is usually just 1
             $specialtyEntity = $this->specialtyRepository->find($specialty->id);
+            if ($specialtyEntity === null) {
+                continue;
+            }
             $specialtySkills = $specialtyEntity->skills;
 
             $specialtyActionGroup = new ActionGroup(
@@ -415,14 +516,16 @@ class SpecialtyHandler implements DiceBagAwareInterface
                     continue;
                 }
 
+                $hint = self::skillHint($specialtySkill);
                 $specialtyActionGroup->addAction($event->getAction(
-                    title: $specialtySkill->name . " (Costs: {$specialtySkill->costs})",
+                    title: $specialtySkill->name . " ({$specialtySkill->costs} " . ($specialtySkill->costs === 1 ? "point)" : "points)"),
                     reference: "lotgd2.action.Specialty.{$specialty->id}.{$key}",
                     parameters: [
                         "how" => "skill",
                         "skill" => "specialty",
                         "specialty" => $specialty->id,
                         "specialty_skill" => $key,
+                        ...($hint === null ? [] : [self::SkillHint => $hint]),
                     ]
                 ));
 
@@ -438,32 +541,20 @@ class SpecialtyHandler implements DiceBagAwareInterface
     #[AsEventListener(FightTemplate::OnSkillActivationEvent)]
     public function onSkillActivationEvent(BattleSkillActivationEvent $event): void
     {
-        if (!$this->security->isGranted("ROLE_CHEATS_ENABLED")) return;
-
         if ($event->skillName === "specialty") {
             $specialtyId = $event->action->getParameter("specialty");
             $specialtySkillKey = $event->action->getParameter("specialty_skill");
-            $specialtyEntity = $this->specialtyRepository->find($specialtyId);
-
-            $specialtySkills = $specialtyEntity->skills;
-            $specialtySkill = null;
-            if (isset($specialtySkills[$specialtySkillKey])) {
-                $specialtySkill = $specialtySkills[$specialtySkillKey];
-            }
-
+            $specialtyEntity = is_int($specialtyId) ? $this->specialtyRepository->find($specialtyId) : null;
+            $specialtySkill = is_int($specialtySkillKey) || is_string($specialtySkillKey)
+                ? ($specialtyEntity?->skills[$specialtySkillKey] ?? null) : null;
             $characterSpecialty = $this->getSpecialty($event->character, $specialtyEntity);
 
-            if (
-                $specialtyId === null || $specialtySkillKey === null || $specialtyEntity === null
-                || $specialtySkill === null || $characterSpecialty === null
-                || $characterSpecialty->uses < $specialtySkill->costs
-            ) {
-                $this->logger->warning("{$event->character}: Skill transfer was errornous", context: [
+            if ($specialtySkill === null || $characterSpecialty === null || $characterSpecialty->uses < $specialtySkill->costs) {
+                $this->logger->warning("{$event->character}: Specialty skill unavailable", context: [
                     "parameterId" => $specialtyId,
                     "parameterSkillKey" => $specialtySkillKey,
                     "specialtyEntity" => $specialtyEntity,
                     "specialtySkill" => $specialtySkill,
-                    "specialtySkills" => $specialtySkills,
                     "characterSpecialty" => $characterSpecialty,
                 ]);
 

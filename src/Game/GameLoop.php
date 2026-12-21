@@ -64,6 +64,7 @@ class GameLoop
         readonly private ?IdleFieldSleep $idleSleep = null,
         readonly private ?PvpChallengeLock $challengeLock = null,
         readonly private ?ExileNavigation $exileNavigation = null,
+        readonly private ?SpecialtyHandler $specialtyHandler = null,
     ) {
         $this->container = $this->kernel->getContainer();
     }
@@ -160,7 +161,9 @@ class GameLoop
                 $stage->actionGroups[FightTemplate::ActionGroupSearch]->setWeight(-100);
             }
             $specialtyChanged = SpecialtyHandler::labelSelection($stage);
-            if ($restChanged || $busChanged || $wildernessChanged || $specialtyChanged || $created) {
+            $selectionHelpChanged = $this->specialtyHandler?->addSelectionSkillHelp($stage);
+            $battleHelpChanged = $this->specialtyHandler?->refreshBattleSkillHelp($stage);
+            if ($restChanged || $busChanged || $wildernessChanged || $specialtyChanged || $selectionHelpChanged || $battleHelpChanged || $created) {
                 $this->save($stage);
             }
         }

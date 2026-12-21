@@ -34,9 +34,11 @@
 {% elseif classicKey is null and action.parameters is empty %}
     {% set classicKey = navigationKeys[action.title] ?? null %}
 {% endif %}
+{% set skillHint = action.parameters['lots.skillHint'] ?? null %}
 <li class="nav-item">
     <button type="button" class="nav-link lots-action-button"
        {% if classicKey %}data-lots-classic-key="{{ classicKey }}" aria-keyshortcuts="{{ classicKey|upper }}"{% endif %}
+       {% if skillHint %}title="{{ skillHint }}" aria-label="{{ action.title }}" aria-description="{{ skillHint }}"{% endif %}
        data-loading="addAttribute(disabled)"
        data-action="live#action"
        data-live-action-param="takeAction"
@@ -56,7 +58,7 @@
                 {%- endfor -%}
             </span>
         {% else %}
-            <span class="lots-action-label">{{ action.title }}</span>
+            <span class="lots-action-label">{{ action.title }}{% if skillHint %}<small class="lots-skill-hint" aria-hidden="true">{{ skillHint }}</small>{% endif %}</span>
             {% if classicKey is not null %}
                 <kbd class="lots-key-letter lots-key-prefix" aria-hidden="true">{{ classicKey|upper }}</kbd>
             {% endif %}

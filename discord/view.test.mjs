@@ -327,3 +327,13 @@ test('current podcast release links do not consume action slots', () => {
   assert.equal(fields.at(-1).value, '[A new episode](https://shows.acast.com/balanceofpower/episodes/new-episode)');
   assert.deepEqual(rowsOf(after), rowsOf(before));
 });
+
+test('combat shows the effects and points for visible specialty actions', () => {
+  const message = view({...state, text: 'The encounter begins.', battle: {name: 'Opponent', level: 2, hp: 20, max: 20}, actions: [
+    {key: 'hit', kind: 'attack', label: 'Attack'},
+    {key: 'research', kind: 'skill', label: 'Research Team (1 point)', group: 'Opposition Research (Uses: 1)', hint: 'Deal extra damage each round for 5 rounds.'},
+  ]}, 0, 42);
+  assert.ok(rowsOf(message).flat().some(button => button.label === 'Research Team (1 point)'));
+  assert.ok(message.embeds[0].toJSON().fields.some(field => field.name === 'Opposition Research (Uses: 1)' &&
+    field.value === '**Research Team (1 point)**: Deal extra damage each round for 5 rounds.'));
+});

@@ -10,6 +10,7 @@ use LotGD2\Entity\Mapped\Stage;
 use LotGD2\Entity\Mapped\User;
 use LotGD2\Game\Battle\Battle;
 use LotGD2\Game\GameLoop;
+use LotGD2\Game\Handler\SpecialtyHandler;
 use LotGD2\Game\Campaign\CampaignContent;
 use LotGD2\Game\Commentary\CommentBoard;
 use LotGD2\Game\Presence\PlayerPresence;
@@ -189,6 +190,7 @@ final class DiscordStageCommand extends Command
                     'group' => trim(strip_tags((string) $group)),
                     'kind' => $kind,
                     'reference' => $action->reference,
+                    'hint' => $action->getParameter(SpecialtyHandler::SkillHint),
                 ];
             }
             $exile = $this->health->getExileMeters($stage);

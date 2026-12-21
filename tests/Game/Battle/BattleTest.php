@@ -6,6 +6,7 @@ namespace LotGD2\Tests\Game\Battle;
 use Doctrine\Common\Collections\ArrayCollection;
 use LotGD2\Entity\Action;
 use LotGD2\Entity\ActionGroup;
+use LotGD2\Entity\Battle\BasicFighterInterface;
 use LotGD2\Entity\Battle\BattleMessage;
 use LotGD2\Entity\Battle\BattleRoundMessage;
 use LotGD2\Entity\Battle\BattleState;
@@ -261,14 +262,15 @@ class BattleTest extends KernelTestCase
     public function testStartBattleThrowsExceptionWhenNormalizationFails(): void
     {
         $character = $this->createCharacter();
-        $normalizer = $this->createStub(Serializer::class);
-        $normalizer->method("normalize")->willReturn("invalid");
-
+        // Concrete Fighter instances are already normalized. Exercise the branch
+        // that converts a BasicFighterInterface into a Fighter.
+        $badGuy = $this->createStub(BasicFighterInterface::class);
+        $normalizer = $this->createMock(Serializer::class);
+        $normalizer->expects($this->once())->method("normalize")->with($badGuy)->willReturn("invalid");
         $battle = $this->createBattle(normalizer: $normalizer);
-        $badGuy = new Fighter(name: null, level: null, weapon: null, health: null, attack: null, defense: null, kwargs: []);
 
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage("Badguy doesn't normalize to an array.");
+        $this->expectExceptionMessage("Opponent did not normalize to an array.");
 
         $battle->start($character, $badGuy, gameStateService: $this->createStub(GameStateService::class));
     }
@@ -513,32 +515,28 @@ class BattleTest extends KernelTestCase
 
     public function testProcessBattleEventsWhenGoodGuyDies(): void
     {
-        $goodGuy = $this->createFighter([10, 5, 0]);
-        $battleState = $this->createBattleState(goodGuy: $goodGuy);
-        $events = [
-            $this->createMock(DamageEvent::class),
-            $this->createMock(DamageEvent::class),
-            $this->createMock(DamageEvent::class),
-            # After calling $goodGuy->health 3 times, it returns 0. The events after here should not get processed anymore.
-            $this->createMock(DamageEvent::class),
-            $this->createMock(DamageEvent::class),
-            $this->createMock(DamageEvent::class),
+        // Let damage change real health, rather than tying the outcome to how
+        // frequently combat reads health (e.g. the Emergency Blizzard check).
+        $goodGuy = new CurrentCharacterFighter('Player', 1, 'Tactic', 10, 1, 1);
+        $badGuy = new Fighter('Opponent', 1, 'Tactic', 10, 1, 1);
+        $battleState = $this->createBattleState(goodGuy: $goodGuy, badGuy: $badGuy);
+        $damage = [
+            new DamageEvent($badGuy, $goodGuy, ["damage" => 4]),
+            new DamageEvent($badGuy, $goodGuy, ["damage" => 4]),
+            new DamageEvent($badGuy, $goodGuy, ["damage" => 2]),
         ];
+        $queuedCounterattack = new DamageEvent($goodGuy, $badGuy, ["damage" => 10]);
 
-        array_map(fn (MockObject&BattleEventInterface $o) => $o->expects($this->once())->method("apply"), array_slice($events, 0, 3));
-        array_map(fn (MockObject&BattleEventInterface $o) => $o->expects($this->never())->method("apply"), array_slice($events, 3, 3));
-        array_map(fn (MockObject&BattleEventInterface $o) => $o->expects($this->never())->method("decorate"),  $events);
-
-        $battle = $this->createBattle();
-        $processedEvents = $battle->processBattleEvents(new ArrayCollection($events), $battleState);
+        $processedEvents = $this->createBattle()->processBattleEvents(
+            new ArrayCollection([...$damage, $queuedCounterattack]), $battleState,
+        );
         $lastEntry = $processedEvents->last();
 
-        $this->assertCount(4, $processedEvents);
         $this->assertInstanceOf(DeathEvent::class, $lastEntry);
-        $this->assertSame(array_slice($events, 0, 3), array_slice($processedEvents->toArray(), 0, 3));
-
-        $this->assertArrayHasKey("victim", $lastEntry->getContext());
+        $this->assertSame([...$damage, $lastEntry], $processedEvents->toArray());
         $this->assertSame($goodGuy, $lastEntry->getContext()["victim"]);
+        $this->assertSame(0, $goodGuy->health);
+        $this->assertSame(10, $badGuy->health, 'A defeated player cannot land a queued counterattack.');
         $this->assertSame(BattleStateStatusEnum::BadGuyWon, $battleState->result);
     }
 

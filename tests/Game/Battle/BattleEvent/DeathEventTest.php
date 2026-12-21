@@ -75,7 +75,7 @@ class DeathEventTest extends TestCase
         $message = $event->decorate();
         
         $this->assertInstanceOf(BattleMessage::class, $message);
-        $this->assertEquals("You died.", $message->message);
+        $this->assertEquals("Your credibility has run out.", $message->message);
         $this->assertEquals([], $message->context);
     }
 

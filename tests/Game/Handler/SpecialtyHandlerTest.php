@@ -245,22 +245,24 @@ class SpecialtyHandlerTest extends TestCase
         $charSpec = $handler->getMainCharacterSpecialty($character);
         $this->assertNotNull($charSpec);
         $charSpec->level = 1;
-        $charSpec->uses = 0;
+        $charSpec->uses = 1;
 
         // Level goes 1 -> 2 (floor(2/3) = 0, no extra use)
         $this->assertFalse($handler->incrementMainSpecialty($character, 1));
         $this->assertSame(2, $charSpec->level);
-        $this->assertSame(0, $charSpec->uses);
+        $this->assertSame(1, $charSpec->uses);
 
+        $charSpec->uses = 0; // The player spends their daily point.
         // Level goes 2 -> 3 (floor(3/3) = 1, extra use gained!)
         $this->assertTrue($handler->incrementMainSpecialty($character, 1));
         $this->assertSame(3, $charSpec->level);
         $this->assertSame(1, $charSpec->uses);
 
+        $charSpec->uses = 0; // Spending earned points must not let leveling refill them.
         // Level goes 3 -> 6 (floor(6/3) = 2, extra use gained!)
         $this->assertTrue($handler->incrementMainSpecialty($character, 3));
         $this->assertSame(6, $charSpec->level);
-        $this->assertSame(2, $charSpec->uses);
+        $this->assertSame(1, $charSpec->uses);
     }
 
     public function testOnNewDayAfterEvent(): void
@@ -488,7 +490,7 @@ class SpecialtyHandlerTest extends TestCase
         $specialtyGroup = $event->actionGroups[1];
         $this->assertSame("lotgd2.actionGroup.Specialty.1", $specialtyGroup->id);
         $this->assertCount(1, $specialtyGroup->actions);
-        $this->assertSame("Cheap Spell (Costs: 1)", array_values($specialtyGroup->actions)[0]->title);
+        $this->assertSame("Cheap Spell (1 point)", array_values($specialtyGroup->actions)[0]->title);
 
         // When uses <= 0, no group added
         $charSpec->uses = 0;
@@ -542,31 +544,34 @@ class SpecialtyHandlerTest extends TestCase
         $this->assertSame("Cheats", $eventCheats->actionGroups[0]->title);
     }
 
-    public function testOnSkillActivationEventWhenCheatsDisabledOrSkillMismatch(): void
+    public function testSpecialtyListenerLeavesOtherSkillsAlone(): void
     {
-        $character = $this->createCharacter();
-        $action = new Action();
-        $buffHandler = $this->createMock(BuffHandler::class);
-        $event = new BattleSkillActivationEvent($character, $buffHandler, "specialty", $action);
-
         $security = $this->createMock(Security::class);
-        $security->expects($this->once())
-            ->method("isGranted")
-            ->with("ROLE_CHEATS_ENABLED")
-            ->willReturn(false);
-
+        $security->expects($this->never())->method("isGranted");
         $handler = $this->createSpecialtyHandler(security: $security);
+
+        $buffHandler = $this->createMock(BuffHandler::class);
+        $buffHandler->expects($this->never())->method("addBuffFromPrototype");
+        $event = new BattleSkillActivationEvent($this->createCharacter(), $buffHandler, "godmode", new Action());
         $handler->onSkillActivationEvent($event);
         $this->assertFalse($event->isPropagationStopped());
+    }
 
-        // When skillName !== specialty
-        $securityMismatch = $this->createMock(Security::class);
-        $securityMismatch->method("isGranted")->willReturn(true);
+    public function testUnknownSpecialtyDoesNotApplyAnEffectOrConsumePoints(): void
+    {
+        $handler = $this->createSpecialtyHandler();
+        $spec = new CharacterSpecialty();
+        $spec->uses = 3;
+        $character = $this->createCharacter(specialties: [1 => $spec]);
+        $buffHandler = $this->createMock(BuffHandler::class);
+        $buffHandler->expects($this->never())->method("addBuffFromPrototype");
+        $event = new BattleSkillActivationEvent($character, $buffHandler, "specialty",
+            new Action(parameters: ["specialty" => 999, "specialty_skill" => 0]));
 
-        $handler2 = $this->createSpecialtyHandler(security: $securityMismatch);
-        $eventMismatch = new BattleSkillActivationEvent($character, $buffHandler, "other_skill", $action);
-        $handler2->onSkillActivationEvent($eventMismatch);
-        $this->assertFalse($eventMismatch->isPropagationStopped());
+        $handler->onSkillActivationEvent($event);
+
+        self::assertTrue($event->isPropagationStopped());
+        self::assertSame(3, $spec->uses);
     }
 
     public function testOnSkillActivationEventSkillNotFoundOrInsufficientUses(): void
@@ -601,7 +606,7 @@ class SpecialtyHandlerTest extends TestCase
         $logger = $this->createMock(LoggerInterface::class);
         $logger->expects($this->once())
             ->method("warning")
-            ->with($this->stringContains("Skill transfer was errornous"));
+            ->with($this->stringContains("Specialty skill unavailable"));
 
         $event = new BattleSkillActivationEvent($character, $buffHandler, "specialty", $action);
 
@@ -615,10 +620,10 @@ class SpecialtyHandlerTest extends TestCase
         $this->assertTrue($event->isPropagationStopped());
     }
 
-    public function testOnSkillActivationEventSuccess(): void
+    public function testRegularPlayerCanActivateAndSpendPoints(): void
     {
         $security = $this->createMock(Security::class);
-        $security->method("isGranted")->willReturn(true);
+        $security->expects($this->never())->method("isGranted");
 
         $protoBuff = new ProtoBuff(
             id: "pb1",
