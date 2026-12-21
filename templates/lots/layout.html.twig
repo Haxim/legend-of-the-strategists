@@ -24,6 +24,9 @@
 {% block footer %}
     <footer class="lots-footer">
         <a href="https://thestrategists.ca/">The Strategists</a>
+        {% if lots_build_revision %}
+            <span data-build-revision="{{ lots_build_revision }}">Build {{ lots_build_revision|slice(0, 7) }}</span>
+        {% endif %}
         <a href="https://github.com/lotgd/lotgd">Powered by LotGD</a>
     </footer>
 {% endblock %}

@@ -161,3 +161,13 @@ but the bus must be purchased again.
   characters, limited to public records and equipped tactics.
 - Private character mail stays in the game. The Morning Briefing records
   the latest 30 notable game results, 15 per page, not private correspondence.
+
+### Verifying the web build
+
+The public login footer shows a short Git revision when the application is run
+from a Git checkout. Symfony stamps the revision when compiling its container
+cache. On Rackbox, recreate the web service and rebuild the production cache
+after checking out a release or rolling it back, as the deploy script does.
+Check the login footer after deployment; the underlying `data-build-revision`
+attribute contains the complete commit ID. Packaged builds without Git metadata
+omit the label.

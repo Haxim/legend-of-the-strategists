@@ -5,6 +5,7 @@ namespace LotGD2;
 
 use LotGD2\Attribute\PropertyHandler;
 use LotGD2\Compiler\HandlerCompilerPass;
+use LotGD2\Deployment\BuildRevision;
 use Reflector;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
 use Symfony\Component\DependencyInjection\ChildDefinition;
@@ -17,6 +18,9 @@ class Kernel extends BaseKernel
 
     protected function build(ContainerBuilder $container): void
     {
+        // Stamp the compiled container during deployment, not a moving checkout at request time.
+        $container->setParameter('lots.build_revision', BuildRevision::fromCheckout($this->getProjectDir()));
+
         $container->registerAttributeForAutoconfiguration(
             attributeClass: PropertyHandler::class,
             configurator: static function(

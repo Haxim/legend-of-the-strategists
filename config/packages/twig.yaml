@@ -1,5 +1,7 @@
 twig:
     default_path: '%kernel.project_dir%/templates'
+    globals:
+        lots_build_revision: '%lots.build_revision%'
     form_themes: [
         'tailwind_2_layout.html.twig',
         '_form_theme/lotgd_layout.html.twig'

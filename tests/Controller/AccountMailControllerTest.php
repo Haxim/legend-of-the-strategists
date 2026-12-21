@@ -42,6 +42,25 @@ final class AccountMailControllerTest extends WebTestCase
         }
     }
 
+    public function testLoginFooterShowsTheCompiledBuildRevision(): void
+    {
+        $client = self::createClient();
+        $client->request('GET', '/login');
+        self::assertResponseIsSuccessful();
+        $revision = self::getContainer()->getParameter('lots.build_revision');
+
+        if ($revision === null) {
+            self::assertSelectorNotExists('[data-build-revision]');
+            return;
+        }
+
+        self::assertMatchesRegularExpression('/^[0-9a-f]{40}$/', $revision);
+        self::assertSelectorTextContains(
+            sprintf('.lots-footer [data-build-revision="%s"]', $revision),
+            'Build ' . substr($revision, 0, 7),
+        );
+    }
+
     public function testFeatureDisabledKeepsLegacySignInAndDiscordPrimary(): void
     {
         $this->env([
