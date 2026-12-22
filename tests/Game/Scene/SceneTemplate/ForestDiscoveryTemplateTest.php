@@ -57,6 +57,7 @@ final class ForestDiscoveryTemplateTest extends TestCase
     private WealthHandler $wealth;
     private ?Character $rival;
     private int $roll = 1;
+    private bool $emptyRivals = false;
 
     protected function setUp(): void
     {
@@ -100,9 +101,12 @@ final class ForestDiscoveryTemplateTest extends TestCase
         $equipment->setItemInSlot($this->rival, EquipmentHandler::WeaponSlot, new EquipmentItem('Door Knocking', 2, 5));
         $equipment->setItemInSlot($this->rival, EquipmentHandler::ArmorSlot, new EquipmentItem('Press Office', 5, 10));
         $characters = $this->createStub(CharacterRepository::class);
-        $characters->method('listDossierRivals')->willReturnCallback(static function (int $owner, int $offset, int $limit): array {
+        $characters->method('listDossierRivals')->willReturnCallback(function (int $owner, int $offset, int $limit): array {
             self::assertSame(23, $owner);
             self::assertSame(6, $limit);
+            if ($this->emptyRivals) {
+                return [];
+            }
             return $offset === 0 ? array_map(static fn (int $id): array => [
                 'id' => $id, 'name' => $id === 40 ? 'Rival {{ Demo }}' : "Candidate {$id}", 'level' => 3,
             ], range(40, 45)) : [['id' => 45, 'name' => 'Candidate 45', 'level' => 3]];
@@ -145,6 +149,7 @@ final class ForestDiscoveryTemplateTest extends TestCase
         self::assertSame(7, $this->actionNamed('Return to the Political Wilderness')->sceneId);
         if ($location === 'stalkinghorse') {
             self::assertStringContainsString('Corey Hogan', $this->stage->paragraphs[Stage::SceneText]->text);
+            self::assertStringContainsString('what are we trying to accomplish here?', $this->stage->paragraphs[Stage::SceneText]->text);
             self::assertStringNotContainsString('good strategy comes from good analysis', $this->stage->paragraphs[Stage::SceneText]->text);
         }
         self::assertCount(0, $this->forest->sourcedConnections);
@@ -201,8 +206,10 @@ final class ForestDiscoveryTemplateTest extends TestCase
         $learned[12]->uses = 1;
         $this->roll = 2;
         self::assertTrue($this->specials->tryForestDiscovery($this->stage));
-        $this->take($this->actionNamed('Change your main specialty'));
+        $this->take($this->actionNamed('Rethink your specialty'));
+        self::assertStringContainsString('what’s the problem you’re trying to solve?', $this->stage->paragraphs['lots.discovery.specialties']->text);
         $this->take($this->actionNamed('Switch to Communications'));
+        self::assertStringContainsString('Your existing training and uses are retained.', $this->stage->paragraphs['lots.discovery.specialty']->text);
 
         self::assertSame($this->communications, $this->specialties->getMainSpecialty($this->character));
         self::assertSame($learned, $this->specialties->getSpecialties($this->character));
@@ -214,7 +221,7 @@ final class ForestDiscoveryTemplateTest extends TestCase
     {
         $this->roll = 2;
         self::assertTrue($this->specials->tryForestDiscovery($this->stage));
-        $this->take($this->actionNamed('Learn the colour codes'));
+        $this->take($this->actionNamed('Ask Corey about colour codes'));
         $lesson = $this->stage->paragraphs['lots.discovery.colours'];
         self::assertStringContainsString('Corey', $lesson->text);
         $html = (new ParseRuntime(new NullLogger(), $this->createStub(ContextManager::class)))->parse($lesson->text);
@@ -228,7 +235,8 @@ final class ForestDiscoveryTemplateTest extends TestCase
     {
         $this->roll = 2;
         self::assertTrue($this->specials->tryForestDiscovery($this->stage));
-        $this->take($this->actionNamed('Rival dossiers (20 money each)'));
+        $this->take($this->actionNamed('Research a rival (20 money)'));
+        self::assertStringContainsString('one dossier per news cycle', $this->stage->paragraphs['lots.discovery.dossier']->text);
         $this->take($this->actionNamed('More rivals'));
         $this->actionNamed('Candidate 45 (Lv 3)');
         $this->take($this->actionNamed('Previous rivals'));
@@ -236,13 +244,13 @@ final class ForestDiscoveryTemplateTest extends TestCase
         self::assertSame(50, $this->wealth->getGold($this->character));
         $pitch = $this->stage->paragraphs['lots.discovery.dossier']->text;
         self::assertStringContainsString('good strategy comes from good analysis, and good analysis is only possible with good data.', $pitch);
-        self::assertStringContainsString('I can get you the data for twenty.', $pitch);
-        $payment = $this->actionNamed('Buy dossier for 20 money');
+        self::assertStringContainsString('public campaign record and equipped tactics for 20 money.', $pitch);
+        $payment = $this->actionNamed('Buy dossier (20 money)');
         $this->take($payment);
         self::assertSame(30, $this->wealth->getGold($this->character));
 
         $record = $this->stage->paragraphs['lots.discovery.dossier'];
-        self::assertStringStartsWith('Corey slides the dossier across the table.', $record->text);
+        self::assertStringStartsWith('“Now, what you do with that information is an entirely different question.”', $record->text);
         self::assertStringNotContainsString('good strategy', $record->text);
         self::assertSame(['name', 'career', 'level', 'wins', 'offense', 'defense'], array_keys($record->context));
         self::assertSame('Door Knocking', $record->context['offense']);
@@ -252,7 +260,7 @@ final class ForestDiscoveryTemplateTest extends TestCase
 
         $this->take($payment);
         self::assertSame(30, $this->wealth->getGold($this->character));
-        self::assertStringContainsString('got yours', $this->stage->paragraphs['lots.discovery.dossier']->text);
+        self::assertStringContainsString('You’ve already purchased a dossier this news cycle.', $this->stage->paragraphs['lots.discovery.dossier']->text);
     }
 
     public function testMissingDossierRivalIsNotChargedAndFlowerVisitDoesNotOfferDossiers(): void
@@ -261,22 +269,39 @@ final class ForestDiscoveryTemplateTest extends TestCase
         self::assertTrue($this->specials->tryForestDiscovery($this->stage));
         $titles = array_map(static fn (Action $action): ?string => $action->title,
             $this->stage->actionGroups[ActionGroup::EMPTY]->getActions());
-        self::assertNotContains('Rival dossiers (20 money each)', $titles);
+        self::assertNotContains('Research a rival (20 money)', $titles);
 
         $this->stage->scene = $this->forest;
         $this->roll = 2;
         self::assertTrue($this->specials->tryForestDiscovery($this->stage));
-        $this->take($this->actionNamed('Rival dossiers (20 money each)'));
+        $this->take($this->actionNamed('Research a rival (20 money)'));
         $this->take($this->actionNamed('Rival  Demo (Lv 3)'));
         $pitch = $this->stage->paragraphs['lots.discovery.dossier']->text;
         self::assertStringContainsString('good strategy comes from good analysis, and good analysis is only possible with good data.', $pitch);
-        self::assertStringContainsString('I can get you the data for twenty.', $pitch);
-        $payment = $this->actionNamed('Buy dossier for 20 money');
+        self::assertStringContainsString('public campaign record and equipped tactics for 20 money.', $pitch);
+        $payment = $this->actionNamed('Buy dossier (20 money)');
         $this->rival = null;
         $this->take($payment);
 
         self::assertSame(50, $this->wealth->getGold($this->character));
         self::assertStringContainsString('not charged', $this->stage->paragraphs['lots.discovery.dossier']->text);
+    }
+
+    public function testDossierInsufficientFundsAndEmptyRivalCopy(): void
+    {
+        $this->roll = 2;
+        self::assertTrue($this->specials->tryForestDiscovery($this->stage));
+        $this->wealth->setGold($this->character, 19);
+        $this->take($this->actionNamed('Research a rival (20 money)'));
+        self::assertStringContainsString('resource allocation problem', $this->stage->paragraphs['lots.discovery.dossier']->text);
+        self::assertStringContainsString('You need 20 money to purchase a dossier.', $this->stage->paragraphs['lots.discovery.dossier']->text);
+        self::assertSame(19, $this->wealth->getGold($this->character));
+
+        $this->wealth->setGold($this->character, 20);
+        $this->emptyRivals = true;
+        $this->take($this->actionNamed('Research a rival (20 money)'));
+        self::assertStringContainsString('remarkably little to analyze', $this->stage->paragraphs['lots.discovery.dossier']->text);
+        self::assertSame(20, $this->wealth->getGold($this->character));
     }
 
     private function take(Action $action): void

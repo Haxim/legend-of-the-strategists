@@ -13,6 +13,9 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
+use Symfony\UX\LiveComponent\Attribute\LiveArg;
+use Symfony\Component\Validator\Constraints\Regex;
+use Symfony\Component\Validator\Constraints\Length;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
 use Symfony\UX\LiveComponent\ComponentToolsTrait;
 use Symfony\UX\LiveComponent\ComponentWithFormTrait;
@@ -47,8 +50,13 @@ final class SimpleFormAttachment extends AbstractController implements SceneAtta
         ActionService $actionService,
         LoggerInterface $logger,
         EntityManagerInterface $entityManager,
+        #[LiveArg] ?string $direction = null,
     ): void {
         $access->requireStageOwnership($this->character, $this->stage->owner);
+        if (($this->config["bankTransfer"] ?? false) && !in_array($direction, ["deposit", "withdraw"], true)) {
+            // An implicit form submission (e.g. Return) must not transfer money.
+            return;
+        }
         $this->submitForm();
 
         $actionId = (string)($this->config["actionId"] ?? "");
@@ -60,11 +68,24 @@ final class SimpleFormAttachment extends AbstractController implements SceneAtta
         }
 
         // Modify action
-        $action->setParameter(self::ActionParameterName, $this->getForm()->getData());
+        $data = $this->getForm()->getData();
+        if ($action->getParameter("op") === "bankTransfer") {
+            $data["direction"] = $direction;
+            $amount = $data["amount"] ?? null;
+            $data["amount"] = $amount === null || $amount === "" ? null : (int) $amount;
+        }
+        $action->setParameter(self::ActionParameterName, $data);
         $entityManager->persist($this->stage);
         $entityManager->flush();
 
         $this->emit("takeAction", ["actionId" => $actionId]);
+    }
+
+    private function getDataModelValue(): ?string
+    {
+        // Keep the current amount synchronized without rerendering on blur
+        // just as the user taps a transfer button.
+        return ($this->config["bankTransfer"] ?? false) ? "norender|*" : "on(change)|*";
     }
 
     /**
@@ -74,6 +95,14 @@ final class SimpleFormAttachment extends AbstractController implements SceneAtta
     {
         $form = $this->createFormBuilder();
         foreach ($this->config["form"] as [$name, $type, $config]) {
+            if (($this->config["bankTransfer"] ?? false) && $name === "amount") {
+                // A text field with numeric input mode preserves invalid input
+                // instead of a browser number field silently reading it as blank.
+                $config["constraints"] = [
+                    new Regex(pattern: '/^[0-9]*[1-9][0-9]*$/D', message: "Enter a positive whole amount, or leave it blank for all."),
+                    new Length(max: 18, maxMessage: "Enter a smaller amount."),
+                ];
+            }
             $form->add($name, $type, $config);
         }
 

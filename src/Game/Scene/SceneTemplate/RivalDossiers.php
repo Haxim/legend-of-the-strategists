@@ -37,7 +37,7 @@ final readonly class RivalDossiers
             return;
         }
 
-        $this->offer($stage, 'Rival dossiers (' . self::Price . ' money each)', 'dossiers');
+        $this->offer($stage, 'Research a rival (' . self::Price . ' money)', 'dossiers');
         $operation = $action->getParameter('lots.discovery');
         if ($operation === 'dossiers') {
             $page = $action->getParameter('lots.dossierPage');
@@ -46,7 +46,7 @@ final readonly class RivalDossiers
             $id = $action->getParameter('lots.dossierTarget');
             $target = is_int($id) && $id > 0 ? $this->characters->findDossierRival($account, $id) : null;
             if ($target === null) {
-                $this->describe($stage, 'Corey closes the folder. “Not on the public record anymore.” You were not charged.');
+                $this->describe($stage, '“Ah. Well, that information is no longer current, so I wouldn’t make a decision based on it.”' . "\n\nYou were not charged.");
                 return;
             }
             $name = $this->plainLabel($target->name);
@@ -57,10 +57,10 @@ final readonly class RivalDossiers
 
             if ($operation === 'quote-dossier') {
                 $this->describe($stage,
-                    'Corey taps the folder. “Well, good strategy comes from good analysis, and good analysis is only possible with good data. I can get you the data for twenty.”'
-                    . "\n\n{{ name }}’s public campaign record and equipped tactics. No private information.",
+                    '“Well, good strategy comes from good analysis, and good analysis is only possible with good data.”'
+                    . "\n\nCorey offers you {{ name }}’s public campaign record and equipped tactics for " . self::Price . ' money.',
                     ['name' => $name]);
-                $this->offer($stage, 'Buy dossier for ' . self::Price . ' money', 'buy-dossier', ['lots.dossierTarget' => $id]);
+                $this->offer($stage, 'Buy dossier (' . self::Price . ' money)', 'buy-dossier', ['lots.dossierTarget' => $id]);
                 return;
             }
 
@@ -74,9 +74,9 @@ final readonly class RivalDossiers
             ];
             $this->wealth->removeGold($viewer, self::Price);
             $viewer->setProperty(self::CycleProperty, $this->cycle($viewer));
-            $this->describe($stage, 'Corey slides the dossier across the table.'
+            $this->describe($stage, '“Now, what you do with that information is an entirely different question.”'
                 . "\n\n{{ name }} · {{ career }} · Level {{ level }} · {{ wins }} campaign victories."
-                . "\n\nEquipped offensive tactic: {{ offense }}. Equipped defensive tactic: {{ defense }}."
+                . "\n\nOffensive tactic: {{ offense }}\nDefensive tactic: {{ defense }}"
                 . "\n\nYou paid " . self::Price . ' money.', $record);
         }
     }
@@ -90,8 +90,9 @@ final readonly class RivalDossiers
 
         $rows = $this->characters->listDossierRivals($account, $page * self::PageSize, self::PageSize + 1);
         $this->describe($stage, $rows === []
-            ? 'Corey looks down at the empty table. “Nobody on this page.”'
-            : '“Public records only,” Corey says. “One dossier per news cycle.”');
+            ? '“There is, at the moment, remarkably little to analyze.”'
+            : '“Before you decide what to do about somebody, it would probably be helpful to know something about them. I’ve pulled together some publicly available information.”'
+                . "\n\nYou can purchase one dossier per news cycle.");
         foreach (array_slice($rows, 0, self::PageSize) as $rival) {
             $name = $this->plainLabel($rival['name'], maxLength: 40);
             $this->offer($stage, sprintf('%s (Lv %d)', $name, $rival['level']), 'quote-dossier', ['lots.dossierTarget' => (int) $rival['id']]);
@@ -107,10 +108,10 @@ final readonly class RivalDossiers
     private function unavailable(Character $viewer): ?string
     {
         if ($viewer->getProperty(self::CycleProperty) === $this->cycle($viewer)) {
-            return 'Corey closes the ledger. “One dossier per news cycle. You got yours.”';
+            return '“I think you probably have enough information to make a decision at this point.”' . "\n\nYou’ve already purchased a dossier this news cycle.";
         }
         if ($this->wealth->getGold($viewer) < self::Price) {
-            return '“I said ' . self::Price . ' money. No tabs.”';
+            return '“Well, we have a resource allocation problem.”' . "\n\nYou need " . self::Price . ' money to purchase a dossier.';
         }
 
         return null;

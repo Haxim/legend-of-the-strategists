@@ -118,14 +118,26 @@ test('combat keeps attack and flee in their own row and gives skills and auto-fi
   assert.deepEqual([...skills, ...speeds].map(button => button.label), ['Use Riposte','5 rounds']);
   assert.deepEqual([...skills, ...speeds].map(button => button.emoji.name), ['✨','⏩']);
   const embed = message.embeds[0].toJSON();
-  assert.match(embed.description,/Goblin.*5\/10 credibility/);
-  assert.equal(embed.fields[0].name,'📜 Round 3');
-  assert.ok(embed.fields[0].value.length <= 1024);
-  assert.deepEqual(embed.fields.slice(1), [
-    {name:'❤️ Credibility',value:'**18/20**',inline:true},
+  assert.deepEqual(embed.fields.slice(0,2), [
+    {name:'You · Credibility',value:'▰▰▰▰▰▰▰▱\n**18/20**',inline:true},
+    {name:'Goblin',value:'▰▰▰▰▱▱▱▱\n**5/10** · Lv 2',inline:true},
+  ]);
+  assert.equal(embed.fields[2].name,'📜 Round 3');
+  assert.ok(embed.fields[2].value.length <= 1024);
+  assert.deepEqual(embed.fields.slice(3), [
     {name:'⏳ Turns',value:'**7**',inline:true},
     {name:'🪙 Money',value:'**125**',inline:true},
   ]);
+});
+
+test('combat removes only the duplicate intro and preserves exact health at the extremes', () => {
+  const message = view({...state, text:'You are in an encounter with Rival.\nYou gained an advantage.',
+    hp:1,max:100,battle:{name:'Rival',level:2,hp:0,max:10,round:3,messages:['The round ends.']}},0,42);
+  const embed = message.embeds[0].toJSON();
+  assert.match(embed.description, /^You gained an advantage/);
+  assert.doesNotMatch(embed.description, /You are in an encounter/);
+  assert.equal(embed.fields[0].value, '▰▱▱▱▱▱▱▱\n**1/100**');
+  assert.equal(embed.fields[1].value, '▱▱▱▱▱▱▱▱\n**0/10** · Lv 2');
 });
 
 test('empty scenes retain refresh and stale feedback', () => {
@@ -186,6 +198,34 @@ test('shop stock comes first with a Public Square exit on every page', () => {
     const empty = rowsOf(view({...stage,actions:[town]},0,42));
     assert.equal(empty.length,2);
     assert.equal(empty.at(-1)[0].label,'The Public Square');
+  }
+});
+
+test('shop compares each offer to the equipped tactic on every page', () => {
+  const town = {key:'town',label:'The Public Square',reference:'lots.location.village'};
+  const actions = Array.from({length:8}, (_, i) => ({
+    key:String(i),label:'Stock '+i,shopOffer: i === 1
+      ? {name:'A long tactic name '.repeat(8),bonus:5,delta:2,net:450}
+      : i === 2 ? {name:'A different line',bonus:3,delta:0,net:12}
+      : i === 3 ? {name:'Even Trade',bonus:3,delta:0,net:0}
+      : {name:'Angry Email',bonus:1,delta:-2,net:-121},
+  }));
+  for (const [scene,stat] of [['weapons','Attack'],['armors','Defence']]) {
+    const data = {...state,scene,shopGear:{name:'School Council Petition',stat,bonus:3},actions:[town,...actions]};
+    const page = view(data,0,42);
+    assert.equal(page.embeds[0].toJSON().fields.find(f => f.name === 'Currently equipped').value,
+      '**School Council Petition** · '+stat+' +3');
+    const labels = rowsOf(page).slice(1,-1).flat().map(b => b.label);
+    assert.equal(labels[0], 'Angry Email · −2 '+stat+' · 121 money back');
+    assert.ok(labels[1].startsWith('A long tactic name '));
+    assert.ok(labels[1].endsWith('… · +2 '+stat+' · 450 money'));
+    assert.ok(labels[1].length <= 80);
+    assert.equal(labels[2], 'A different line · +0 '+stat+' · 12 money');
+    assert.equal(labels[3], 'Even Trade · +0 '+stat+' · No cost');
+    const next = view(data,1,42);
+    assert.ok(next.embeds[0].toJSON().fields.some(f => f.name === 'Currently equipped'));
+    assert.equal(rowsOf(next)[1][0].custom_id,'lots:42:6');
+    assert.equal(rowsOf(next).at(-1)[0].custom_id,'lots:42:town');
   }
 });
 
@@ -284,8 +324,9 @@ test('political exile shows Relevance and remaining Comeback Efforts', () => {
   const message = view({...state, text:'', exile:true, hp:58, max:60, turns:9, scene:'graveyard',
     battle:{name:'Rival', level:1, hp:52, max:55, messages:[]}}, 0, 42);
   const embed = message.embeds[0].toJSON();
-  assert.match(embed.description, /52\/55 relevance/);
-  assert.equal(embed.fields.find(field => field.name === '📣 Relevance').value, '**58/60**');
+  assert.equal(embed.fields[0].name, 'You · Relevance');
+  assert.match(embed.fields[0].value, /58\/60/);
+  assert.match(embed.fields[1].value, /52\/55/);
   assert.equal(embed.fields.find(field => field.name === '⏳ Comeback Efforts').value, '**9**');
   assert.ok(embed.fields.every(field => !/exile turns/i.test(field.name)));
 });

@@ -15,6 +15,7 @@ use LotGD2\Game\Campaign\CampaignContent;
 use LotGD2\Game\Commentary\CommentBoard;
 use LotGD2\Game\Presence\PlayerPresence;
 use LotGD2\Game\Social\CharacterMail;
+use LotGD2\Game\Scene\SceneAttachment\DiscordShopComparison;
 use LotGD2\Game\Scene\SceneAttachment\SimpleShopAttachment;
 use LotGD2\Game\Handler\HealthHandler;
 use LotGD2\Game\Handler\WealthHandler;
@@ -39,6 +40,7 @@ final class DiscordStageCommand extends Command
         private readonly CommentBoard $commentBoard,
         private readonly PlayerPresence $presence,
         private readonly CharacterMail $mail,
+        private readonly DiscordShopComparison $shopComparison,
     ) {
         parent::__construct();
     }
@@ -168,6 +170,7 @@ final class DiscordStageCommand extends Command
                     'hp' => $duel['hp'], 'max' => $duel['max'], 'round' => null, 'messages' => [],
                 ];
             }
+            $shop = $this->shopComparison->forStage($stage);
             $buttons = [];
             foreach ($choices as $key => ['action' => $action, 'group' => $group]) {
                 $kind = match ($action->reference) {
@@ -191,6 +194,7 @@ final class DiscordStageCommand extends Command
                     'kind' => $kind,
                     'reference' => $action->reference,
                     'hint' => $action->getParameter(SpecialtyHandler::SkillHint),
+                    'shopOffer' => $shop['offers'][$action->id] ?? null,
                 ];
             }
             $exile = $this->health->getExileMeters($stage);
@@ -210,6 +214,7 @@ final class DiscordStageCommand extends Command
                 'endorsement' => $character->getProperty('lots.emergencyEndorsement', false) === true,
                 'mailUnread' => $this->mail->unread($character),
                 'title' => $stage->title, 'text' => implode("\n", $lines), 'battle' => $battle,
+                'shopGear' => $shop['equipped'] ?? null,
                 'briefingLines' => $stage->scene?->getProperty('lots.location') === 'news' ? $lines : null,
                 'web' => $web, 'stale' => $stale, 'actions' => $buttons,
             ], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);

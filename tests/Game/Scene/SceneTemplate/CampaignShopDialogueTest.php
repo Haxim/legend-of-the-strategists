@@ -17,6 +17,7 @@ use LotGD2\Game\Handler\DragonCounterHandler;
 use LotGD2\Game\Handler\HandlerRegistry;
 use LotGD2\Game\Handler\WealthHandler;
 use LotGD2\Game\Random\DiceBag;
+use LotGD2\Game\Scene\SceneAttachment\DiscordShopComparison;
 use LotGD2\Game\Scene\SceneAttachment\SimpleShopAttachment;
 use LotGD2\Game\Scene\SceneTemplate\SimpleShopTemplate;
 use LotGD2\Game\Stage\ActionService;
@@ -44,6 +45,7 @@ final class CampaignShopDialogueTest extends TestCase
         $handlers = new HandlerRegistry();
         $wealth = new WealthHandler($this->createStub(GameStateService::class), $logger);
         $equipment = new EquipmentHandler($logger);
+        $comparison = new DiscordShopComparison($equipment);
         $handlers->addHandler(WealthHandler::class, $wealth);
         $handlers->addHandler(EquipmentHandler::class, $equipment);
         $handlers->addHandler(DragonCounterHandler::class, $this->createStub(DragonCounterHandler::class));
@@ -71,6 +73,8 @@ final class CampaignShopDialogueTest extends TestCase
         $copy = $content->liveLocationCopy($location);
         $items = $content->stock($character, $stock);
         $index = array_key_first($items);
+        $stat = $type === 'armor' ? 'Defence' : 'Attack';
+        self::assertNull($comparison->forStage($stage));
 
         $actions->resetActionGroups($stage);
         $wealth->setGold($character, 0);
@@ -89,6 +93,9 @@ final class CampaignShopDialogueTest extends TestCase
         $buy = array_values($stage->actionGroups['lots.shop.discordStock']->getActions())[0];
         self::assertSame($buy->id, array_values($stage->attachments)[0]['config']['stockActionIds'][$index]);
         self::assertSame($index, $buy->getParameter(SimpleShopAttachment::ActionParameterName));
+        $offer = $comparison->forStage($stage);
+        self::assertSame(['name' => 'None', 'stat' => $stat, 'bonus' => 0], $offer['equipped']);
+        self::assertSame($items[$index]['strength'], $offer['offers'][$buy->id]['delta']);
 
         $webShop->config = array_values($stage->attachments)[0]['config'];
         self::assertSame(SimpleShopAttachment::class, array_values($stage->attachments)[0]['attachment']->attachmentClass);
@@ -158,5 +165,20 @@ final class CampaignShopDialogueTest extends TestCase
         $shop->onSceneChange();
         self::assertSame(0, $wealth->getGold($character));
         self::assertSame($items[$upgrade]['name'], $equipment->getItemInSlot($character, $slot)->getName());
+        self::assertNull($comparison->forStage($stage));
+
+        $wealth->setGold($character, 1000);
+        $stage->clearAttachments();
+        $actions->resetActionGroups($stage);
+        $shop->setSceneChangeParameter($stage, new Action($scene, parameters: ['op' => 'peruse']), $scene);
+        $shop->onSceneChange();
+        $offer = $comparison->forStage($stage);
+        $downgradeId = array_values($stage->attachments)[0]['config']['stockActionIds'][$index];
+        self::assertSame(['name' => $items[$upgrade]['name'], 'stat' => $stat, 'bonus' => $items[$upgrade]['strength']],
+            $offer['equipped']);
+        self::assertSame($items[$index]['strength'] - $items[$upgrade]['strength'], $offer['offers'][$downgradeId]['delta']);
+        self::assertLessThan(0, $offer['offers'][$downgradeId]['delta']);
+        self::assertSame($items[$index]['price'] - (int) round($items[$upgrade]['price'] * 0.75),
+            $offer['offers'][$downgradeId]['net']);
     }
 }

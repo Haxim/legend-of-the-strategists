@@ -24,8 +24,7 @@ use LotGD2\Repository\SceneRepository;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
-use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
-use Symfony\Component\Form\Extension\Core\Type\IntegerType;
+use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Stopwatch\Stopwatch;
 
 /**
@@ -72,7 +71,7 @@ class BankTemplate implements SceneTemplateInterface
         $sceneText?->addContext("goldInBank", $this->getGoldInBank($this->stage->owner, $this->scene->templateConfig));
 
         match ($op) {
-            "depositOrWithdraw", "depositAll", "withdrawAll" => $this->depositOrWithdrawAction(),
+            "depositOrWithdraw", "bankTransfer", "depositAll", "withdrawAll" => $this->depositOrWithdrawAction(),
             default => $this->defaultAction(),
         };
     }
@@ -83,8 +82,23 @@ class BankTemplate implements SceneTemplateInterface
 
         $character = $this->stage->owner;
         $actionData = $this->action->getParameters()[SimpleFormAttachment::ActionParameterName] ?? [];
-        if ($this->action->getParameter("op") === "withdrawAll") {
+        $op = $this->action->getParameter("op");
+        if ($op === "withdrawAll") {
             $actionData = ["withdraw" => true];
+        }
+        if ($op === "bankTransfer") {
+            // Only the new form's explicit direction is allowed; an empty amount
+            // means all, but 0, negative and malformed amounts are not requests for all.
+            $direction = $actionData["direction"] ?? null;
+            $requested = $actionData["amount"] ?? null;
+            if (!in_array($direction, ["deposit", "withdraw"], true)
+                || ($requested !== null && (!is_int($requested) || $requested <= 0))) {
+                $this->stage->addParagraph(new Paragraph(id: "lots.bank.invalid",
+                    text: "Choose Deposit or Withdraw, and enter a positive whole amount or leave it blank for all."));
+                $this->defaultAction();
+                return;
+            }
+            $actionData["withdraw"] = $direction === "withdraw";
         }
         $amount = (int)abs($actionData["amount"] ?? 0);
 
@@ -94,7 +108,7 @@ class BankTemplate implements SceneTemplateInterface
                 $amount = $this->getGoldInBank($character, $this->scene->templateConfig);
             }
 
-            $amount = min($amount, $this->getGoldInBank($character, $this->scene->templateConfig));
+            $amount = max(0, min($amount, $this->getGoldInBank($character, $this->scene->templateConfig)));
 
             $this->addGoldInBank($character, $this->scene->templateConfig, -$amount);
             $this->handlerRegistry->get(WealthHandler::class)->addGold($character, $amount);
@@ -140,23 +154,34 @@ class BankTemplate implements SceneTemplateInterface
     {
         $this->logger->debug("Called BankTemplate::defaultAction");
 
+        $attachment = $this->attachmentRepository->findOneByAttachmentClass(SimpleFormAttachment::class);
         if (isset($this->scene->properties["lots.location"])) {
             $this->stage->addParagraph(new Paragraph(id: "lots.bank.balance", text: "Account balance: {{ balance }}.",
                 context: ["balance" => $this->getGoldInBank($this->character, $this->scene->templateConfig)]));
-            $this->stage->addAction(ActionGroup::EMPTY, new Action($this->scene, "Deposit all", ["op" => "depositAll"]));
-            $this->stage->addAction(ActionGroup::EMPTY, new Action($this->scene, "Withdraw all", ["op" => "withdrawAll"]));
+            // Discord cannot render the amount form. Keep its all-balance actions;
+            // show them on web only as a fallback if the form attachment is missing.
+            $groupId = ActionGroup::EMPTY;
+            if ($attachment) {
+                $groupId = "lots.bank.discordTransfer";
+                $this->stage->addActionGroup(new ActionGroup($groupId, "Bank"));
+            }
+            $this->stage->addAction($groupId, new Action($this->scene, "Deposit all", ["op" => "depositAll"]));
+            $this->stage->addAction($groupId, new Action($this->scene, "Withdraw all", ["op" => "withdrawAll"]));
         }
-        $attachment = $this->attachmentRepository->findOneByAttachmentClass(SimpleFormAttachment::class);
 
         if ($attachment) {
-            $formAction = new Action($this->scene, parameters: ["op" => "depositOrWithdraw"]);
+            $formAction = new Action($this->scene, parameters: ["op" => "bankTransfer"]);
             $this->actionService->addHiddenAction($this->stage, $formAction);
 
             $this->stage->addAttachment($attachment, [
                 "actionId" => $formAction->id,
+                "bankTransfer" => true,
                 "form" => [
-                    ["amount", IntegerType::class, ["label" => "Amount", "required" => false]],
-                    ["withdraw", CheckboxType::class, ["label" => "Withdraw", "required" => false]],
+                    ["amount", TextType::class, [
+                        "label" => "Amount", "required" => false, "trim" => false,
+                        "attr" => ["inputmode" => "numeric", "pattern" => "[0-9]*", "placeholder" => "All"],
+                        "help" => "Leave blank to transfer all.",
+                    ]],
                 ],
             ]);
 

@@ -69,25 +69,26 @@ final class ForestDiscoveryTemplate implements SceneTemplateInterface
     {
         $this->stage->addParagraph(new Paragraph(
             id: Stage::SceneText,
-            text: 'The Stalkinghorse Tavern’s sign creaks in the wind. Corey Hogan is at the far end of'
-                . ' the bar, with the riding map spread over the menus.'
-                . ' He pulls a stack of public campaign records out from under the map.',
+            text: 'You find Corey Hogan at a corner table in the Stalkinghorse, looking at electoral results. He looks up.'
+                . "\n\n“Okay, so what are we trying to accomplish here?”",
         ));
         $operation = $this->action->getParameter(self::DiscoveryAction);
         if ($operation === 'colours') {
-            $this->describe('colours', 'Corey turns over a napkin with three ridings crossed out on it. Use ``4 for `4red`0, ``2 for `2green`0, and ``0 to reset.'
-                . ' Example: ``4red``0 prints `4red`0. Two backticks (````) print one literal backtick.');
+            $this->describe('colours', '“Well, the first thing I would say is that colour is useful for communicating information. It’s not a substitute for information.”'
+                . "\n\nCorey shows you how to format your messages. "
+                . 'Use ``4 for `4red`0, ``2 for `2green`0 and ``0 to reset. Example: ``4red``0 prints `4red`0. Two backticks (````) print one literal backtick.');
         } elseif ($operation === 'choose-specialty') {
             $id = $this->action->getParameter('lots.discoverySpecialty');
             $specialty = is_int($id) && $id > 0 ? $this->specialtyRepository->find($id) : null;
             if ($specialty instanceof Specialty && !$this->specialties->hasMainSpecialty($this->character, $specialty)) {
                 $this->specialties->setMainSpecialty($this->character, $specialty);
                 $this->stage->addParagraph(new Paragraph(id: 'lots.discovery.specialty',
-                    text: 'Your main specialty is now {{ specialty }}. You keep your existing training and uses. The daily main-specialty bonus changes next news cycle.',
+                    text: '“Okay. That doesn’t mean you suddenly don’t know how to do the other stuff.”'
+                        . "\n\nYour main specialty is now {{ specialty }}. Your existing training and uses are retained. Your daily specialty bonus changes next news cycle.",
                     context: ['specialty' => $specialty->name]));
             }
         } elseif ($operation === 'specialties') {
-            $this->describe('specialties', 'Corey taps the map. “Pick what you need for this campaign. The other things you know don’t disappear.”');
+            $this->describe('specialties', '“Look, the skills that got you here aren’t necessarily the skills that are going to get you to where you want to go. So what’s the problem you’re trying to solve?”');
             foreach ($this->specialtyRepository->findBy([], ['name' => 'ASC']) as $specialty) {
                 if ($specialty->id !== null && !$this->specialties->hasMainSpecialty($this->character, $specialty)) {
                     $this->offer('Switch to ' . $specialty->name, 'choose-specialty', $specialty->id);
@@ -95,8 +96,8 @@ final class ForestDiscoveryTemplate implements SceneTemplateInterface
             }
         }
 
-        $this->offer('Learn the colour codes', 'colours');
-        $this->offer('Change your main specialty', 'specialties');
+        $this->offer('Ask Corey about colour codes', 'colours');
+        $this->offer('Rethink your specialty', 'specialties');
         $this->dossiers->render($this->stage, $this->action);
     }
 

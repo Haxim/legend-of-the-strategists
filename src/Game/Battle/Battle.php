@@ -7,6 +7,7 @@ use Doctrine\Common\Collections\ArrayCollection;
 use LotGD2\Entity\Action;
 use LotGD2\Entity\ActionGroup;
 use LotGD2\Entity\Battle\BasicFighterInterface;
+use LotGD2\Entity\Battle\BattleMessage;
 use LotGD2\Entity\Battle\BattleState;
 use LotGD2\Entity\Battle\Buff;
 use LotGD2\Entity\Battle\CurrentCharacterFighter;
@@ -201,7 +202,8 @@ class Battle
     public function fightOneRound(
         Character $character,
         BattleState $battleState,
-        int $damageRound
+        int $damageRound,
+        ?BattleMessage $openingMessage = null,
     ): void {
         $this->stopWatch?->start("lotgd2.Battle.fightOneRound");
 
@@ -294,7 +296,10 @@ class Battle
 
         // Post round clean-up
         $battleState->incrementRound();
-        $battleState->addMessages($eventsToAdd->map(fn (BattleEventInterface $event) => $event->decorate()));
+        $battleState->addMessages([
+            $openingMessage,
+            ...$eventsToAdd->map(fn (BattleEventInterface $event) => $event->decorate()),
+        ]);
         $battleState->synchronizeToCharacter(
             $this->logger,
             $this->handlerRegistry,
@@ -412,6 +417,8 @@ class Battle
             $battleTurn = BattleTurn::DamageTurnBoth;
         }
 
+        $openingMessage = null;
+
         // Handle 'flee' options
         if ($battleState->allowFlee and $how === self::FleeFightActionParamValue) {
             // If "flee" was used, we dispatch an event and delegate its handling to somewhere else
@@ -431,6 +438,10 @@ class Battle
                 return $event;
             }
 
+            $openingMessage = new BattleMessage(
+                "<l:highlight>You couldn’t withdraw this round.</l:highlight> Your opponent has a follow-up.",
+                [],
+            );
             if ($simpleStageEvent->params["punishment"] === true) {
                 $battleTurn = BattleTurn::DamageTurnBadGuy;
             }
@@ -452,7 +463,8 @@ class Battle
 
         do {
             $rounds -= 1;
-            $this->fightOneRound($event->character, $battleState, $battleTurn);
+            $this->fightOneRound($event->character, $battleState, $battleTurn, $openingMessage);
+            $openingMessage = null;
 
             if ($battleState->isOver() || $battleState->endorsementUsedThisRound) {
                 break;

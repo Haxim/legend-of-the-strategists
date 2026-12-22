@@ -773,6 +773,7 @@ class BattleTest extends KernelTestCase
         $this->assertSame($event, $result);
         $this->assertSame([Battle::OnFightFlee, Battle::OnFightFled], $dispatchedEvents);
         $this->assertSame(0, $battleState->roundCounter);
+        $this->assertSame([], $battleState->messageRounds);
     }
 
     public function testOnBeforeSameSceneChangeFleeFailedWithPunishment(): void
@@ -803,6 +804,7 @@ class BattleTest extends KernelTestCase
 
         $defenseDamage = $this->createMock(DamageEvent::class);
         $defenseDamage->expects($this->once())->method("apply");
+        $defenseDamage->method("decorate")->willReturn(new BattleMessage("The opponent hits you.", []));
 
         $turn = $this->createMock(BattleTurn::class);
         $turn->expects($this->once())->method("getHalfTurns")->willReturn([
@@ -818,6 +820,12 @@ class BattleTest extends KernelTestCase
 
         $this->assertSame($event, $result);
         $this->assertSame(1, $battleState->roundCounter);
+        $this->assertCount(1, $battleState->messageRounds);
+        $this->assertSame(1, $battleState->messageRounds[0]->round);
+        $this->assertSame([
+            "<l:highlight>You couldn’t withdraw this round.</l:highlight> Your opponent has a follow-up.",
+            "The opponent hits you.",
+        ], array_map(static fn (BattleMessage $message) => $message->message, $battleState->messageRounds[0]->messages));
         $this->assertContains(Battle::OnFightFlee, $dispatchedEvents);
         $this->assertNotContains(Battle::OnFightFled, $dispatchedEvents);
     }

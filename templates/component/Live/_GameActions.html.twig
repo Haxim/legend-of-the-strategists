@@ -19,7 +19,7 @@
             {% endfor %}
         </ul>
     {% endif %}
-    {% for group in stage.actionGroups|filter(g => g.actions is not empty and g.id not in ['lotgd.actionGroup.empty', 'lotgd.actionGroup.hidden', 'lots.shop.discordStock', 'lots.rest.quick'])|sort((a, b) => a.weight <=> b.weight) %}
+    {% for group in stage.actionGroups|filter(g => g.actions is not empty and g.id not in ['lotgd.actionGroup.empty', 'lotgd.actionGroup.hidden', 'lots.shop.discordStock', 'lots.bank.discordTransfer', 'lots.rest.quick'])|sort((a, b) => a.weight <=> b.weight) %}
         {% set fightClass = group.id == 'lotgd2.actionGroup.battle' ? ' lots-desktop-fight' : '' %}
         {% set actions = group.actions|filter(action => action.reference not in excludedReferences) %}
         {% if actions is not empty %}

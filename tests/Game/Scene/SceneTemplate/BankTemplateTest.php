@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace LotGD2\Tests\Game\Scene\SceneTemplate;
 
 use LotGD2\Entity\Action;
+use LotGD2\Entity\ActionGroup;
 use LotGD2\Entity\AlertParagraph;
 use LotGD2\Entity\Mapped\Attachment;
 use LotGD2\Entity\Mapped\Character;
@@ -33,6 +34,7 @@ use PHPUnit\Framework\MockObject\Runtime\PropertyHook;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 use Symfony\Component\Stopwatch\Stopwatch;
 
 #[CoversClass(BankTemplate::class)]
@@ -193,10 +195,9 @@ class BankTemplateTest extends TestCase
 
         // Assert op is asked for
         $action
-            ->expects($this->once())
+            ->expects($this->exactly(2))
             ->method("getParameter")
-            ->with("op", "")
-            ->willReturn("depositOrWithdraw");
+            ->willReturnMap([["op", "", "depositOrWithdraw"], ["op", null, "depositOrWithdraw"]]);
 
         // Assert debug lines are as expected
         $logger
@@ -472,6 +473,49 @@ class BankTemplateTest extends TestCase
 
         $bankTemplate->setSceneChangeParameter($stage, $action, $scene);
         $bankTemplate->depositOrWithdrawAction();
+    }
+
+    #[TestWith(["deposit", 30, 70, 80])]
+    #[TestWith(["deposit", null, 0, 150])]
+    #[TestWith(["deposit", 999, 0, 150])]
+    #[TestWith(["withdraw", 20, 120, 30])]
+    #[TestWith(["withdraw", null, 150, 0])]
+    #[TestWith(["withdraw", 999, 150, 0])]
+    #[TestWith(["withdraw", 0, 100, 50])]
+    #[TestWith(["deposit", -5, 100, 50])]
+    #[TestWith(["deposit", "abc", 100, 50])]
+    #[TestWith([null, null, 100, 50])]
+    public function testMobileBankDirectionAndAmount(?string $direction, mixed $amount, int $cash, int $balance): void
+    {
+        $wealth = new WealthHandler($this->createStub(GameStateService::class), new NullLogger());
+        $character = new Character(name: "Mobile tester", properties: ["gold" => 100, "bank" => ["defaults" => 50]]);
+        $scene = new Scene(title: "Bank", templateConfig: $this->getSceneConfig(), templateClass: BankTemplate::class);
+        $scene->setProperty("lots.location", "bank");
+        $stage = new Stage(owner: $character, scene: $scene);
+        $actions = new ActionService();
+        $actions->resetActionGroups($stage);
+        $attachment = new Attachment("Simple Form", SimpleFormAttachment::class);
+        $repository = $this->createStub(AttachmentRepository::class);
+        $repository->method("__call")->willReturn($attachment);
+        $bank = $this->createBankTemplate(attachmentRepository: $repository, actionService: $actions, wealthHandler: $wealth);
+        $bank->setSceneChangeParameter($stage, new Action($scene), $scene);
+        $bank->onSceneChange();
+        $config = $stage->attachments[0]["config"];
+        self::assertTrue($config["bankTransfer"]);
+        self::assertCount(1, $config["form"]);
+        self::assertSame("numeric", $config["form"][0][2]["attr"]["inputmode"]);
+        self::assertSame(["Deposit all", "Withdraw all"], array_values(array_map(
+            static fn (Action $a) => $a->title, $stage->actionGroups["lots.bank.discordTransfer"]->getActions()
+        )));
+        $transfer = $actions->getActionById($stage, $config["actionId"]);
+        self::assertSame("bankTransfer", $transfer->getParameter("op"));
+        $transfer->setParameter(SimpleFormAttachment::ActionParameterName, ["direction" => $direction, "amount" => $amount]);
+        $stage->clear();
+        $actions->resetActionGroups($stage);
+        $bank->setSceneChangeParameter($stage, $transfer, $scene);
+        $bank->onSceneChange();
+        self::assertSame($cash, $wealth->getGold($character));
+        self::assertSame($balance, $bank->getGoldInBank($character, $scene->templateConfig));
     }
 
     public function testGoldInBankReturnsNullIfPropertyIsSetButBankBranchIsNot()

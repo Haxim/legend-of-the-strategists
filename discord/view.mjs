@@ -63,7 +63,8 @@ export function reportMoveFailure(interaction, start) {
 }
 
 function makeButton(id, label, emoji, style = ButtonStyle.Secondary) {
-  return new ButtonBuilder().setCustomId(id).setLabel(clip(label, 80)).setEmoji(emoji).setStyle(style);
+  const button = new ButtonBuilder().setCustomId(id).setLabel(clip(label, 80)).setStyle(style);
+  return emoji ? button.setEmoji(emoji) : button;
 }
 
 function appendRows(rows, buttons) {
@@ -162,11 +163,35 @@ function actionRowsFor(actions, combat, scene, actionButton, disabledButton) {
   return rows;
 }
 
+const signedBonus = value => value < 0 ? '−' + Math.abs(value) : '+' + value;
+
+function shopOfferLabel(offer, stat) {
+  const price = offer.net < 0 ? Math.abs(offer.net) + ' money back'
+    : offer.net === 0 ? 'No cost' : offer.net + ' money';
+  const suffix = ' · ' + signedBonus(offer.delta) + ' ' + stat + ' · ' + price;
+  // Shorten only the name so the comparison and trade-in price stay visible.
+  return clip(offer.name, Math.max(1, 80 - suffix.length)) + suffix;
+}
+
+function fightMeter(hp, max) {
+  if (!Number.isFinite(hp) || !Number.isFinite(max) || max <= 0) return '—';
+  const segments = 8;
+  const filled = hp <= 0 ? 0 : hp >= max ? segments
+    : Math.max(1, Math.min(segments - 1, Math.round(hp / max * segments)));
+  return '▰'.repeat(filled) + '▱'.repeat(segments - filled) + '\n**' + hp + '/' + max + '**';
+}
+
 export function view(stage, requestedPage, characterId, gameUrl) {
   const battle = stage.battle;
   const combat = Boolean(battle && Number(battle.hp) > 0 && stage.actions.some(a => a.kind === 'attack'));
   const button = (key, label, emoji, style) => makeButton('lots:' + characterId + ':' + key, label, emoji, style);
   const actionButton = action => {
+    if (stage.shopGear && action.shopOffer) {
+      const offer = action.shopOffer;
+      return button(action.key, shopOfferLabel(offer, stage.shopGear.stat),
+        undefined,
+        offer.delta > 0 ? ButtonStyle.Primary : ButtonStyle.Secondary);
+    }
     const [label, emoji] = getActionLabel(action);
     const style = action.kind === 'attack' || (!combat && travelRank(action) < 0)
       ? ButtonStyle.Primary : ButtonStyle.Secondary;
@@ -207,12 +232,13 @@ export function view(stage, requestedPage, characterId, gameUrl) {
     ...actionGrid.slice(page * pageSize, (page + 1) * pageSize), ...(exitRow ? [exitRow] : [])];
 
   // Keep all fifteen news entries visible even if individual lines are long.
+  const encounterIntro = battle ? 'You are in an encounter with ' + battle.name + '.' : null;
+  const sceneCopy = String(stage.text ?? '').split('\n').filter(line => line.trim() !== encounterIntro).join('\n');
   const sceneText = Array.isArray(stage.briefingLines)
     ? stage.briefingLines.slice(0, 17).map(line => readable(String(line).replace(/\s+/g, ' '), 225)).join('\n')
-    : readable(stage.text, battle ? 1100 : 2700);
+    : readable(sceneCopy, battle ? 1100 : 2700);
   const notes = [
     sceneText,
-    battle && '🎯 **' + readable(battle.name, 110) + '** · Lv ' + battle.level + ' · ' + battle.hp + '/' + battle.max + (stage.exile ? ' relevance' : ' credibility'),
     stage.endorsement && '🍦 Emergency Blizzard ready.',
     stage.mailUnread > 0 && '✉️ ' + stage.mailUnread + ' unread in-game ' + (stage.mailUnread === 1 ? 'note' : 'notes') + '.',
     stage.stale && 'That choice expired. The current scene is shown.',
@@ -226,6 +252,25 @@ export function view(stage, requestedPage, characterId, gameUrl) {
     .setFooter({text: clip(stage.name + ' · Level ' + stage.level + (stage.career ? ' · ' + stage.career : '') + (pages > 1 ? ' · Actions ' + (page + 1) + '/' + pages : ''), 240)});
   if (notes.length) embed.setDescription(notes.join('\n\n'));
 
+  if (battle) {
+    const rival = readable(battle.name || 'Opponent', 105);
+    const level = Number.isFinite(battle.level) ? ' · Lv ' + battle.level : '';
+    embed.addFields(
+      {name: stage.exile ? 'You · Relevance' : 'You · Credibility', value: fightMeter(stage.hp, stage.max), inline: true},
+      {name: rival, value: fightMeter(battle.hp, battle.max) + level, inline: true},
+    );
+    const latest = battle.messages?.filter(Boolean).join('\n');
+    if (latest) {
+      embed.addFields({name: battle.round ? '📜 Round ' + battle.round : '📜 Latest exchange', value: readable(latest, 1024)});
+    }
+  }
+
+  if (stage.shopGear) {
+    const {name, stat, bonus} = stage.shopGear;
+    embed.addFields({name: 'Currently equipped', value: '**' + readable(name, 160)
+      + '** · ' + stat + ' ' + signedBonus(bonus)});
+  }
+
   const visibleIds = new Set(rows.flatMap(row => row.components.map(button => button.data.custom_id)));
   const skillHints = combat ? actions.filter(action => action.kind === 'skill' && action.hint &&
     visibleIds.has('lots:' + characterId + ':' + action.key)) : [];
@@ -235,12 +280,11 @@ export function view(stage, requestedPage, characterId, gameUrl) {
       value: clip(skillHints.map(action => '**' + readable(action.label, 80) + '**: ' + readable(action.hint, 140)).join('\n'), 1024)});
   }
 
-  const latest = battle?.messages?.filter(Boolean).join('\n');
-  if (latest) {
-    embed.addFields({name: battle.round ? '📜 Round ' + battle.round : '📜 Latest exchange', value: readable(latest, 1024)});
+  if (!battle) {
+    embed.addFields({name: stage.exile ? '📣 Relevance' : '❤️ Credibility',
+      value: '**' + stage.hp + '/' + stage.max + '**', inline: true});
   }
   embed.addFields(
-    {name: stage.exile ? '📣 Relevance' : '❤️ Credibility', value: '**' + stage.hp + '/' + stage.max + '**', inline: true},
     {name: stage.exile ? '⏳ Comeback Efforts' : '⏳ Turns', value: '**' + stage.turns + '**', inline: true},
     {name: '🪙 Money', value: '**' + stage.gold + '**', inline: true},
   );
