@@ -3,7 +3,7 @@ import {createHmac} from 'node:crypto';
 import {once} from 'node:events';
 import {hasAssignedRole, patronLookup} from './patron-access.mjs';
 import assert from 'node:assert/strict';
-import {view, allowed, roster, boardView, presenceView, mailboxView, mailMessageView, reportMoveFailure} from './view.mjs';
+import {view, allowed, roster, boardView, presenceView, publicRecordView, mailboxView, mailMessageView, reportMoveFailure} from './view.mjs';
 import {MessageFlags} from 'discord.js';
 
 const state = {text: '@everyone '.repeat(600), battle: null, name: 'Player', title: 'Forest', actions: []};
@@ -300,20 +300,31 @@ test('War Chest travel and sleep controls have distinct icons', () => {
 });
 
 
-test('village presence uses a private game interaction and lists players without notifications', () => {
+test('campaign standings uses private game interactions, paging and public records', () => {
   const stage = {...state, who:true, board:null, title:'The Public Square'};
   const district = rowsOf(view(stage, 0, 42)).flat();
-  assert.equal(district.find(button => button.label === "Who's Around").custom_id, 'lots:42:who');
-  const list = presenceView({players:[
-    {name:'**Alex**', level:3, status:'active'},
-    {name:'@everyone', level:7, status:'asleep'},
-  ]}, 42);
+  assert.equal(district.find(button => button.label === 'Campaign Standings').custom_id, 'lots:42:who');
+  const players = [
+    {id:3, rank:1, name:'**Alex**', level:3, victories:2, party:'Green', status:'active', lastSeen:'Now'},
+    {id:7, rank:2, name:'@everyone', level:7, victories:0, party:'NDP', status:'asleep', lastSeen:'Today'},
+  ];
+  const list = presenceView({players, view:'all', page:1, pages:2, total:10, allCount:10, activeCount:1, first:1,last:8}, 42);
   const message = list.embeds[0].toJSON();
-  assert.match(message.description, /Recently active/);
+  assert.match(message.description, /2 wins/);
   assert.match(message.description, /Asleep/);
   assert.ok(message.description.includes('\\*\\*Alex\\*\\*'));
   assert.deepEqual(list.allowedMentions.parse, []);
-  assert.equal(rowsOf(list)[0][0].custom_id, 'lots:42:p0');
+  const rows = rowsOf(list);
+  assert.equal(rows[0][0].custom_id, 'lots:42:p0');
+  assert.equal(rows[0][2].custom_id, 'lots:42:whon1');
+  assert.equal(rows[1][0].custom_id, 'lots:42:whoprofile');
+  assert.equal(rows[1][0].options[0].value, '3');
+  assert.equal(rows[2][1].custom_id,'lots:42:whoa2');
+  const profile = publicRecordView({profile:{...players[0], bio:'@everyone',career:'Volunteer'}},42,'https://game.example');
+  assert.match(profile.embeds[0].toJSON().description, /About this strategist/);
+  assert.deepEqual(profile.allowedMentions.parse, []);
+  assert.equal(rowsOf(profile)[0][0].custom_id,'lots:42:who');
+  assert.ok(rowsOf(profile)[0][2].url.includes('to=**Alex**'));
 });
 
 test('navigation component IDs are unique on the first and last action pages', () => {

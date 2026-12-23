@@ -47,7 +47,7 @@ class GameController extends AbstractController
             $gameLoop->setCharacter($character);
             $stage = $gameLoop->takeAction($character, $action);
             if ($gameLoop->wentToSleep()) {
-                $this->addFlash('success', 'Your character is asleep.');
+                $this->addFlash('success', $stage->paragraphs['lots.rest.message']->text ?? 'Your character is asleep.');
                 return $this->redirectToRoute('lotgd_main', status: Response::HTTP_SEE_OTHER);
             }
         } catch (InvalidActionError) {

@@ -71,6 +71,40 @@ $check($run([$v->getDiscordId(), (string) $player->id])['status'] === 'unavailab
 $view = $run([$u->getDiscordId(), (string) $player->id]);
 $check($view['status'] === 'stage' && $view['scene'] === 'village' && $view['turns'] === 15, 'square opens with 15 base turns');
 $check($view['podcastReleases'] === [], 'no podcast pitch in the Public Square');
+$rival = new Character(name: 'Roster Rival', level: 4, properties: [
+    'dragonCounter' => 1, 'race' => ['name' => 'Liberal'], 'lots.publicBio' => 'A public campaign bio.',
+    'gold' => 999999,
+]);
+$rival->account = $v;
+$em->persist($rival);
+$em->flush();
+$standings = $run([$u->getDiscordId(), (string) $player->id, '--standings=all-1']);
+$check($standings['status'] === 'presence' && array_column($standings['players'], 'name') === ['Roster Rival', 'Discord Smoke'],
+    'campaign standings lists every player, sorted by victories');
+$active = $run([$u->getDiscordId(), (string) $player->id, '--standings=active-1']);
+$check(array_column($active['players'], 'name') === ['Discord Smoke'], 'active filter excludes inactive characters');
+$record = $run([$u->getDiscordId(), (string) $player->id, '--standings=profile-' . $rival->id]);
+$check($record['status'] === 'player-profile' && $record['profile']['party'] === 'Liberal'
+    && $record['profile']['bio'] === 'A public campaign bio.' && !isset($record['profile']['gold']),
+    'public profile decodes MariaDB JSON without exposing private resources');
+$legends = $run([$u->getDiscordId(), (string) $player->id, '--standings=legends-1']);
+$check(array_column($legends['players'], 'name') === ['Roster Rival'], 'legends filter only includes campaign victors');
+
+// Choosing an asleep character opens the game immediately; the roster itself does not wake them.
+$sleep = array_find($view['actions'], static fn (array $row): bool => $row['label'] === 'Sleep in the fields');
+$check(is_array($sleep), 'sleep control emitted');
+$asleep = $run([$u->getDiscordId(), (string) $player->id, $sleep['key']]);
+$check($asleep['status'] === 'characters' && $asleep['slept']
+    && str_contains($asleep['sleepNotice'], 'protected from player fights'), 'sleep returns to roster with the appropriate risk notice');
+$run([$u->getDiscordId()]);
+$check((int) $em->getConnection()->fetchOne('SELECT COUNT(*) FROM campaign_sleep WHERE character_id = ?', [$player->id]) === 1,
+    'opening the roster leaves the character asleep');
+$view = $run([$u->getDiscordId(), (string) $player->id]);
+$check($view['scene'] === 'village' && $view['turns'] === 15 && str_contains($view['text'], 'You wake up undisturbed.')
+    && !in_array('Wake up', array_column($view['actions'], 'label'), true), 'character selection wakes immediately without refilling turns');
+$check((int) $em->getConnection()->fetchOne('SELECT COUNT(*) FROM campaign_sleep WHERE character_id = ?', [$player->id]) === 0,
+    'wake removes the sleeping character from the challenge list');
+
 $action = array_find($view['actions'], static fn (array $row): bool => $row['label'] === 'Test Trail');
 $check(is_array($action), 'travel button emitted');
 $moved = $run([$u->getDiscordId(), (string) $player->id, $action['key']]);
@@ -126,3 +160,30 @@ $healed = $run([$discordId, (string) $playerId, $custom['key'], '--heal-amount=3
 $check($healed['hp'] === 24 && $healed['gold'] === 3 && !$healed['stale'], 'custom recovery costs the exact quoted amount');
 $repeat = $run([$discordId, (string) $playerId, $custom['key'], '--heal-amount=3']);
 $check($repeat['stale'] && $repeat['hp'] === 24 && $repeat['gold'] === 3, 'stale custom modal cannot heal or charge again');
+
+
+// Exercise the actual MariaDB presence upsert and shared game entry point. A
+// delayed new-day screen alone must not qualify someone who played yesterday.
+$cycleStart = 21600 + intdiv(time() - 21600, NewDay::DEFAULT_SECONDS) * NewDay::DEFAULT_SECONDS;
+$seedReturn = static function (int $lastActive) use ($em, $playerId, $square, $cycleStart): void {
+    $em->clear();
+    $returning = $em->find(Character::class, $playerId);
+    $returning->setProperty(NewDay::LastNewDayProperty, $cycleStart - NewDay::DEFAULT_SECONDS - 1);
+    $returning->setProperty('turns', 4);
+    $returning->stage->scene = $em->find(Scene::class, $square->id);
+    $em->flush();
+    $em->getConnection()->update('character_presence', ['last_active' => $lastActive, 'previous_active' => null],
+        ['character_id' => $playerId]);
+};
+$seedReturn($cycleStart - NewDay::DEFAULT_SECONDS - 1);
+$returned = $run([$discordId, (string) $playerId]);
+$check($returned['turns'] === 20 && str_contains($returned['text'], '5 extra Wilderness fights'),
+    'missing yesterday gives five extra Wilderness fights and the briefing notice');
+$reopened = $run([$discordId, (string) $playerId]);
+$check($reopened['turns'] === 20, 'reopening the briefing cannot grant the bonus twice');
+$check((int) $em->getConnection()->fetchOne('SELECT previous_active FROM character_presence WHERE character_id = ?', [$playerId])
+    === $cycleStart - NewDay::DEFAULT_SECONDS - 1, 'same-day activity preserves the previous cycle timestamp');
+$seedReturn($cycleStart - 1);
+$visited = $run([$discordId, (string) $playerId]);
+$check($visited['turns'] === 15 && !str_contains($visited['text'], 'extra Wilderness fights'),
+    'a player who visited yesterday gets normal turns even if rollover was deferred');

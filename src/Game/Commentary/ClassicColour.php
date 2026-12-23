@@ -19,6 +19,14 @@ final class ClassicColour
         'p' => 'light-salmon', 'P' => 'salmon', 'm' => 'wheat', 'M' => 'tan',
     ];
 
+    /** @return array<string|int, string> The exact codes used by the parser. */
+    public static function palette(bool $extended = false): array
+    {
+        return $extended
+            ? array_slice(self::COLOURS, 15, null, true)
+            : array_slice(self::COLOURS, 0, 15, true);
+    }
+
     /** @return list<array{text: string, colour: string}> */
     public static function segments(string $text): array
     {

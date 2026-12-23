@@ -6,7 +6,9 @@
 
         <title>{% block title %}Welcome!{% endblock %}</title>
 
-        <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 128 128%22><text y=%221.2em%22 font-size=%2296%22>⚫️</text></svg>">
+        <link rel="icon" href="{{ asset('favicon.ico', 'lots') }}" sizes="any">
+        <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('lots/favicon-32.png', 'lots') }}">
+        <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('lots/apple-touch-icon.png', 'lots') }}">
         {# Run `composer require symfony/webpack-encore-bundle` to start using Symfony UX #}
         {% block stylesheets %}
             {{ encore_entry_link_tags('app') }}

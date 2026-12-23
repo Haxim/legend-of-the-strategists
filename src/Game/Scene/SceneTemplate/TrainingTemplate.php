@@ -193,13 +193,15 @@ class TrainingTemplate implements SceneTemplateInterface
     public function askAction(): void
     {
         $master = $this->mentor($this->character);
-        $copy = $this->campaignContent?->liveLocationCopy($this->scene->getProperty('lots.location'));
-        $review = isset($copy['mentor_review']) ? $copy['mentor_review'] . ' ' : '';
+        if ($this->scene->getProperty('lots.location') === 'training' && $this->campaignContent !== null) {
+            $this->showPoliticalMentorReview($master);
+            return;
+        }
 
         $this->stage->paragraphs = [
             new Paragraph(
                 id: "lotgd2.paragraph.trainingTemplate.askExperience",
-                text: $review . $this->scene->templateConfig["text"]["askExperience"],
+                text: $this->scene->templateConfig["text"]["askExperience"],
                 context: [
                     ... $this->getContext(),
                     "campLeader" => $this->scene->templateConfig["campLeader"],
@@ -208,6 +210,44 @@ class TrainingTemplate implements SceneTemplateInterface
             )
         ];
 
+        $this->addDefaultActions($this->stage, $this->scene, $this->character);
+    }
+
+    private function showPoliticalMentorReview(?\LotGD2\Entity\Battle\BasicFighterInterface $master): void
+    {
+        if ($master === null) {
+            $this->stage->paragraphs = [new Paragraph(
+                id: 'lotgd2.paragraph.trainingTemplate.maxLevelReached',
+                text: 'You have completed Campaign Training. You are ready for the final campaign challenge.',
+            )];
+            return;
+        }
+
+        $context = $this->getContext();
+        $xp = $context['experience'];
+        $required = $context['requiredExperience'];
+        $next = $this->character->level + 1;
+        $challenge = $this->campaignContent->location('training')['mentor_challenges'][$master->name]
+            ?? 'What’s your plan, and how are you going to make it work?';
+        $status = $this->getSeenMaster($this->character)
+            ? 'You’ve already attempted training this news cycle. Come back tomorrow.'
+            : ($xp >= $required
+                ? "You’re ready to challenge your mentor. Win to advance to level {$next}."
+                : sprintf('Earn %d more experience before attempting the challenge.', $required - $xp));
+        $this->stage->paragraphs = [
+            new Paragraph(
+                id: 'lotgd2.paragraph.trainingTemplate.askExperience',
+                text: sprintf('Zain looks over your campaign record. “Okay. Next up is %s. %s”',
+                    $master->name === 'The Strategists Training Panel' ? 'the Strategists Training Panel' : 'the ' . $master->name,
+                    $challenge),
+                kwargs: ['plainText' => true],
+            ),
+            new Paragraph(
+                id: 'lots.training.progress',
+                text: sprintf('Experience: %s / %s. %s', number_format($xp), number_format($required), $status),
+                kwargs: ['plainText' => true],
+            )
+        ];
         $this->addDefaultActions($this->stage, $this->scene, $this->character);
     }
 

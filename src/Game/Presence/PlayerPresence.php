@@ -24,7 +24,7 @@ final readonly class PlayerPresence
             && !$stage->getProperty('lots.sleeping') && !$stage->getProperty('lots.restDuel');
     }
 
-    public function touch(Character $character, ?int $now = null): void
+    public function touch(Character $character, int $now, int $cycleStart): void
     {
         if ($character->id === null) {
             return;
@@ -32,8 +32,24 @@ final readonly class PlayerPresence
 
         $this->db->executeStatement(
             'INSERT INTO character_presence (character_id, last_active) VALUES (?, ?)
-             ON DUPLICATE KEY UPDATE last_active = GREATEST(last_active, VALUES(last_active))',
-            [$character->id, $now ?? time()],
+             ON DUPLICATE KEY UPDATE
+                previous_active = IF(last_active < ? AND last_active <= VALUES(last_active), last_active, previous_active),
+                last_active = GREATEST(last_active, VALUES(last_active))',
+            [$character->id, $now, $cycleStart],
+        );
+    }
+
+    /** Check the two most recent distinct activity cycles, even after today's arrival. */
+    public function wasActiveBetween(Character $character, int $start, int $end): bool
+    {
+        if ($character->id === null) {
+            return false;
+        }
+
+        return (bool) $this->db->fetchOne(
+            'SELECT 1 FROM character_presence WHERE character_id = ?
+             AND ((last_active >= ? AND last_active < ?) OR (previous_active >= ? AND previous_active < ?))',
+            [$character->id, $start, $end, $start, $end],
         );
     }
 

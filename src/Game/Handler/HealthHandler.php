@@ -11,6 +11,7 @@ use LotGD2\Entity\Paragraph;
 use LotGD2\Event\CharacterChangeEvent;
 use LotGD2\Event\FormExtensionEvent;
 use LotGD2\Event\StageChangeEvent;
+use LotGD2\Event\NewDayEvent;
 use LotGD2\Game\GameStateService;
 use LotGD2\Game\GameTime\NewDay;
 use LotGD2\Game\Scene\SceneTemplate\DragonTemplate;
@@ -36,6 +37,7 @@ readonly class HealthHandler
     const string Age = "age";
     const string Turns = "turns";
     public const int DefaultWildernessTurns = 15;
+    public const int MissedDayWildernessBonus = 5;
     public const int ExileTurnLimit = 10;
     private const string ExileHealth = "lots.exileHealth";
     private const string ExileTurns = "lots.exileTurns";
@@ -244,6 +246,16 @@ readonly class HealthHandler
             text: "Today, you have <l:highlight>{{ turns }} turns</l:highlight> available.",
             context: ["turns" => $this->getTurns($event->character)]
         ));
+
+        if ($event instanceof NewDayEvent && $event->missedPreviousDay) {
+            $this->addTurns($event->character, self::MissedDayWildernessBonus);
+            $event->stage->addParagraph(new AlertParagraph(
+                id: 'lots.newDay.personalTime',
+                text: 'You took some personal time yesterday and return to the campaign feeling refreshed. You gain <l:highlight>{{ bonus }} extra Wilderness fights</l:highlight>.',
+                context: ['bonus' => self::MissedDayWildernessBonus],
+                color: 'light-green',
+            ));
+        }
 
         // Add a resurrection notice if the user was not alive prior to today
         if ($this->isAlive($event->character) === false) {

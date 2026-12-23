@@ -10,6 +10,8 @@ use LotGD2\Entity\Mapped\Scene;
 use LotGD2\Entity\Mapped\Stage;
 use LotGD2\Entity\Paragraph;
 use LotGD2\Event\StageChangeEvent;
+use LotGD2\Event\NewDayEvent;
+use LotGD2\Game\Presence\PlayerPresence;
 use LotGD2\Game\Stage\ActionService;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
@@ -32,6 +34,7 @@ class NewDay
         private readonly EventDispatcherInterface $eventDispatcher,
         #[Autowire(env: 'int:LOTS_NEWS_CYCLE_SECONDS')]
         private readonly int $daySeconds = self::DEFAULT_SECONDS,
+        private readonly ?PlayerPresence $presence = null,
     ) {
         if ($this->daySeconds < 1) {
             throw new \InvalidArgumentException('LOTS_NEWS_CYCLE_SECONDS must be positive.');
@@ -78,6 +81,13 @@ class NewDay
     {
         $character = $stage->owner;
         $startedAt = $this->now();
+        $cycleStart = $this->cycleStart($startedAt);
+        $previousCycleStart = $cycleStart - $this->daySeconds;
+        $lastNewDay = (int) $character->getProperty(self::LastNewDayProperty, 0);
+        // An uninitialized character is not a returning player. Check actual presence
+        // too: special scenes can postpone a daily rollover even while someone plays.
+        $missedPreviousDay = $lastNewDay > 0 && $lastNewDay < $previousCycleStart
+            && !($this->presence?->wasActiveBetween($character, $previousCycleStart, $cycleStart) ?? false);
 
         // Reset before PreNewDay to have a "fresh" stage for listeners
         $this->logger->debug("{$character->id}: It is a new day.");
@@ -110,7 +120,7 @@ class NewDay
         // Store the actual processing time (used by sleeper checks), not the cycle boundary.
         $this->setLastNewDay($character, $startedAt);
 
-        $event = new StageChangeEvent($stage, $action, $scene);
+        $event = new NewDayEvent($stage, $action, $scene, $missedPreviousDay);
         $this->eventDispatcher->dispatch($event, self::OnNewDayAfter);
     }
 

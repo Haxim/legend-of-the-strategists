@@ -139,21 +139,7 @@ class CampaignRest
             if ($op !== 'wake') {
                 return 'You are asleep.';
             }
-            $result = $this->db->fetchAssociative('SELECT raided, raid_loss FROM campaign_sleep WHERE character_id = ? FOR UPDATE', [$character->id]);
-            $loss = (int) ($result['raid_loss'] ?? 0);
-            $this->db->delete('campaign_sleep', ['character_id' => $character->id]);
-            $stage->setProperty('lots.sleeping', false);
-            if ((int) ($result['raided'] ?? 0) === 1 || $loss > 0) {
-                $character->setProperty(self::DAY_RAIDED, $this->day($character));
-            }
-            if ($loss > 0) {
-                $applied = min($loss, max(0, $this->health->getHealth($character) - 1));
-                $this->health->setHealth($character, $this->health->getHealth($character) - $applied);
-                return "A rival challenged you while you slept. You lost {$applied} credibility.";
-            }
-            return (int) ($result['raided'] ?? 0) === 1
-                ? 'A rival beat you while you slept. Your character mail has the result.'
-                : 'You wake up undisturbed.';
+            return $this->wake($stage);
         }
 
         if ($this->isDueling($stage)) {
@@ -193,6 +179,30 @@ class CampaignRest
         return null;
     }
 
+    /** Run under the same character lock as a PvP challenge. */
+    public function wake(Stage $stage): ?string
+    {
+        if (!$this->isSleeping($stage)) {
+            return null;
+        }
+        $character = $stage->owner;
+        $result = $this->db->fetchAssociative('SELECT raided, raid_loss FROM campaign_sleep WHERE character_id = ? FOR UPDATE', [$character->id]);
+        $loss = (int) ($result['raid_loss'] ?? 0);
+        $this->db->delete('campaign_sleep', ['character_id' => $character->id]);
+        $stage->setProperty('lots.sleeping', false);
+        if ((int) ($result['raided'] ?? 0) === 1 || $loss > 0) {
+            $character->setProperty(self::DAY_RAIDED, $this->day($character));
+        }
+        if ($loss > 0) {
+            $applied = min($loss, max(0, $this->health->getHealth($character) - 1));
+            $this->health->setHealth($character, $this->health->getHealth($character) - $applied);
+            return "A rival challenged you while you slept. You lost {$applied} credibility.";
+        }
+        return (int) ($result['raided'] ?? 0) === 1
+            ? 'A rival beat you while you slept. Your character mail has the result.'
+            : 'You wake up undisturbed.';
+    }
+
     public function present(Stage $stage, Action $action, ?string $notice): void
     {
         $op = (string) $action->getParameter(self::OP);
@@ -206,7 +216,7 @@ class CampaignRest
                 ? 'You turn in. Chester keeps an eye on the hallway.'
                 : ($character->level < self::FIRST_PVP_LEVEL
                     ? 'You turn in under the open sky. You are protected from player fights until level 4.'
-                    : 'You turn in under the open sky. If a rival defeats you, you can lose experience even with your money banked.'));
+                    : 'You turn in under the open sky. If a rival defeats you, you lose experience and any money on hand.'));
             $this->offer($stage, 'Wake up', 'wake');
             return;
         }

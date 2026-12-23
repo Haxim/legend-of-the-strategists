@@ -791,3 +791,109 @@ html[data-lots-theme="dark"]:has(.lots-gamepage) {
 .lots-action-button:focus-visible .lots-skill-hint {
     display: block; color: var(--lots-muted); font-size: .72rem; font-weight: 400; margin-top: .2rem;
 }
+
+/* The classic player directory, shared visual language with Who's Around. */
+.lots-standings { padding-top: clamp(1.5rem, 4vw, 2.5rem); padding-bottom: 2.5rem; }
+.lots-standings h1 { font-size: clamp(3rem, 7vw, 5.4rem); letter-spacing: .015em; overflow-wrap: anywhere; }
+.lots-standings-intro { margin: .5rem 0 1rem; color: var(--lots-muted); }
+.lots-standings-table { border: 1px solid var(--lots-rule); border-radius: 5px; overflow: hidden; background: var(--lots-panel); }
+.lots-standings-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .65rem; padding: .75rem .85rem; border-bottom: 1px solid var(--lots-rule); }
+.lots-standings-tabs, .lots-standings-search { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; }
+.lots-standings-tabs .lots-control, .lots-standings-search .lots-control { font-size: .85rem; padding-inline: .65rem; }
+.lots-standings-selected { background: var(--lots-soft); color: var(--lots-accent); border-color: var(--lots-accent); }
+.lots-standings-search { margin-left: auto; }
+.lots-standings-search input { box-sizing: border-box; min-width: 0; width: 12rem; min-height: 44px; padding: .4rem .6rem; border-radius: 4px; border: 1px solid var(--lots-rule); background: var(--lots-bg); color: var(--lots-ink); font: inherit; }
+.lots-standings-search input::placeholder { color: var(--lots-muted); }
+.lots-standings-table table { width: 100%; border-collapse: collapse; font-size: .91rem; }
+.lots-standings-table thead { background: var(--lots-soft); }
+.lots-standings-table th { text-align: start; font-size: .72rem; text-transform: uppercase; letter-spacing: .045em; white-space: nowrap; }
+.lots-standings-table th, .lots-standings-table td { padding: .65rem .6rem; border-bottom: 1px solid var(--lots-rule); vertical-align: middle; }
+.lots-standings-table th:first-child, .lots-standings-table td:first-child { padding-left: .85rem; }
+.lots-standings-table th:last-child, .lots-standings-table td:last-child { padding-right: .85rem; }
+.lots-standings-table tbody tr:nth-child(even) { background: var(--lots-bg); }
+.lots-standings-table .lots-standing-number { text-align: center; font-variant-numeric: tabular-nums; }
+.lots-standing-rank, .lots-standing-seen, .lots-standing-career, .lots-standing-you { color: var(--lots-muted); }
+.lots-standing-name { min-width: 8rem; overflow-wrap: anywhere; }
+.lots-standing-name a, .lots-standing-mail a { color: var(--lots-accent); font-weight: 700; text-decoration: none; }
+.lots-standing-name a:hover, .lots-standing-mail a:hover { text-decoration: underline; }
+.lots-standing-career { display: block; font-size: .79rem; }
+.lots-standing-seen, .lots-standing-mail { font-size: .8rem; }
+.lots-standing-you { margin-left: .3rem; font-size: .68rem; font-weight: 700; text-transform: uppercase; }
+.lots-standing-wins { font-weight: 700; }
+.lots-standing-mail { text-align: end; }
+.lots-standing-mobile-label { display: none; }
+.lots-party-dot, .lots-status::before { display: inline-block; width: .5rem; height: .5rem; border-radius: 50%; vertical-align: .06em; margin-right: .4rem; background: var(--lots-muted); }
+.lots-party-liberal { background: #d71920; }
+.lots-party-conservative { background: #1856a0; }
+.lots-party-ndp { background: #c95b11; }
+.lots-party-green { background: #3d9b35; }
+.lots-party-bloc { background: #237eab; }
+.lots-status { white-space: nowrap; }
+.lots-status::before { content: ''; background: currentColor; }
+.lots-status-active { color: light-dark(#256639, #8fd296); }
+.lots-status-asleep { color: light-dark(#795711, #dabe81); }
+.lots-status-exiled { color: var(--lots-accent); }
+.lots-status-offline { color: var(--lots-muted); }
+.lots-standings-bottom { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .6rem; padding: .7rem .85rem; font-size: .8rem; color: var(--lots-muted); }
+.lots-standings-pagination { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.lots-standings-note { margin: .65rem 0; font-size: .82rem; color: var(--lots-muted); }
+.lots-profile-card { margin-top: 1rem; }
+.lots-profile-card dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .7rem; margin: 1rem 0; }
+.lots-profile-card dl div { border-bottom: 1px solid var(--lots-rule); padding-bottom: .55rem; }
+.lots-profile-card dt { color: var(--lots-muted); font-size: .83rem; }
+.lots-profile-card dd { margin: .2rem 0 0; font-weight: 700; }
+.lots-profile-name { overflow-wrap: anywhere; }
+@media (max-width: 740px) {
+    .lots-standings-table table, .lots-standings-table tbody { display: block; }
+    .lots-standings-table thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .lots-standings-table tbody tr { display: grid; grid-template-columns: 1.45rem minmax(0, 1fr) auto; grid-template-areas: "rank name wins" ". party level" ". status mail"; gap: .12rem .5rem; align-items: center; padding: .6rem .7rem; border-bottom: 1px solid var(--lots-rule); }
+    .lots-standings-table td, .lots-standings-table td:first-child, .lots-standings-table td:last-child { padding: 0; border: 0; }
+    .lots-standing-rank { grid-area: rank; align-self: start; font-size: .8rem; }
+    .lots-standing-name { grid-area: name; min-width: 0; }
+    .lots-standing-party { grid-area: party; font-size: .8rem; overflow-wrap: anywhere; }
+    .lots-standing-level { grid-area: level; font-size: .82rem; font-weight: 650; }
+    .lots-standing-wins { grid-area: wins; align-self: start; font-size: .88rem; }
+    .lots-standings-table .lots-standing-number { text-align: end; white-space: nowrap; }
+    .lots-standing-status { grid-area: status; font-size: .8rem; }
+    .lots-standing-mail { grid-area: mail; }
+    .lots-standing-mail a { min-height: 44px; display: inline-flex; align-items: center; }
+    .lots-standing-mobile-label { display: inline; }
+    .lots-standing-seen { display: none; }
+    .lots-standings-search { width: 100%; margin: 0; flex-wrap: nowrap; }
+    .lots-standings-search input { flex: 1; width: 0; }
+    .lots-standings-order { display: none; }
+    .lots-standings-table .lots-standing-empty { display: block; }
+}
+
+/* Keep the auxiliary directory header compact on phones: the orange return
+   control already provides an obvious route to the game. */
+@media (max-width: 620px) {
+    .lots-standings-page .lots-header { min-height: 0; padding: .65rem .75rem; gap: .35rem .5rem; flex-wrap: nowrap; }
+    .lots-standings-page .lots-wordmark { font-size: clamp(1.12rem, 5.25vw, 1.5rem); letter-spacing: .015em; white-space: nowrap; }
+    .lots-standings-page .lots-header nav { gap: .2rem; flex: 0 0 auto; }
+    .lots-standings-page .lots-header nav > a { display: none; }
+    .lots-standings-page .lots-header button { min-height: 36px; padding: .25rem .4rem; font-size: .7rem; white-space: nowrap; }
+    .lots-standings { padding-top: 1rem; }
+    .lots-standings h1 { font-size: clamp(2.25rem, 9.5vw, 3rem); }
+    .lots-standings .lots-screen-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; margin-block: .65rem .5rem; }
+    .lots-standings .lots-screen-actions .lots-control { font-size: .8rem; padding-inline: .45rem; text-align: center; }
+    .lots-standings-intro { font-size: .85rem; line-height: 1.5; margin-bottom: .65rem; }
+    .lots-standings .lots-kicker { margin-bottom: .3rem; }
+}
+@media (max-width: 740px) {
+    /* Keep the 44px Mail target without making the final line a 44px spacer. */
+    .lots-standing-mail a { margin-block: -.6rem; }
+    .lots-standing-name a { display: inline-block; max-width: 100%; overflow-wrap: anywhere; }
+}
+@media (max-width: 620px) {
+    .lots-profile-card dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .lots-profile-card dd { overflow-wrap: anywhere; }
+}
+/* Keep the party marker attached to its label at the tablet breakpoint. */
+.lots-party-name { display: inline-flex; align-items: flex-start; gap: .4rem; max-width: 100%; }
+.lots-party-name .lots-party-dot { flex: 0 0 .5rem; margin: .47em 0 0; }
+.lots-party-name > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+@media (min-width: 741px) {
+    .lots-standing-party { min-width: 7.7rem; }
+    .lots-standing-party .lots-party-name > span:last-child { overflow-wrap: normal; }
+}

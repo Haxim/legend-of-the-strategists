@@ -11,7 +11,9 @@ use LotGD2\Entity\Mapped\Scene;
 use LotGD2\Entity\Mapped\Specialty;
 use LotGD2\Entity\Mapped\Stage;
 use LotGD2\Entity\Mapped\User;
+use LotGD2\Entity\Paragraph;
 use LotGD2\Game\Campaign\CampaignContent;
+use LotGD2\Game\Commentary\ClassicColour;
 use LotGD2\Game\GameStateService;
 use LotGD2\Game\GameTime\NewDay;
 use LotGD2\Game\Handler\DragonCounterHandler;
@@ -228,7 +230,29 @@ final class ForestDiscoveryTemplateTest extends TestCase
         $backtick = chr(96);
         self::assertStringContainsString($backtick . '4red' . $backtick . '0', $html);
         self::assertStringContainsString('<span class="lots-colour-red">red</span>', $html);
-        self::assertStringContainsString('<span class="lots-colour-green">green</span>', $html);
+        self::assertStringContainsString('<span class="lots-colour-green">Green</span>', $html);
+        $this->assertPalette($html, false);
+        self::assertStringNotContainsString('lots-colour-orange', $html);
+        $this->take($this->actionNamed('More colours'));
+        $lesson = $this->stage->paragraphs['lots.discovery.colours'];
+        $html = (new ParseRuntime(new NullLogger(), $this->createStub(ContextManager::class)))->parse($lesson->text);
+        $this->assertPalette($html, true);
+        $this->take($this->actionNamed('Back to basic colours'));
+        self::assertStringContainsString('basic colour codes', $this->stage->paragraphs['lots.discovery.colours']->text);
+        $this->take($this->actionNamed('Back to Corey'));
+        self::assertStringContainsString('Corey Hogan at a corner table', $this->stage->paragraphs[Stage::SceneText]->text);
+        $this->actionNamed('Research a rival (20 money)');
+        $this->actionNamed('Return to the Political Wilderness');
+    }
+
+    private function assertPalette(string $html, bool $extended): void
+    {
+        foreach (ClassicColour::palette($extended) as $code => $colour) {
+            $label = $colour === '' ? 'Reset (default)' : ucfirst(str_replace('-', ' ', $colour));
+            $literal = htmlspecialchars(chr(96) . $code, ENT_QUOTES | ENT_HTML5);
+            $sample = $colour === '' ? $label : '<span class="lots-colour-' . $colour . '">' . $label . '</span>';
+            self::assertStringContainsString($literal . ' ' . $sample, $html, 'Colour code ' . $code);
+        }
     }
 
     public function testDossierIsQuotedFirstAndOnlyDisclosesPublicRecordAndEquippedTactics(): void
@@ -308,9 +332,15 @@ final class ForestDiscoveryTemplateTest extends TestCase
     {
         $scene = $this->stage->scene;
         $this->stage->clear();
+        $this->stage->addParagraph(new Paragraph(id: Stage::SceneText, text: 'Scene renderer’s default entrance copy.'));
         $this->actions->resetActionGroups($this->stage);
         $this->template->setSceneChangeParameter($this->stage, $action, $scene);
         $this->template->onSceneChange();
+        if ($scene->getProperty('lots.location') === 'stalkinghorse'
+            && $action->getParameter('lots.discovery') !== 'back-to-table') {
+            self::assertArrayNotHasKey(Stage::SceneText, $this->stage->paragraphs);
+            self::assertNotEmpty($this->stage->paragraphs);
+        }
     }
 
     private function actionNamed(string $title): Action

@@ -78,7 +78,22 @@
       "description": "Zain Velji runs Campaign Training.",
       "proprietor": "Zain Velji",
       "ready_greeting": "“Okay. You’ve got the experience. So the practical question is, are you going to challenge your mentor? The other question, which I said I wasn’t going to ask, is whether you think having enough experience and being ready are the same thing. But let’s start with the practical one.”",
-      "mentor_review": "Zain calls it a lightning round. He turns your notes over and asks what you’d actually do.",
+      "mentor_challenges": {
+        "Volunteer Captain": "You’ve got to convince someone to give up a Saturday to knock on doors.",
+        "School Council Veteran": "You have a room full of parents who disagree. How are you going to get a decision out of them?",
+        "Riding Organizer": "How do you turn a list of party members into a campaign that can actually knock on doors?",
+        "Constituency Assistant": "A constituent has a problem your office can’t fix on its own. What do you do next?",
+        "Field Director": "You’ve got more doors to knock on than volunteers to knock on them. How do you decide where they go?",
+        "Communications Advisor": "Your candidate is going off message. How do you get them back on it without making the story worse?",
+        "Policy Advisor": "You’ve got a good policy idea and a very finite budget. What are you going to sacrifice to get it done?",
+        "Campaign Manager": "You can’t win every riding. Which ones get the resources, and how do you justify that?",
+        "Senior Press Secretary": "A reporter has called with a story you weren’t expecting. What do you say before the deadline?",
+        "Legislative Strategist": "The other side has the votes. What can you still accomplish on the floor of the legislature?",
+        "National Field Director": "The national campaign needs a plan that works in very different ridings. Where do you stop standardizing?",
+        "Chief of Staff": "Your caucus wants three different things. How do you keep the government moving?",
+        "Veteran Campaign Strategist": "You know the campaign is in trouble. What do you change, and what do you leave alone?",
+        "The Strategists Training Panel": "You have to make a decision with incomplete information, defend it, and tell us what would make you change your mind."
+      },
       "live_scene_copy": true
     },
     {

@@ -3,7 +3,7 @@ import {ActionRowBuilder, Client, Events, GatewayIntentBits, MessageFlags, Modal
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {patronLookup} from './patron-access.mjs';
-import {view, roster, boardView, presenceView, mailboxView, mailMessageView, allowed, reportMoveFailure} from './view.mjs';
+import {view, roster, boardView, presenceView, publicRecordView, mailboxView, mailMessageView, allowed, reportMoveFailure} from './view.mjs';
 
 const config = {
   guild: process.env.LOTS_GUILD,
@@ -37,7 +37,10 @@ async function handle(i) {
   const healMatch = /^lots:([1-9]\d{0,9}):([hs])([a-f0-9]{32})$/.exec(i.customId ?? '');
   const healOpen = i.isButton() && healMatch?.[2] === 'h';
   const healSubmit = i.isModalSubmit() && i.isFromMessage() && healMatch?.[2] === 's';
-  const presence = i.isButton() && /^lots:[1-9]\d{0,9}:who$/.test(i.customId);
+  const presenceMatch = /^lots:([1-9]\d{0,9}):who(?:([anl])([1-9]\d{0,4}))?$/.exec(i.customId ?? '');
+  const profileMatch = /^lots:([1-9]\d{0,9}):whoprofile$/.exec(i.customId ?? '');
+  const presence = Boolean(i.isButton() && presenceMatch);
+  const profileSelect = Boolean(i.isStringSelectMenu() && profileMatch && /^[1-9]\d{0,9}$/.test(i.values[0]));
   const mailMatch = /^lots:([1-9]\d{0,9}):mail(compose|send|read[1-9]\d{0,9}|older[1-9]\d{0,9})?$/.exec(i.customId ?? '');
   const mailOpen = Boolean(mailMatch && i.isButton() && mailMatch[2] !== 'send');
   const mailSend = Boolean(mailMatch?.[2] === 'send' && i.isModalSubmit() && i.isFromMessage());
@@ -45,7 +48,7 @@ async function handle(i) {
   const boardOpen = i.isButton() && boardMatch?.[2] === 'b';
   const boardWrite = i.isButton() && boardMatch?.[2] === 'w';
   const boardPost = i.isModalSubmit() && i.isFromMessage() && boardMatch?.[2] === 'm';
-  if (!start && !select && !pick && !rosterPage && !action && !actionMenu && !boardOpen && !boardWrite && !boardPost && !presence && !mailOpen && !mailSend && !healOpen && !healSubmit) return;
+  if (!start && !select && !pick && !rosterPage && !action && !actionMenu && !boardOpen && !boardWrite && !boardPost && !presence && !profileSelect && !mailOpen && !mailSend && !healOpen && !healSubmit) return;
 
   const reply = content => i.reply({content,flags:MessageFlags.Ephemeral});
   if (!allowed(i,config)) return reply('This game is available in its configured server.');
@@ -86,12 +89,13 @@ async function handle(i) {
 
     const [, selectedId, buttonKey] = action || actionMenu || presence ? i.customId.split(':') : [];
     const key = healSubmit ? healMatch[3] : actionMenu ? i.values[0] : buttonKey;
-    const characterId = healSubmit ? healMatch[1] : mailOpen || mailSend ? mailMatch[1] : boardOpen || boardPost ? boardMatch[1]
+    const characterId = profileSelect ? profileMatch[1] : healSubmit ? healMatch[1] : mailOpen || mailSend ? mailMatch[1] : boardOpen || boardPost ? boardMatch[1]
       : pick ? i.customId.slice(7) : select ? i.values[0] : selectedId;
     const args = ['bin/console','lots:discord','--no-interaction','--no-ansi',discordId];
     if (characterId) args.push(characterId);
     if (mailOpen || mailSend) args.push('--mail=' + (mailMatch[2] || 'inbox').replace(/^(read|older)(\d+)$/, '$1-$2'));
-    else if (presence) args.push('--presence');
+    else if (profileSelect) args.push('--standings=profile-' + i.values[0]);
+    else if (presence) args.push('--standings=' + ({a:'all',n:'active',l:'legends'}[presenceMatch[2]] || 'all') + '-' + (presenceMatch[3] || '1'));
     else if (key && !key.startsWith('p')) args.push(key);
 
     if (healSubmit) args.push('--heal-amount=' + healAmount);
@@ -113,7 +117,7 @@ async function handle(i) {
       await i.editReply({content:'Sign in with Discord on the game website, or link Discord from your existing game account. ' + config.gameUrl, embeds:[], components:[], allowedMentions:{parse:[]}});
     } else if (result.status === 'characters') {
       const selection = roster(result.characters, rosterPage ? Number(i.customId.slice(6)) : 0, config.gameUrl);
-      if (result.slept) selection.content = 'Your character is asleep.';
+      if (result.slept) selection.content = result.sleepNotice || 'Your character is asleep.';
       await i.editReply(selection);
     } else if (result.status === 'unavailable') {
       await i.editReply({content:'That character is unavailable. Run /lots to choose one of your characters.', embeds:[], components:[]});
@@ -123,6 +127,8 @@ async function handle(i) {
       await i.editReply(mailMessageView(result, characterId));
     } else if (result.status === 'presence') {
       await i.editReply(presenceView(result, characterId));
+    } else if (result.status === 'player-profile') {
+      await i.editReply(publicRecordView(result, characterId, config.gameUrl));
     } else if (result.status === 'board') {
       await i.editReply(boardView(result, characterId));
     } else if (result.status === 'stage') {

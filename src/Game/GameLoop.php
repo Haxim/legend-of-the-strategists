@@ -92,7 +92,7 @@ class GameLoop
         $existing = $character->stage;
         // Web reads can now change the day. Use the same character lock as Discord and actions,
         // then re-read so simultaneous clients cannot both grant the new day's rewards.
-        if ($character->id !== null && ($this->challengeLock !== null || $this->idleSleep !== null || $existing === null || $this->shouldRollOver($existing) || PatronRoomAccess::isInside($existing))
+        if ($character->id !== null && ($this->challengeLock !== null || $this->idleSleep !== null || $existing === null || $this->rest->isSleeping($existing) || $this->shouldRollOver($existing) || PatronRoomAccess::isInside($existing))
             && !$this->entityManager->getConnection()->isTransactionActive()
         ) {
             return $this->entityManager->getConnection()->transactional(function () use ($character): Stage {
@@ -110,6 +110,26 @@ class GameLoop
             return $waiting;
         }
         $notice = $this->idleSleep?->arrive($character);
+        $stage = $character->stage;
+        // Choosing a character is the wake-up action. A live incoming challenge
+        // still has priority above, so logging in cannot erase a fight in progress.
+        if ($stage !== null && $this->rest->isSleeping($stage)) {
+            $wakeNotice = $this->rest->wake($stage);
+            $stage->setProperty(self::StageActionRevision, bin2hex(random_bytes(12)));
+            if (!$this->rollOver($stage)) {
+                $scene = $stage->scene ?? $this->sceneRepository->getDefaultScene();
+                $this->renderer->render($stage, $scene);
+                $this->renderer->renderOnSceneChange($stage, $scene, new Action(scene: $scene));
+                $stage->setProperty('lots.restMenu', false);
+                $this->rest->addActions($stage);
+                $this->campaignBus?->sync($stage);
+            }
+            if ($wakeNotice !== null) {
+                $stage->addParagraph(new Paragraph(id: 'lots.rest.message', text: $wakeNotice));
+            }
+            $this->save($stage);
+            return $stage;
+        }
         $stage = $this->loadStage($character);
         if ($notice !== null) {
             $this->describeIdleWake($stage, $notice);

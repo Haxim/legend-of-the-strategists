@@ -1,26 +1,75 @@
 {% extends 'lots/layout.html.twig' %}
+{% block body_attributes %} class="lots-gamepage lots-standings-page"{% endblock %}
 
-{% block title %}Who's Around | Legend of the Strategists{% endblock %}
-
+{% set heading = view == 'legends' ? 'Hall of Political Legends' : 'Campaign Standings' %}
+{% block title %}{{ heading }} | Legend of the Strategists{% endblock %}
 {% block lots_navigation %}
     <a href="{{ path('lotgd_game_stage', {character: character.id}) }}">Back to game</a>
 {% endblock %}
 
 {% block body %}
-    <main id="lots-main" class="lots-console" tabindex="-1">
-        <p class="lots-kicker">The Public Square</p>
-        <h1>Who's Around</h1>
-        <div class="lots-screen-actions">
-            {% include 'game/_return.html.twig' with {url: path('lotgd_game_stage', {character: character.id}), label: 'Back to game'} only %}
-            <a class="lots-control lots-control-secondary" href="{{ path('lots_player_presence', {character: character.id}) }}">Refresh</a>
+<main id="lots-main" class="lots-console lots-standings" tabindex="-1">
+    <p class="lots-kicker">The Public Square</p>
+    <h1>{{ heading }}</h1>
+    <div class="lots-screen-actions">
+        {% include 'game/_return.html.twig' with {url: path('lotgd_game_stage', {character: character.id}), label: 'Back to Public Square'} only %}
+        <a class="lots-control lots-control-secondary" href="{{ path('lots_player_presence', {character: character.id, view: view == 'legends' ? 'all' : 'legends'}) }}">
+            {{ view == 'legends' ? 'Campaign Standings' : 'Hall of Political Legends' }}
+        </a>
+    </div>
+    <p class="lots-standings-intro">{{ view == 'legends' ? 'These strategists have won at least one campaign.' : 'See who’s making a name for themselves in politics. Select a strategist to view their public record or send mail.' }}</p>
+    <section class="lots-standings-table" aria-label="{{ heading }}">
+        <div class="lots-standings-toolbar">
+            <nav class="lots-standings-tabs" aria-label="Filter standings">
+                <a class="lots-control {{ view == 'all' ? 'lots-standings-selected' : 'lots-control-secondary' }}" {% if view == 'all' %}aria-current="page"{% endif %} href="{{ path('lots_player_presence', {character: character.id, view: 'all'}) }}">All strategists <span>{{ allCount }}</span></a>
+                <a class="lots-control {{ view == 'active' ? 'lots-standings-selected' : 'lots-control-secondary' }}" {% if view == 'active' %}aria-current="page"{% endif %} href="{{ path('lots_player_presence', {character: character.id, view: 'active'}) }}">Active now <span>{{ activeCount }}</span></a>
+            </nav>
+            <form class="lots-standings-search" method="get" action="{{ path('lots_player_presence', {character: character.id}) }}">
+                <input type="hidden" name="view" value="{{ view }}">
+                <label class="lots-visually-hidden" for="lots-standings-search">Search by name</label>
+                <input type="search" id="lots-standings-search" name="q" value="{{ search }}" placeholder="Search by name…" maxlength="50">
+                <button type="submit" class="lots-control lots-control-secondary">Search</button>
+            </form>
         </div>
-        <p>Up to 30 characters active in the last 15 minutes or recently asleep. This is not a list of PvP targets.</p>
-        <ul>
-            {% for player in players %}
-                <li><strong>{{ player.name }}</strong> · Level {{ player.level }} · {{ player.status == 'asleep' ? 'Asleep' : 'Recently active' }}</li>
-            {% else %}
-                <li>Nobody around yet.</li>
-            {% endfor %}
-        </ul>
-    </main>
+        <table>
+            <thead><tr>
+                <th scope="col">Rank</th><th scope="col">Strategist</th><th scope="col">Party</th>
+                <th scope="col" class="lots-standing-number">Level</th><th scope="col" class="lots-standing-number">Victories ↓</th>
+                <th scope="col">Status</th><th scope="col">Last seen</th><th scope="col"><span class="lots-visually-hidden">Mail</span></th>
+            </tr></thead>
+            <tbody>
+                {% for player in players %}
+                <tr>
+                    <td class="lots-standing-rank">{{ player.rank }}</td>
+                    <td class="lots-standing-name">
+                        <a href="{{ path('lots_player_profile', {character: character.id, target: player.id}) }}">{{ player.name }}</a>
+                        {% if player.self %}<span class="lots-standing-you">You</span>{% endif %}
+                        <span class="lots-standing-career">{{ player.career }}</span>
+                    </td>
+                    <td class="lots-standing-party"><span class="lots-party-name"><span class="lots-party-dot lots-party-{{ player.partyKey }}" aria-hidden="true"></span><span>{{ player.party }}</span></span></td>
+                    <td class="lots-standing-number lots-standing-level"><span class="lots-standing-mobile-label" aria-hidden="true">Lv. </span>{{ player.level }}</td>
+                    <td class="lots-standing-number lots-standing-wins">{{ player.victories }}<span class="lots-standing-mobile-label" aria-hidden="true"> {{ player.victories == 1 ? 'win' : 'wins' }}</span></td>
+                    <td class="lots-standing-status"><span class="lots-status lots-status-{{ player.status }}">{{ player.status|capitalize }}</span></td>
+                    <td class="lots-standing-seen">{{ player.lastSeen }}</td>
+                    <td class="lots-standing-mail">{% if not player.self %}<a href="{{ path('lots_character_mail', {character: character.id, to: player.name}) }}#lots-mail-recipient" aria-label="Mail {{ player.name }}">Mail</a>{% endif %}</td>
+                </tr>
+                {% else %}
+                <tr class="lots-standing-empty"><td colspan="8">{{ view == 'legends' and not search ? 'No campaign victories yet.' : 'No strategists match this view.' }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <div class="lots-standings-bottom">
+            <span>Showing {{ first }}–{{ last }} of {{ total }} strategist{{ total == 1 ? '' : 's' }}</span>
+            {% if pages > 1 %}
+                <nav class="lots-standings-pagination" aria-label="Standings pages">
+                    {% if page > 1 %}<a class="lots-control lots-control-secondary" href="{{ path('lots_player_presence', {character: character.id, view: view, q: search, page: page - 1}) }}">← Previous</a>{% endif %}
+                    <span>Page {{ page }} of {{ pages }}</span>
+                    {% if page < pages %}<a class="lots-control lots-control-secondary" href="{{ path('lots_player_presence', {character: character.id, view: view, q: search, page: page + 1}) }}">Next →</a>{% endif %}
+                </nav>
+            {% endif %}
+            <span class="lots-standings-order">Victories, then level &amp; experience</span>
+        </div>
+    </section>
+    <p class="lots-standings-note">This is the public record, not a list of available PvP opponents.</p>
+</main>
 {% endblock %}

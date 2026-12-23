@@ -48,6 +48,7 @@ final class CampaignRestTest extends TestCase
 
         self::assertTrue($rest->isSleeping($stage));
         self::assertSame('Asleep in the Fields', $stage->title);
+        self::assertSame('You turn in under the open sky. If a rival defeats you, you lose experience and any money on hand.', $stage->paragraphs['lots.rest.message']->text);
         self::assertSame(['Wake up'], $this->labels($stage));
         $this->runAction($rest, $stage, $this->action($stage, 'Wake up'));
         self::assertFalse($rest->isSleeping($stage));

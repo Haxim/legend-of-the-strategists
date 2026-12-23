@@ -32,6 +32,7 @@ final readonly class IdleFieldSleep
         private Connection $db,
         private PlayerPresence $presence,
         private HealthHandler $health,
+        private NewDay $newDay,
     ) {
     }
 
@@ -114,7 +115,7 @@ final readonly class IdleFieldSleep
         }
         $now ??= time();
         $lastActive = $this->db->fetchOne('SELECT last_active FROM character_presence WHERE character_id = ? FOR UPDATE', [$character->id]);
-        $this->presence->touch($character, $now);
+        $this->presence->touch($character, $now, $this->newDay->cycleStart($now));
         if ($character->stage === null
             || in_array($character->stage->getProperty('lots.sleeping'), ['fields', 'room'], true)
             || !$this->health->isAlive($character)

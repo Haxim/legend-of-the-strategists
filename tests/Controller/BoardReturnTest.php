@@ -12,6 +12,9 @@ use LotGD2\Entity\Mapped\User;
 use LotGD2\Game\GameLoop;
 use LotGD2\Game\Random\DiceBag;
 use LotGD2\Game\Random\DiceBagInterface;
+use LotGD2\Security\PatronRoomAccess;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -19,7 +22,7 @@ final class BoardReturnTest extends WebTestCase
 {
     #[DataProvider('returnScreens')]
     public function testAuxiliaryScreenHasAVisibleReturnControl(
-        string $location, string $title, string $suffix, string $label, bool $inbox = false,
+        string $location, string $title, string $suffix, string $label, bool $inbox = false, bool $patronRoom = false,
     ): void
     {
         $env = $_ENV['DATABASE_URL'] ?? null;
@@ -39,10 +42,19 @@ final class BoardReturnTest extends WebTestCase
             $db->executeStatement('CREATE TABLE IF NOT EXISTS lots_mail (id INTEGER PRIMARY KEY, recipient_id INTEGER, sender_name TEXT, subject TEXT, body TEXT, posted_at INTEGER, read_at INTEGER, system_message INTEGER)');
             $user = (new User())->setEmail('navigation@example.test')->setName('Navigation Test')
                 ->setPassword('unused')->setRoles(['ROLE_USER']);
+            if ($patronRoom) {
+                $user->setDiscordId('123456789123456789');
+                $container->set(PatronRoomAccess::class, new PatronRoomAccess(
+                    new MockHttpClient(new MockResponse('{"allowed":true}')), 'http://discord:9797', 'test-secret',
+                ));
+            }
             $scene = new Scene(title: $title, description: 'Test location', properties: ['lots.location' => $location]);
             $character = new Character(name: 'Navigation Test', level: 3);
             $character->account = $user;
             $stage = new Stage(owner: $character, title: $scene->title, scene: $scene);
+            if ($patronRoom) {
+                $stage->setProperty(PatronRoomAccess::INSIDE, true);
+            }
             $character->stage = $stage;
             foreach ([$user, $scene, $character, $stage] as $item) $em->persist($item);
             $em->flush();
@@ -67,6 +79,10 @@ final class BoardReturnTest extends WebTestCase
                 self::assertResponseIsSuccessful();
             }
             self::assertSelectorTextContains('#lots-scene-title', $title);
+            self::assertSelectorTextContains('#lots-actions .lots-action-links a:last-child', 'Mail (1 unread)');
+            if ($patronRoom) {
+                self::assertSelectorTextContains('#lots-actions .lots-action-links a:first-child', 'Back Room Board');
+            }
         } finally {
             self::ensureKernelShutdown();
             if ($env === null) unset($_ENV['DATABASE_URL']); else $_ENV['DATABASE_URL'] = $env;
@@ -76,8 +92,10 @@ final class BoardReturnTest extends WebTestCase
     public static function returnScreens(): iterable
     {
         yield 'flower board' => ['flowers', 'Field of Flowers', '/board/flowers', 'Back to Field of Flowers'];
-        yield 'who is around' => ['village', 'The Public Square', '/who', 'Back to game'];
+        yield 'campaign standings' => ['village', 'The Public Square', '/who', 'Back to Public Square'];
         yield 'mail inbox' => ['inn', 'Chester’s', '/mail', 'Back to game'];
+        yield 'Patreon back room' => ['inn', 'Patreon Back Room', '/mail', 'Back to game', false, true];
+        yield 'Stalkinghorse board menu' => ['stalkinghorse', 'Stalkinghorse Tavern', '/mail', 'Back to game'];
         yield 'mail message and inbox' => ['inn', 'Chester’s', '/mail/1', 'Back to inbox', true];
     }
 }

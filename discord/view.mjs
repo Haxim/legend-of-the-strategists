@@ -1,4 +1,4 @@
-import {ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, escapeMarkdown, MessageFlags} from 'discord.js';
+import {ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, escapeMarkdown, MessageFlags, StringSelectMenuBuilder} from 'discord.js';
 
 const brandOrange = 0xee6827;
 const buttonsPerRow = 2;
@@ -80,7 +80,7 @@ function getActionLabel(action) {
   const label = action.label?.trim() || 'Continue';
   const normalized = label.toLowerCase();
   if (normalized === 'mail' || normalized.startsWith('mail (')) return [label, '✉️'];
-  if (normalized === "who's around") return [label, '👥'];
+  if (normalized === "campaign standings" || normalized === "who's around") return [label, '👥'];
   if (Object.hasOwn(locations, normalized)) return locations[normalized];
   if (/^(sleep|go to sleep)/.test(normalized)) return [label, '💤'];
   if (normalized === 'wake up') return [label, '☀️'];
@@ -201,7 +201,7 @@ export function view(stage, requestedPage, characterId, gameUrl) {
   const disabled = kind => button('unavailable-' + kind, kind === 'attack' ? 'Attack' : 'Flee', kind === 'attack' ? '⚔️' : '🏃').setDisabled(true);
   const presence = stage.who === true && !combat;
   const actions = presence
-    ? [...stage.actions, {key:'who', label:"Who's Around"},
+    ? [...stage.actions, {key:'who', label:'Campaign Standings'},
       {key:'mail', label:stage.mailUnread ? 'Mail (' + stage.mailUnread + ')' : 'Mail'}]
     : stage.actions;
   const shopExit = !combat && ['weapons', 'armors'].includes(stage.scene)
@@ -335,18 +335,67 @@ export function mailMessageView(result, characterId) {
   return {content: null, embeds:[embed], components:[row], allowedMentions:{parse:[]}};
 }
 
+const standingsLabels = {active: 'Active', asleep: 'Asleep', exiled: 'Exiled', offline: 'Offline'};
+const standingsCodes = {all:'a', active:'n', legends:'l'};
+const standingsStatus = player => standingsLabels[player.status] || 'Offline';
+
 export function presenceView(result, characterId) {
-  const lines = result.players.slice(0, 30).map(player =>
-    '**' + readable(player.name, 55) + '** · Lv ' + Number(player.level) +
-    (player.status === 'asleep' ? ' · Asleep' : ' · Recently active'),
+  const prefix = 'lots:' + characterId + ':who';
+  const page = Math.max(1, Number(result.page) || 1);
+  const pages = Math.max(1, Number(result.pages) || 1);
+  const current = result.view || 'all';
+  const button = (view, label, icon) => makeButton(prefix + standingsCodes[view] + '1', label, icon,
+      view === current ? ButtonStyle.Primary : ButtonStyle.Secondary);
+  const lines = result.players.slice(0, 8).map(player =>
+    '**' + Number(player.rank) + '. ' + readable(player.name, 55) + '**' + (player.self ? ' (you)' : '') +
+    ' · Lv ' + Number(player.level) + ' · ' + Number(player.victories) + ' ' +
+    (Number(player.victories) === 1 ? 'win' : 'wins') + '\n' +
+    readable(player.party, 40) + ' · ' + standingsStatus(player) + ' · ' + readable(player.lastSeen, 25),
   );
-  const embed = new EmbedBuilder().setColor(brandOrange).setTitle("👥 Who's Around")
-    .setDescription('Active in the last 15 minutes or recently asleep. This is not a PvP target list.\n\n' +
-      (lines.length ? lines.join('\n') : 'Nobody around yet.'));
-  return {content: null, embeds: [embed], components: [new ActionRowBuilder().addComponents(
+  const embed = new EmbedBuilder().setColor(brandOrange)
+    .setTitle(current === 'legends' ? '🏆 Hall of Political Legends' : '👥 Campaign Standings')
+    .setDescription([result.error && readable(result.error, 150), lines.length ? lines.join('\n\n') :
+      current === 'legends' ? 'No campaign victories yet.' : 'No strategists in this view.'].filter(Boolean).join('\n\n'))
+    .setFooter({text:'Showing ' + (result.first || 0) + '–' + (result.last || 0) + ' of ' + (result.total || 0) + ' · Page ' + page + '/' + pages});
+  const components = [new ActionRowBuilder().addComponents(
     makeButton('lots:' + characterId + ':p0', 'Back to game', '↩️'),
-    makeButton('lots:' + characterId + ':who', 'Refresh', '🔄'),
-  )], allowedMentions: {parse: []}};
+    button('all', 'All ' + (result.allCount || 0), '👥'),
+    button('active', 'Active ' + (result.activeCount || 0), '🟢'),
+    button('legends', 'Legends', '🏆'),
+  )];
+  if (result.players.length) {
+    const options = result.players.slice(0, 8).map(player => ({
+      label:clip(String(player.name ?? '').trim(), 100), value:String(player.id),
+      description:clip('Level ' + player.level + ' · ' + player.victories + ' wins', 100),
+    }));
+    components.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
+      .setCustomId(prefix + 'profile').setPlaceholder('View a public record').addOptions(options)));
+  }
+  if (pages > 1) {
+    const code = standingsCodes[current] || 'a';
+    // Disabled buttons must still have distinct IDs.
+    components.push(new ActionRowBuilder().addComponents(
+      makeButton(prefix + (page === 1 ? 'prev-disabled' : code + (page - 1)), 'Previous', '◀️').setDisabled(page === 1),
+      makeButton(prefix + (page === pages ? 'next-disabled' : code + (page + 1)), 'Next', '▶️').setDisabled(page === pages)));
+  }
+  return {content:null, embeds:[embed], components, allowedMentions:{parse:[]}};
+}
+
+export function publicRecordView(result, characterId, gameUrl) {
+  const p = result.profile;
+  const embed = new EmbedBuilder().setColor(brandOrange).setTitle(readable(p.name, 100))
+    .setDescription('**' + readable(p.career, 75) + '** · ' + readable(p.party, 50) + '\n' +
+      'Level ' + Number(p.level) + ' · ' + Number(p.victories) + ' campaign ' + (Number(p.victories) === 1 ? 'victory' : 'victories') +
+      '\n' + standingsStatus(p) + ' · Last seen: ' + readable(p.lastSeen, 35) +
+      '\n\n**About this strategist**\n' + (p.bio ? readable(p.bio, 500) : 'No public bio yet.'));
+  const row = new ActionRowBuilder().addComponents(makeButton('lots:' + characterId + ':who', 'Back to standings', '↩️'));
+  if (!p.self) row.addComponents(makeButton('lots:' + characterId + ':mailcompose', 'Write note', '✉️'));
+  if (gameUrl) {
+    const base = gameUrl.replace(/\/$/, '') + '/game/' + characterId;
+    const url = p.self ? base + '/who/' + p.id : base + '/mail?to=' + encodeURIComponent(p.name) + '#lots-mail-recipient';
+    row.addComponents(new ButtonBuilder().setLabel(p.self ? 'Edit bio on web' : 'Mail on web').setURL(url).setStyle(ButtonStyle.Link));
+  }
+  return {content:null, embeds:[embed], components:[row], allowedMentions:{parse:[]}};
 }
 
 export function boardView(board, characterId) {

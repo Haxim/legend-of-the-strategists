@@ -16,6 +16,9 @@ use LotGD2\Game\Handler\HealthHandler;
 use LotGD2\Game\Presence\PlayerPresence;
 use LotGD2\Game\Rest\CampaignRest;
 use LotGD2\Game\Rest\IdleFieldSleep;
+use LotGD2\Game\Stage\ActionService;
+use Psr\Log\NullLogger;
+use Symfony\Component\EventDispatcher\EventDispatcher;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
@@ -62,7 +65,7 @@ final class IdleFieldSleepTest extends TestCase
         $db->method('fetchOne')->willReturnOnConsecutiveCalls(99000, 100000);
         $db->method('fetchAssociative')->willReturnOnConsecutiveCalls(['raided' => 1, 'raid_loss' => 6], false);
         $db->expects(self::exactly(2))->method('executeStatement')->with(
-            self::stringContains('character_presence'), [4, 100000],
+            self::stringContains('character_presence'), [4, 100000, 21600],
         )->willReturn(1);
         $db->expects(self::once())->method('delete')->with('campaign_sleep', ['character_id' => 4, 'shelter' => 'idle']);
         $sleeper = $this->character();
@@ -109,6 +112,7 @@ final class IdleFieldSleepTest extends TestCase
 
     private function service(Connection $db): IdleFieldSleep
     {
-        return new IdleFieldSleep($db, new PlayerPresence($db), new HealthHandler($this->createStub(GameStateService::class), null));
+        return new IdleFieldSleep($db, new PlayerPresence($db), new HealthHandler($this->createStub(GameStateService::class), null),
+            new NewDay(new NullLogger(), new ActionService(), new EventDispatcher()));
     }
 }

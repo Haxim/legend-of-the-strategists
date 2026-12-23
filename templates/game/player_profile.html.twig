@@ -1,0 +1,44 @@
+{% extends 'lots/layout.html.twig' %}
+{% block body_attributes %} class="lots-gamepage lots-standings-page"{% endblock %}
+{% block title %}{{ profile.name }} | Legend of the Strategists{% endblock %}
+{% block lots_navigation %}
+    <a href="{{ path('lotgd_game_stage', {character: character.id}) }}">Back to game</a>
+{% endblock %}
+{% block body %}
+<main id="lots-main" class="lots-console lots-standings lots-board" tabindex="-1">
+    <p class="lots-kicker">Campaign Standings · Public record</p>
+    <h1 class="lots-profile-name">{{ profile.name }}</h1>
+    <div class="lots-screen-actions">
+        {% include 'game/_return.html.twig' with {url: path('lots_player_presence', {character: character.id}), label: 'Back to Campaign Standings'} only %}
+        {% if not profile.self %}
+            <a class="lots-control lots-control-secondary" href="{{ path('lots_character_mail', {character: character.id, to: profile.name}) }}#lots-mail-recipient">Write a note</a>
+        {% endif %}
+    </div>
+    <div class="lots-access-card lots-profile-card">
+        <h2>Campaign record</h2>
+        <dl>
+            <div><dt>Career</dt><dd>{{ profile.career }}</dd></div>
+            <div><dt>Party</dt><dd><span class="lots-party-name"><span class="lots-party-dot lots-party-{{ profile.partyKey }}" aria-hidden="true"></span><span>{{ profile.party }}</span></span></dd></div>
+            <div><dt>Level</dt><dd>{{ profile.level }}</dd></div>
+            <div><dt>Campaign victories</dt><dd>{{ profile.victories }}</dd></div>
+            <div><dt>Status</dt><dd><span class="lots-status lots-status-{{ profile.status }}">{{ profile.status|capitalize }}</span></dd></div>
+            <div><dt>Last seen</dt><dd>{{ profile.lastSeen }}</dd></div>
+        </dl>
+        {% if not profile.self %}
+            <h2>About this strategist</h2>
+            <p class="lots-comment-text">{{ profile.bio is empty ? 'No public bio yet.' : profile.bio }}</p>
+        {% endif %}
+    </div>
+    {% if profile.self %}
+        <form class="lots-access-card" method="post">
+            <h2>Your public bio</h2>
+            <p>Other strategists can read this. Keep it in character.</p>
+            {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+            <input type="hidden" name="_token" value="{{ csrf_token(csrf) }}">
+            <label for="lots-profile-bio">Biography (up to 400 characters)</label>
+            <textarea id="lots-profile-bio" name="bio" rows="5" maxlength="400">{{ profile.bio }}</textarea>
+            <button type="submit" class="lots-control lots-control-primary">Save bio</button>
+        </form>
+    {% endif %}
+</main>
+{% endblock %}

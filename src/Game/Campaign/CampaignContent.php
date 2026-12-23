@@ -76,8 +76,13 @@ final class CampaignContent
 
     public function careerTitle(Character $character): string
     {
+        return $this->careerTitleForVictories($this->victories($character));
+    }
+
+    public function careerTitleForVictories(int $victories): string
+    {
         $titles = $this->table('titles.tsv');
-        return $titles[min($this->victories($character), count($titles) - 1)]['title'];
+        return $titles[min(max(0, $victories), count($titles) - 1)]['title'];
     }
 
     public function stock(Character $character, string $type): array

@@ -129,13 +129,13 @@ class Game extends AbstractController
         $this->access->requireOwnership($this->character);
         $this->game->setCharacter($this->character);
         try {
-            $this->game->takeAction($this->character, $actionId);
+            $stage = $this->game->takeAction($this->character, $actionId);
         } catch (InvalidActionError) {
             $this->actionNotice = 'That choice is no longer available. The scene has been refreshed.';
             return null;
         }
         if ($this->game->wentToSleep()) {
-            $this->addFlash('success', 'Your character is asleep.');
+            $this->addFlash('success', $stage->paragraphs['lots.rest.message']->text ?? 'Your character is asleep.');
             return $this->redirectToRoute('lotgd_main', status: Response::HTTP_SEE_OTHER);
         }
         return null;

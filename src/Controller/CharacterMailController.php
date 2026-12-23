@@ -19,7 +19,7 @@ final class CharacterMailController extends AbstractController
     {
         $access->requireOwnership($character);
         $csrf = 'lots-mail-send-' . $character->id;
-        $draft = ['recipient' => '', 'subject' => '', 'body' => ''];
+        $draft = ['recipient' => $request->isMethod('GET') ? mb_substr($request->query->getString('to'), 0, 50) : '', 'subject' => '', 'body' => ''];
         $error = null;
         if ($request->isMethod('POST')) {
             if (!$this->isCsrfTokenValid($csrf, $request->request->getString('_token'))) {

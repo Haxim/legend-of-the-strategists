@@ -17,14 +17,29 @@ final class PlayerPresenceTest extends TestCase
     {
         $db = $this->createMock(Connection::class);
         $db->expects(self::once())->method('executeStatement')
-            ->with(self::stringContains('ON DUPLICATE KEY UPDATE'), self::callback(
-                static fn ($args): bool => count($args) === 2 && $args[0] === 18 && abs(time() - $args[1]) < 5,
+            ->with(self::stringContains('previous_active = IF(last_active < ?'), self::callback(
+                static fn ($args): bool => $args === [18, 108005, 108000],
             ));
         $presence = new PlayerPresence($db);
         $character = new Character(name: 'Alex');
-        $presence->touch($character);
+        $presence->touch($character, 108005, 108000);
         (new ReflectionProperty(Character::class, 'id'))->setValue($character, 18);
-        $presence->touch($character);
+        $presence->touch($character, 108005, 108000);
+    }
+
+    public function testPreviousDayPresenceSurvivesTodaysArrival(): void
+    {
+        $db = \Doctrine\DBAL\DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true]);
+        $db->executeStatement('CREATE TABLE character_presence (character_id INTEGER PRIMARY KEY, last_active INTEGER NOT NULL, previous_active INTEGER)');
+        $db->insert('character_presence', ['character_id' => 18, 'last_active' => 194405, 'previous_active' => 194399]);
+        $character = new Character();
+        (new ReflectionProperty(Character::class, 'id'))->setValue($character, 18);
+        $presence = new PlayerPresence($db);
+        self::assertTrue($presence->wasActiveBetween($character, 108000, 194400));
+        $db->update('character_presence', ['previous_active' => 107999], ['character_id' => 18]);
+        self::assertFalse($presence->wasActiveBetween($character, 108000, 194400));
+        self::assertTrue($presence->wasActiveBetween($character, 194400, 280800));
+        self::assertFalse($presence->wasActiveBetween(new Character(), 108000, 194400));
     }
 
     public function testListUsesSeparateActivityAndSleepWindowsAndReturnsOnlySafeColumns(): void

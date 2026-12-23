@@ -14,6 +14,7 @@ use LotGD2\Game\Handler\SpecialtyHandler;
 use LotGD2\Game\Campaign\CampaignContent;
 use LotGD2\Game\Commentary\CommentBoard;
 use LotGD2\Game\Presence\PlayerPresence;
+use LotGD2\Game\Presence\CampaignStandings;
 use LotGD2\Game\Social\CharacterMail;
 use LotGD2\Game\Scene\SceneAttachment\DiscordShopComparison;
 use LotGD2\Game\Scene\SceneAttachment\SimpleShopAttachment;
@@ -40,7 +41,7 @@ final class DiscordStageCommand extends Command
         private readonly WealthHandler $wealth,
         private readonly CampaignContent $campaignContent,
         private readonly CommentBoard $commentBoard,
-        private readonly PlayerPresence $presence,
+        private readonly CampaignStandings $standings,
         private readonly CharacterMail $mail,
         private readonly DiscordShopComparison $shopComparison,
     ) {
@@ -55,6 +56,7 @@ final class DiscordStageCommand extends Command
             ->addOption('board', null, InputOption::VALUE_REQUIRED)
             ->addOption('post', null, InputOption::VALUE_NONE)
             ->addOption('presence', null, InputOption::VALUE_NONE)
+            ->addOption('standings', null, InputOption::VALUE_REQUIRED)
             ->addOption('mail', null, InputOption::VALUE_REQUIRED)
             ->addOption('heal-amount', null, InputOption::VALUE_REQUIRED);
     }
@@ -91,7 +93,11 @@ final class DiscordStageCommand extends Command
         $choice = $input->getArgument('choice');
         $board = $input->getOption('board');
         $post = $input->getOption('post');
-        $presence = $input->getOption('presence');
+        $standingRequest = $input->getOption('standings');
+        if ($standingRequest !== null && !preg_match('/^(?:(?:all|active|legends)-[1-9]\d{0,4}|profile-[1-9]\d{0,9})$/D', $standingRequest)) {
+            return Command::INVALID;
+        }
+        $presence = $input->getOption('presence') || $standingRequest !== null;
         $healAmount = $input->getOption('heal-amount');
         if ($healAmount !== null && ($choice === null || !preg_match('/^[0-9]{1,9}$/D', $healAmount))) {
             return Command::INVALID;
@@ -102,7 +108,7 @@ final class DiscordStageCommand extends Command
         }
         $body = $post ? (string) stream_get_contents(STDIN, 1601) : null;
         $db = $this->em->getConnection();
-        $json = $db->transactional(function () use ($db, $id, $choice, $user, $board, $body, $presence, $healAmount): string {
+        $json = $db->transactional(function () use ($db, $id, $choice, $user, $board, $body, $presence, $healAmount, $standingRequest): string {
             // Serialize Discord requests before Doctrine loads the character or stage.
             if (!$db->fetchOne('SELECT id FROM `character` WHERE id = ? AND account_id = ? FOR UPDATE', [$id, $user->getId()])) {
                 return '{"status":"unavailable"}';
@@ -112,7 +118,18 @@ final class DiscordStageCommand extends Command
             $stage = $this->game->getStage($character);
             $boardLocation = $this->commentBoard->location($stage);
             if ($presence && PlayerPresence::availableAt($stage)) {
-                return json_encode(['status' => 'presence', 'players' => $this->presence->list()],
+                [$view, $number] = explode('-', $standingRequest ?? 'all-1', 2);
+                if ($view === 'profile') {
+                    $profile = $this->standings->profile($character, (int) $number);
+                    if ($profile !== null) {
+                        return json_encode(['status' => 'player-profile', 'profile' => $profile], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
+                    }
+                    $error = 'That public record is no longer available.';
+                    $view = 'all';
+                    $number = 1;
+                }
+                return json_encode(['status' => 'presence', ...$this->standings->page($character, $view, '',
+                    (int) $number, CampaignStandings::DiscordPageSize), 'error' => $error ?? null],
                     JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
             }
             if ($board !== null && $board === $boardLocation) {
@@ -141,7 +158,7 @@ final class DiscordStageCommand extends Command
                 }
                 $stage = $this->game->takeAction($character, $selected->id);
                 if ($this->game->wentToSleep()) {
-                    return json_encode($this->roster($user) + ['slept' => true], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
+                    return json_encode($this->roster($user) + ['slept' => true, 'sleepNotice' => $stage->paragraphs['lots.rest.message']->text ?? null], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
                 }
                 $choices = $this->choices($stage);
             }

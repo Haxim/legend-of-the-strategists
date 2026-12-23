@@ -35,12 +35,12 @@
     {% endfor %}
     <div class="lots-action-links">
         {% if this.presenceAvailable(stage) %}
-            <a class="lots-board-link" href="{{ path('lots_player_presence', {character: character.id}) }}">👥 Who's Around</a>
+            <a class="lots-board-link" href="{{ path('lots_player_presence', {character: character.id}) }}">👥 Campaign Standings</a>
         {% endif %}
-        {% set unreadMail = this.unreadMail() %}
-        <a class="lots-board-link" href="{{ path('lots_character_mail', {character: character.id}) }}">✉️ Mail{% if unreadMail %} ({{ unreadMail }} unread){% endif %}</a>
         {% if boardLocation %}
             <a class="lots-board-link" href="{{ path('lots_comment_board', {character: character.id, location: boardLocation}) }}">💬 {{ this.boardLabel(boardLocation) }}</a>
         {% endif %}
+        {% set unreadMail = this.unreadMail() %}
+        <a class="lots-board-link" href="{{ path('lots_character_mail', {character: character.id}) }}">✉️ Mail{% if unreadMail %} ({{ unreadMail }} unread){% endif %}</a>
     </div>
 </nav>

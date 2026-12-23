@@ -17,6 +17,8 @@ class CharacterPresence
         private Character $character,
         #[ORM\Column]
         private int $lastActive,
+        #[ORM\Column(nullable: true)]
+        private ?int $previousActive = null,
     ) {
     }
 }

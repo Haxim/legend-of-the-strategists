@@ -17,6 +17,7 @@ use LotGD2\Game\GameLoop;
 use LotGD2\Game\GameStateService;
 use LotGD2\Game\GameTime\NewDay;
 use LotGD2\Game\Handler\HealthHandler;
+use LotGD2\Game\Presence\PlayerPresence;
 use LotGD2\Game\Rest\CampaignRest;
 use LotGD2\Game\Rest\PvpChallengeLock;
 use LotGD2\Game\Scene\SceneRenderer;
@@ -259,6 +260,59 @@ class GameLoopOnboardingTest extends TestCase
         self::assertTrue($quick->isNewDay($character));
     }
 
+    #[TestWith([1, false, 15])]
+    #[TestWith([86400, false, 15])]
+    #[TestWith([86401, false, 20])]
+    #[TestWith([86400 * 7, false, 20])]
+    #[TestWith([86401, true, 15])]
+    #[TestWith([null, false, 15])]
+    public function testReturningPlayerBonusUsesPreviousNewsCycleAndActualPresence(?int $secondsSinceLastDay, bool $visitedYesterday, int $expected): void
+    {
+        $now = strtotime('2027-07-15T06:00:00Z');
+        $character = new Character(properties: [
+            NewDay::LastNewDayProperty => $secondsSinceLastDay === null ? null : $now - $secondsSinceLastDay,
+            HealthHandler::Turns => 4,
+        ]);
+        (new \ReflectionProperty(Character::class, 'id'))->setValue($character, 23);
+        $scene = new Scene(title: 'Political Wilderness');
+        $scene->setProperty('lots.location', 'forest');
+        (new \ReflectionProperty(Scene::class, 'id'))->setRawValue($scene, 9);
+        $character->stage = $stage = new Stage(owner: $character, scene: $scene);
+        $db = $this->createMock(Connection::class);
+        $db->method('isTransactionActive')->willReturn(true);
+        $db->expects($secondsSinceLastDay !== null && $secondsSinceLastDay > 86400 ? self::once() : self::never())
+            ->method('fetchOne')->with(self::stringContains('previous_active'), [23, $now - 86400, $now, $now - 86400, $now])
+            ->willReturn($visitedYesterday ? 1 : false);
+        $em = $this->createMock(EntityManagerInterface::class);
+        $em->method('getConnection')->willReturn($db);
+        $em->expects(self::exactly(2))->method('flush');
+        $health = new HealthHandler($this->createStub(GameStateService::class), null);
+        $dispatch = new EventDispatcher();
+        $dispatch->addListener(NewDay::OnNewDayAfter, $health->onNewDayEvent(...));
+        $newDay = $this->fixedNewDay($now, $dispatch, presence: new PlayerPresence($db));
+        $loop = $this->loop($this->createStub(SceneRenderer::class), $newDay, $em);
+
+        self::assertSame('It is a new day!', $loop->getStage($character)->title);
+        self::assertSame($expected, $health->getTurns($character));
+        self::assertSame($expected === 20, isset($stage->paragraphs['lots.newDay.personalTime']));
+        if ($expected === 20) {
+            self::assertSame(5, $stage->paragraphs['lots.newDay.personalTime']->context['bonus']);
+            self::assertStringContainsString('You took some personal time yesterday', $stage->paragraphs['lots.newDay.personalTime']->text);
+        }
+        self::assertSame(HealthHandler::ExileTurnLimit, $health->getExileTurns($character));
+        self::assertSame($now, $character->getProperty(NewDay::LastNewDayProperty));
+        // Reopening on web or Discord cannot grant a second bonus.
+        self::assertSame($stage, $loop->getStage($character));
+        self::assertSame($expected, $health->getTurns($character));
+
+        // A return bonus expires with the news cycle; it does not carry over.
+        $now += 86400;
+        $stage->scene = $scene;
+        self::assertSame('It is a new day!', $loop->getStage($character)->title);
+        self::assertSame(15, $health->getTurns($character));
+        self::assertArrayNotHasKey('lots.newDay.personalTime', $stage->paragraphs);
+    }
+
     public function testExhaustedPurgatoryRevivesOnceAtAlbertaMidnightAndContinuesToTown(): void
     {
         $now = strtotime('2027-07-15T05:59:59Z');
@@ -320,13 +374,22 @@ class GameLoopOnboardingTest extends TestCase
         self::assertSame(1, $health->getAge($character));
     }
 
-    private function fixedNewDay(int &$now, ?EventDispatcher $dispatcher = null, int $seconds = NewDay::DEFAULT_SECONDS): NewDay
+    private function fixedNewDay(int &$now, ?EventDispatcher $dispatcher = null, int $seconds = NewDay::DEFAULT_SECONDS, ?PlayerPresence $presence = null): NewDay
     {
-        $newDay = $this->getMockBuilder(NewDay::class)
-            ->setConstructorArgs([new NullLogger(), new ActionService(), $dispatcher ?? new EventDispatcher(), $seconds])
-            ->onlyMethods(['now'])->getMock();
-        $newDay->method('now')->willReturnCallback(static function () use (&$now): int { return $now; });
-        return $newDay;
+        return new class($now, $dispatcher ?? new EventDispatcher(), $seconds, $presence) extends NewDay {
+            private int $clock;
+
+            public function __construct(int &$now, EventDispatcher $dispatcher, int $seconds, ?PlayerPresence $presence)
+            {
+                parent::__construct(new NullLogger(), new ActionService(), $dispatcher, $seconds, $presence);
+                $this->clock =& $now;
+            }
+
+            protected function now(): int
+            {
+                return $this->clock;
+            }
+        };
     }
 
     public function testSavedPurgatoryNoticeNoLongerMentionsTurns(): void
@@ -365,7 +428,59 @@ class GameLoopOnboardingTest extends TestCase
         self::assertSame('Saved bank screen', $character->stage->title);
     }
 
-    private function loop(SceneRenderer $renderer, NewDay $newDay, EntityManagerInterface $manager, ?PvpChallengeLock $lock = null, ?SceneRepository $scenes = null, ?ActionService $actionService = null): GameLoop
+    #[TestWith(['fields', false])]
+    #[TestWith(['room', false])]
+    #[TestWith(['fields', true])]
+    public function testSelectingSleepingCharacterWakesImmediately(string $shelter, bool $newCycle): void
+    {
+        $character = new Character(properties: [
+            NewDay::LastNewDayProperty => time() - ($newCycle ? 2 * NewDay::DEFAULT_SECONDS : 0),
+        ]);
+        (new \ReflectionProperty(Character::class, 'id'))->setValue($character, 4);
+        $scene = new Scene(title: $shelter === 'room' ? 'Chester’s' : 'The Public Square');
+        $scene->setProperty('lots.location', $shelter === 'room' ? 'inn' : 'village');
+        (new \ReflectionProperty(Scene::class, 'id'))->setRawValue($scene, 9);
+        $character->stage = $stage = new Stage(owner: $character, scene: $scene, title: 'Asleep');
+        $stage->setProperty('lots.sleeping', $shelter);
+        $actions = new ActionService();
+        $actions->resetActionGroups($stage);
+        $stage->addAction(ActionGroup::EMPTY, new Action($scene, 'Wake up', ['lots.rest' => 'wake']));
+        $db = $this->createMock(Connection::class);
+        $db->method('isTransactionActive')->willReturn(true);
+        $db->expects(self::once())->method('fetchAssociative')->willReturn(['raided' => 0, 'raid_loss' => 0]);
+        $db->expects(self::once())->method('delete')->with('campaign_sleep', ['character_id' => 4]);
+        $em = $this->createMock(EntityManagerInterface::class);
+        $em->method('getConnection')->willReturn($db);
+        $em->expects(self::once())->method('flush');
+        $renderer = $this->createMock(SceneRenderer::class);
+        $renderer->expects($newCycle ? self::never() : self::once())->method('render')
+            ->willReturnCallback(static function (Stage $stage, Scene $scene) use ($actions): Stage {
+                $stage->title = $scene->title;
+                $stage->setProperty("lots.innVersion", \LotGD2\Game\Scene\SceneTemplate\PoliticalInnTemplate::VERSION);
+                $stage->clear();
+                $actions->resetActionGroups($stage);
+                return $stage;
+            });
+        $rest = new CampaignRest(
+            $db, $this->createStub(HealthHandler::class),
+            $this->createStub(\LotGD2\Game\Handler\StatsHandler::class),
+            $this->createStub(\LotGD2\Game\Random\DiceBagInterface::class),
+            $actions, $this->createStub(\LotGD2\Game\Handler\WealthHandler::class),
+            $this->createStub(\LotGD2\Repository\CharacterRepository::class),
+            new \LotGD2\Game\Rest\PvpOutcome($em, $this->createStub(\LotGD2\Game\Handler\WealthHandler::class),
+                $this->createStub(\LotGD2\Game\Handler\StatsHandler::class),
+                new \LotGD2\Game\Social\CharacterMail($db), $this->createStub(SceneRepository::class)),
+        );
+        $newDay = new NewDay(new NullLogger(), $actions, new EventDispatcher());
+        $loop = $this->loop($renderer, $newDay, $em, actionService: $actions, rest: $rest);
+        $result = $loop->getStage($character);
+        self::assertFalse($rest->isSleeping($result));
+        self::assertSame('You wake up undisturbed.', $result->paragraphs['lots.rest.message']->text);
+        self::assertSame($newCycle ? 'It is a new day!' : $scene->title, $result->title);
+        self::assertSame($result, $loop->getStage($character));
+    }
+
+    private function loop(SceneRenderer $renderer, NewDay $newDay, EntityManagerInterface $manager, ?PvpChallengeLock $lock = null, ?SceneRepository $scenes = null, ?ActionService $actionService = null, ?CampaignRest $rest = null): GameLoop
     {
         $kernel = $this->createStub(Kernel::class);
         $kernel->method('getContainer')->willReturn($this->createStub(ContainerInterface::class));
@@ -380,7 +495,7 @@ class GameLoopOnboardingTest extends TestCase
             $scenes ?? $this->createStub(SceneRepository::class),
             $actionService ?? $this->createStub(ActionService::class),
             $newDay,
-            $this->createStub(CampaignRest::class),
+            $rest ?? $this->createStub(CampaignRest::class),
             challengeLock: $lock,
         );
     }
