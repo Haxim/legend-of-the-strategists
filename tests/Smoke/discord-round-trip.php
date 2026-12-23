@@ -91,17 +91,20 @@ $legends = $run([$u->getDiscordId(), (string) $player->id, '--standings=legends-
 $check(array_column($legends['players'], 'name') === ['Roster Rival'], 'legends filter only includes campaign victors');
 
 // Choosing an asleep character opens the game immediately; the roster itself does not wake them.
+// Reopen the roster's character after the standings screens to obtain current action keys.
+$view = $run([$u->getDiscordId(), (string) $player->id]);
 $sleep = array_find($view['actions'], static fn (array $row): bool => $row['label'] === 'Sleep in the fields');
 $check(is_array($sleep), 'sleep control emitted');
 $asleep = $run([$u->getDiscordId(), (string) $player->id, $sleep['key']]);
-$check($asleep['status'] === 'characters' && $asleep['slept']
-    && str_contains($asleep['sleepNotice'], 'protected from player fights'), 'sleep returns to roster with the appropriate risk notice');
+$check($asleep['status'] === 'characters' && ($asleep['slept'] ?? false)
+    && str_contains($asleep['sleepNotice'] ?? '', 'protected from player fights'),
+    'sleep returns to roster with the appropriate risk notice: ' . json_encode($asleep));
 $run([$u->getDiscordId()]);
 $check((int) $em->getConnection()->fetchOne('SELECT COUNT(*) FROM campaign_sleep WHERE character_id = ?', [$player->id]) === 1,
     'opening the roster leaves the character asleep');
 $view = $run([$u->getDiscordId(), (string) $player->id]);
 $check($view['scene'] === 'village' && $view['turns'] === 15 && str_contains($view['text'], 'You wake up undisturbed.')
-    && !in_array('Wake up', array_column($view['actions'], 'label'), true), 'character selection wakes immediately without refilling turns');
+    && !in_array('Wake up', array_column($view['actions'], 'label'), true), 'character selection wakes immediately without refilling turns: ' . json_encode($view));
 $check((int) $em->getConnection()->fetchOne('SELECT COUNT(*) FROM campaign_sleep WHERE character_id = ?', [$player->id]) === 0,
     'wake removes the sleeping character from the challenge list');
 
