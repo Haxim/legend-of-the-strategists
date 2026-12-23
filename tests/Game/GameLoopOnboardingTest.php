@@ -437,7 +437,8 @@ class GameLoopOnboardingTest extends TestCase
             NewDay::LastNewDayProperty => time() - ($newCycle ? 2 * NewDay::DEFAULT_SECONDS : 0),
         ]);
         (new \ReflectionProperty(Character::class, 'id'))->setValue($character, 4);
-        $scene = new Scene(title: $shelter === 'room' ? 'Chester’s' : 'The Public Square');
+        $scene = new Scene(title: $shelter === 'room' ? 'Chester’s' : 'The Public Square',
+            templateClass: $shelter === 'room' ? \LotGD2\Game\Scene\SceneTemplate\PoliticalInnTemplate::class : null);
         $scene->setProperty('lots.location', $shelter === 'room' ? 'inn' : 'village');
         (new \ReflectionProperty(Scene::class, 'id'))->setRawValue($scene, 9);
         $character->stage = $stage = new Stage(owner: $character, scene: $scene, title: 'Asleep');
@@ -453,6 +454,7 @@ class GameLoopOnboardingTest extends TestCase
         $em->method('getConnection')->willReturn($db);
         $em->expects(self::once())->method('flush');
         $renderer = $this->createMock(SceneRenderer::class);
+        $renderer->expects(!$newCycle && $shelter === 'room' ? self::once() : self::never())->method('renderOnSceneChange');
         $renderer->expects($newCycle ? self::never() : self::once())->method('render')
             ->willReturnCallback(static function (Stage $stage, Scene $scene) use ($actions): Stage {
                 $stage->title = $scene->title;

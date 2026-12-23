@@ -119,7 +119,9 @@ class GameLoop
             if (!$this->rollOver($stage)) {
                 $scene = $stage->scene ?? $this->sceneRepository->getDefaultScene();
                 $this->renderer->render($stage, $scene);
-                $this->renderer->renderOnSceneChange($stage, $scene, new Action(scene: $scene));
+                if ($scene->templateClass !== null) {
+                    $this->renderer->renderOnSceneChange($stage, $scene, new Action(scene: $scene));
+                }
                 $stage->setProperty('lots.restMenu', false);
                 $this->rest->addActions($stage);
                 $this->campaignBus?->sync($stage);
