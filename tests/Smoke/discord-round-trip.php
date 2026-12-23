@@ -65,13 +65,8 @@ $check = static function (bool $expected, string $label): void {
     echo 'Discord smoke: ' . $label . "\n";
 };
 
-$roster = $run([$u->getDiscordId()]);
-$check($roster['status'] === 'characters' && array_column($roster['characters'], 'id') === [(string) $player->id], 'own roster');
-$check($run([$v->getDiscordId(), (string) $player->id])['status'] === 'unavailable', 'other account denied');
-$view = $run([$u->getDiscordId(), (string) $player->id]);
-$check($view['status'] === 'stage' && $view['scene'] === 'village' && $view['turns'] === 15, 'square opens with 15 base turns');
-$check($view['podcastReleases'] === [], 'no podcast pitch in the Public Square');
-echo 'Initial fixture stage: ' . json_encode($view) . "\n";
+// Finish all fixture writes before child commands update their stages. A later parent
+// EntityManager flush can overwrite another process's persisted action groups with stale copies.
 $rival = new Character(name: 'Roster Rival', level: 4, properties: [
     'dragonCounter' => 1, 'race' => ['name' => 'Liberal'], 'lots.publicBio' => 'A public campaign bio.',
     'gold' => 999999,
@@ -79,6 +74,13 @@ $rival = new Character(name: 'Roster Rival', level: 4, properties: [
 $rival->account = $v;
 $em->persist($rival);
 $em->flush();
+
+$roster = $run([$u->getDiscordId()]);
+$check($roster['status'] === 'characters' && array_column($roster['characters'], 'id') === [(string) $player->id], 'own roster');
+$check($run([$v->getDiscordId(), (string) $player->id])['status'] === 'unavailable', 'other account denied');
+$view = $run([$u->getDiscordId(), (string) $player->id]);
+$check($view['status'] === 'stage' && $view['scene'] === 'village' && $view['turns'] === 15, 'square opens with 15 base turns');
+$check($view['podcastReleases'] === [], 'no podcast pitch in the Public Square');
 $standings = $run([$u->getDiscordId(), (string) $player->id, '--standings=all-1']);
 $check($standings['status'] === 'presence' && array_column($standings['players'], 'name') === ['Roster Rival', 'Discord Smoke'],
     'campaign standings lists every player, sorted by victories');
@@ -95,7 +97,7 @@ $check(array_column($legends['players'], 'name') === ['Roster Rival'], 'legends 
 // Reopen the roster's character after the standings screens to obtain current action keys.
 $view = $run([$u->getDiscordId(), (string) $player->id]);
 $sleep = array_find($view['actions'], static fn (array $row): bool => $row['label'] === 'Sleep in the fields');
-$check(is_array($sleep), 'sleep control emitted: ' . json_encode($view) . ' persisted stage: ' . json_encode($em->getConnection()->fetchAssociative('SELECT properties, action_groups FROM stage WHERE owner_id = ?', [$player->id])));
+$check(is_array($sleep), 'sleep control emitted: ' . json_encode($view));
 $asleep = $run([$u->getDiscordId(), (string) $player->id, $sleep['key']]);
 $check($asleep['status'] === 'characters' && ($asleep['slept'] ?? false)
     && str_contains($asleep['sleepNotice'] ?? '', 'protected from player fights'),
