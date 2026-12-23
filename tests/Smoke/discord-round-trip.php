@@ -71,6 +71,7 @@ $check($run([$v->getDiscordId(), (string) $player->id])['status'] === 'unavailab
 $view = $run([$u->getDiscordId(), (string) $player->id]);
 $check($view['status'] === 'stage' && $view['scene'] === 'village' && $view['turns'] === 15, 'square opens with 15 base turns');
 $check($view['podcastReleases'] === [], 'no podcast pitch in the Public Square');
+echo 'Initial fixture stage: ' . json_encode($view) . "\n";
 $rival = new Character(name: 'Roster Rival', level: 4, properties: [
     'dragonCounter' => 1, 'race' => ['name' => 'Liberal'], 'lots.publicBio' => 'A public campaign bio.',
     'gold' => 999999,
@@ -94,7 +95,7 @@ $check(array_column($legends['players'], 'name') === ['Roster Rival'], 'legends 
 // Reopen the roster's character after the standings screens to obtain current action keys.
 $view = $run([$u->getDiscordId(), (string) $player->id]);
 $sleep = array_find($view['actions'], static fn (array $row): bool => $row['label'] === 'Sleep in the fields');
-$check(is_array($sleep), 'sleep control emitted');
+$check(is_array($sleep), 'sleep control emitted: ' . json_encode($view) . ' persisted stage: ' . json_encode($em->getConnection()->fetchAssociative('SELECT properties, action_groups FROM stage WHERE owner_id = ?', [$player->id])));
 $asleep = $run([$u->getDiscordId(), (string) $player->id, $sleep['key']]);
 $check($asleep['status'] === 'characters' && ($asleep['slept'] ?? false)
     && str_contains($asleep['sleepNotice'] ?? '', 'protected from player fights'),
