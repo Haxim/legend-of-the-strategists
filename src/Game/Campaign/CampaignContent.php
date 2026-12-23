@@ -95,6 +95,17 @@ final class CampaignContent
     /** Base XP for an ordinary same-level Wilderness win, before special or random bonuses. */
     public function typicalWildernessXp(Character $character): int
     {
+        return $this->typicalWildernessReward($character, 'experience');
+    }
+
+    /** Base money for an ordinary same-level Wilderness win. */
+    public function typicalWildernessMoney(Character $character): int
+    {
+        return $this->typicalWildernessReward($character, 'money');
+    }
+
+    private function typicalWildernessReward(Character $character, string $field): int
+    {
         $level = max(1, min(16, $character->level));
         $wins = $this->victories($character);
         $distance = PHP_INT_MAX;
@@ -109,7 +120,7 @@ final class CampaignContent
                 $rewards = [];
             }
             if ($delta === $distance) {
-                $rewards[] = (int) $row['experience'];
+                $rewards[] = (int) $row[$field];
             }
         }
         sort($rewards, SORT_NUMERIC);

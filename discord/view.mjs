@@ -122,7 +122,7 @@ function sceneIcon(title, scene) {
   return locations[title.toLowerCase()]?.[1] || '🧭';
 }
 
-const innPriority = ['talk to chester', 'ask leah about your next move', 'ask for an old campaign story', 'talk shop'];
+const innPriority = ['back to the bar', 'back to chester', 'talk to chester', 'ask leah about your next move', 'ask for an old campaign story', 'talk shop'];
 function innRank(action) {
   const index = innPriority.indexOf(action.label?.trim().toLowerCase());
   return index < 0 ? innPriority.length : index;
@@ -186,6 +186,7 @@ export function view(stage, requestedPage, characterId, gameUrl) {
   const combat = Boolean(battle && Number(battle.hp) > 0 && stage.actions.some(a => a.kind === 'attack'));
   const button = (key, label, emoji, style) => makeButton('lots:' + characterId + ':' + key, label, emoji, style);
   const actionButton = action => {
+    if (action.kind === 'heal-custom') return button('h' + action.key, 'Custom amount', '🩹', ButtonStyle.Primary);
     if (stage.shopGear && action.shopOffer) {
       const offer = action.shopOffer;
       return button(action.key, shopOfferLabel(offer, stage.shopGear.stat),
@@ -288,6 +289,11 @@ export function view(stage, requestedPage, characterId, gameUrl) {
     {name: stage.exile ? '⏳ Comeback Efforts' : '⏳ Turns', value: '**' + stage.turns + '**', inline: true},
     {name: '🪙 Money', value: '**' + stage.gold + '**', inline: true},
   );
+
+  if (stage.exile && stage.comebackSupport) {
+    const {current, required} = stage.comebackSupport;
+    embed.addFields({name: '📈 Comeback Support', value: '**' + current + '/' + required + '**', inline: true});
+  }
 
   // These descriptive links are not game controls; they consume no action slots.
   for (const episode of (stage.podcastReleases ?? []).slice(0, 3)) {

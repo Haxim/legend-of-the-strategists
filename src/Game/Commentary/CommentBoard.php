@@ -45,7 +45,7 @@ final readonly class CommentBoard
 
     public function location(?Stage $stage): ?string
     {
-        if ($stage?->getProperty('lots.sleeping') || $stage?->getProperty('lots.restDuel') || PoliticalInnTemplate::isTalkingShop($stage)) {
+        if ($stage?->getProperty('lots.sleeping') || $stage?->getProperty('lots.restDuel') || PoliticalInnTemplate::isTalkingShop($stage) || PoliticalInnTemplate::isChesterMenu($stage)) {
             return null;
         }
         foreach ($stage?->attachments ?? [] as $attachment) {

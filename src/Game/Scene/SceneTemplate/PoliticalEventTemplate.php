@@ -53,14 +53,22 @@ final class PoliticalEventTemplate implements SceneTemplateInterface
             'money' => $wealth->getGold($character), 'turns' => $health->getTurns($character),
         ];
         $maxHealth = $health->getMaxHealth($character);
+        if (!$health->isAlive($character)) {
+            $this->stage->paragraphs = [new Paragraph('lots.event.exile', 'You are in political exile.')];
+            $this->actions->resetActionGroups($this->stage);
+            $this->specials->addReturnAction($this->stage);
+            return;
+        }
+        $battleXp = $this->content->typicalWildernessXp($character);
+        $battleMoney = $this->content->typicalWildernessMoney($character);
         foreach ($eligible ? $event['choices'] : [] as $choice) {
-            $delta = $choice['effects'];
+            $delta = self::scaledEffects($choice['effects'], $battleXp, $battleMoney, $maxHealth);
             $money = $before['money'] + ($delta['money'] ?? 0);
             $turns = $before['turns'] + ($delta['turns'] ?? 0);
             $affordable = $money >= 0 && $turns >= 0;
             if ($selected === $choice['id'] && $affordable) {
                 $after = [
-                    'hp' => max(0, min($maxHealth, $before['hp'] + ($delta['hp'] ?? 0))),
+                    'hp' => max(1, min($maxHealth, $before['hp'] + ($delta['hp'] ?? 0))),
                     'xp' => max(0, $before['xp'] + ($delta['xp'] ?? 0)),
                     'money' => $money,
                     'turns' => $turns,
@@ -74,7 +82,8 @@ final class PoliticalEventTemplate implements SceneTemplateInterface
                     new Paragraph(id: $event['id'] . '.result', text: $choiceCopy['result'] ?? $choice['result']),
                     new Paragraph(
                         id: $event['id'] . '.changes',
-                        text: self::describeChanges($before, $after, ($delta['hp'] ?? 0) > 0 && $before['hp'] === $maxHealth),
+                        text: self::describeChanges($before, $after, ($delta['hp'] ?? 0) > 0 && $before['hp'] === $maxHealth,
+                            ($delta['hp'] ?? 0) < 0 && $before['hp'] + $delta['hp'] <= 0),
                         kwargs: ['plainText' => true],
                     ),
                 ];
@@ -103,7 +112,31 @@ final class PoliticalEventTemplate implements SceneTemplateInterface
         $this->specials->addReturnAction($this->stage);
     }
 
-    private static function describeChanges(array $before, array $after, bool $fullHealth): string
+    /**
+     * The authored values are relative weights: a substantial 30-XP choice
+     * earns 1.5 ordinary fights, with lesser choices worth less and exceptional
+     * choices capped at two. Costs and rewards track current battle earnings;
+     * each authored HP point is 5% of maximum credibility.
+     */
+    private static function scaledEffects(array $effects, int $battleXp, int $battleMoney, int $maxHealth): array
+    {
+        if (($xp = $effects['xp'] ?? 0) !== 0) {
+            $effects['xp'] = ($xp < 0 ? -1 : 1) * max(1,
+                (int) round($battleXp * min(2, .5 + abs($xp) / 30)));
+        }
+        if (($money = $effects['money'] ?? 0) !== 0) {
+            $denominator = $money > 0 ? 50 : 100;
+            $effects['money'] = ($money < 0 ? -1 : 1) * max(1,
+                (int) round($battleMoney * 1.5 * abs($money) / $denominator));
+        }
+        if (($hp = $effects['hp'] ?? 0) !== 0) {
+            $effects['hp'] = ($hp < 0 ? -1 : 1) * max(1,
+                (int) round($maxHealth * min(1, abs($hp) * .05)));
+        }
+        return $effects;
+    }
+
+    private static function describeChanges(array $before, array $after, bool $fullHealth, bool $nearDefeat): string
     {
         $changes = [];
         foreach (self::RESULT_LABELS as $key => $label) {
@@ -117,8 +150,8 @@ final class PoliticalEventTemplate implements SceneTemplateInterface
         $result = $changes === [] ? 'Result: No stat changes.' : 'Result: ' . implode(', ', $changes) . '.';
         if ($fullHealth) {
             $result .= ' Your credibility was already full.';
-        } elseif ($before['hp'] > 0 && $after['hp'] === 0) {
-            $result .= ' Your credibility ran out.';
+        } elseif ($nearDefeat) {
+            $result .= ' You barely kept your credibility intact.';
         }
         return $result;
     }

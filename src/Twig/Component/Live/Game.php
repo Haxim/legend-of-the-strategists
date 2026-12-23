@@ -100,7 +100,8 @@ class Game extends AbstractController
             "capital" => ["Political Capital", $this->handlerRegistry->get(WealthHandler::class)->getGems($this->character)],
             "race" => ["Party Alignment", $this->handlerRegistry->get(RaceHandler::class)->getRaceName($this->character)],
             "level" => ["Level", $this->character->level],
-            "experience" => ["Experience", $this->handlerRegistry->get(StatsHandler::class)->getExperience($this->character), $this->handlerRegistry->get(StatsHandler::class)->getRequiredExperience($this->character)],
+            "experience" => $exile === null ? ["Experience", $stats->getExperience($this->character), $stats->getRequiredExperience($this->character)]
+                : ["Comeback Support", $exile['support'], $exile['supportMax']],
             "turns" => $exile === null ? ["Turns", $health->getTurns($this->character), $health->getMaxTurns($this->character)]
                 : ["Comeback Efforts", $exile['turns'], $exile['turnMax']],
             "health" => $exile === null ? ["Credibility", $health->getHealth($this->character), $health->getMaxHealth($this->character)]

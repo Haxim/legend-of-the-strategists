@@ -28,6 +28,7 @@ use LotGD2\Game\Scene\SceneTemplate\PoliticalInnTemplate;
 use LotGD2\Game\Stage\ActionService;
 use LotGD2\Repository\SceneRepository;
 use LotGD2\Security\PatronRoomAccess;
+use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 use LotGD2\Entity\Mapped\User;
@@ -61,6 +62,7 @@ final class PoliticalInnTemplateTest extends TestCase
         $handlers->addHandler(DragonCounterHandler::class, $legacy);
         $this->content = new CampaignContent($handlers, $dice);
         $this->character = new Character(name: 'Player', level: 1);
+        $this->character->setProperty(NewDay::LastNewDayProperty, 21600);
         $logger = new NullLogger();
         $gameState = $this->createStub(GameStateService::class);
         $this->wealth = new WealthHandler($gameState, $logger);
@@ -70,7 +72,7 @@ final class PoliticalInnTemplateTest extends TestCase
         $this->buffs = new BuffHandler($logger, $dice, $this->createStub(ExpressionService::class));
         $pastimeDice = $this->createStub(DiceBagInterface::class);
         $pastimeDice->method('throw')->willReturnCallback(fn (int $max) => match ($max) { 4 => $this->storyRoll, 10 => $this->dinnerRoll, default => $this->storyIndex });
-        $pastimes = new InnPastimes($this->wealth, $this->health, $this->stats, $this->buffs, $pastimeDice);
+        $pastimes = new InnPastimes($this->wealth, $this->health, $this->stats, $this->buffs, $pastimeDice, new NewDay($logger, new ActionService(), new EventDispatcher()));
         $scenes = $this->createStub(SceneRepository::class);
         $scenes->method('findByTag')->willReturnCallback(static function (string $tag): array {
             $key = substr($tag, strlen('lots.'));
@@ -88,10 +90,49 @@ final class PoliticalInnTemplateTest extends TestCase
     public function testOpeningAndChesterActionsUseDistinctCopyOnAnExistingScene(): void
     {
         $entry = $this->visit();
+        self::assertStringStartsWith('Chester’s is the local political watering hole', $entry->paragraphs[Stage::SceneText]->text);
         self::assertStringContainsString('Zune charging behind the bar', $entry->paragraphs[Stage::SceneText]->text);
         self::assertSame(PoliticalInnTemplate::VERSION, $entry->getProperty('lots.innVersion'));
         self::assertStringContainsString('I kept the invoice', $this->visit('chester')->paragraphs['lots.inn.chester']->text);
         self::assertContains('Talk to Chester', $this->labels($entry));
+    }
+
+    public function testChesterServicesAreOnlyInHisSubmenu(): void
+    {
+        $entry = $this->visit();
+        self::assertSame(['Return to the Public Square', 'Talk to Chester',
+            'Ask Leah about your next move', 'Patreon Back Room'], array_values($this->labels($entry)));
+        self::assertFalse(PoliticalInnTemplate::isChesterMenu($entry));
+
+        $chester = $this->visit('chester');
+        self::assertTrue(PoliticalInnTemplate::isChesterMenu($chester));
+        self::assertSame(['Back to the bar', 'Talk shop', 'Rent a room', 'Chester’s special drinks',
+            'Leader’s fundraising dinner', 'Ask for an old campaign story'], array_values($this->labels($chester)));
+        foreach (['room', 'elixirs', 'leader-dinner', 'campaign-story'] as $operation) {
+            $stage = $this->visit($operation);
+            self::assertTrue(PoliticalInnTemplate::isChesterMenu($stage));
+            self::assertContains('Back to the bar', $this->labels($stage));
+            self::assertNotContains('Ask Leah about your next move', $this->labels($stage));
+            self::assertNotContains('Patreon Back Room', $this->labels($stage));
+        }
+        self::assertSame(array_values($this->labels($entry)), array_values($this->labels($this->visit('back-to-bar'))));
+        self::assertFalse(PoliticalInnTemplate::isChesterMenu($this->visit('leah')));
+    }
+
+    public function testEntranceDescriptionIsOmittedFromEveryConversationAndPurchaseResponse(): void
+    {
+        $this->wealth->setGold($this->character, 50);
+        $this->wealth->setGems($this->character, 4);
+        self::assertArrayHasKey(Stage::SceneText, $this->visit()->paragraphs);
+        foreach (['chester', 'leah', 'socialize', 'shop-training', 'shop-capital', 'shop-sleep',
+            'room', 'pay-room', 'elixirs', 'elixir-attack', 'leader-dinner', 'pay-for-dinner',
+            'campaign-story', 'patron-room'] as $operation) {
+            $stage = $this->visit($operation);
+            self::assertArrayNotHasKey(Stage::SceneText, $stage->paragraphs, $operation);
+            self::assertNotEmpty($stage->paragraphs, $operation . ' still includes its actual response');
+        }
+        self::assertStringContainsString('Zune charging behind the bar',
+            $this->visit('back-to-bar')->paragraphs[Stage::SceneText]->text);
     }
 
     public function testOnlyVerifiedMembersEnterTheBackRoomAndCanReturnToTheBar(): void
@@ -109,7 +150,8 @@ final class PoliticalInnTemplateTest extends TestCase
         self::assertSame(['Back to the bar'], array_values($this->labels($entered)));
         $bar = $this->visit('back-to-bar');
         self::assertFalse(PatronRoomAccess::isInside($bar));
-        self::assertContains('Talk shop', $this->labels($bar));
+        self::assertContains('Talk to Chester', $this->labels($bar));
+        self::assertNotContains('Talk shop', $this->labels($bar));
     }
 
     public function testTalkShopLetsPlayersAskThreeDistinctQuestionsWithoutSpendingResources(): void
@@ -131,7 +173,7 @@ final class PoliticalInnTemplateTest extends TestCase
             self::assertStringContainsString($detail, $answer->paragraphs['lots.inn.chester']->text);
             self::assertNotContains($label, $this->labels($answer));
             self::assertCount(3, $this->labels($answer));
-            self::assertContains('Back to the bar', $this->labels($answer));
+            self::assertContains('Back to Chester', $this->labels($answer));
             self::assertTrue(PoliticalInnTemplate::isTalkingShop($answer));
             self::assertNotContains('Ask for an old campaign story', $this->labels($answer));
         }
@@ -140,8 +182,8 @@ final class PoliticalInnTemplateTest extends TestCase
         self::assertTrue(PoliticalInnTemplate::isTalkingShop($menu));
         $bar = $this->visit('back-to-bar');
         self::assertFalse(PoliticalInnTemplate::isTalkingShop($bar));
-        self::assertContains('Ask for an old campaign story', $this->labels($bar));
-        self::assertContains('Rent a room', $this->labels($bar));
+        self::assertNotContains('Ask for an old campaign story', $this->labels($bar));
+        self::assertNotContains('Rent a room', $this->labels($bar));
         self::assertSame(20, $this->wealth->getGold($this->character));
         self::assertSame(3, $this->wealth->getGems($this->character));
         self::assertSame(5, $this->health->getTurns($this->character));
@@ -200,7 +242,7 @@ final class PoliticalInnTemplateTest extends TestCase
 
     public function testElixirsChargeTwoCapitalAndAreLimitedToOnePerCampaignWithNoLifetimeCap(): void
     {
-        self::assertContains('Chester’s special drinks', $this->labels($this->visit()));
+        self::assertContains('Chester’s special drinks', $this->labels($this->visit('chester')));
         self::assertStringContainsString('Two Political Capital', $this->pastime('elixirs'));
         $this->visit('elixir-attack');
         self::assertSame(1, $this->stats->getAttack($this->character));
@@ -264,7 +306,7 @@ final class PoliticalInnTemplateTest extends TestCase
         self::assertStringContainsString('Once per news cycle', $this->pastime('pay-for-dinner'));
         self::assertSame(5, $this->wealth->getGold($this->character));
 
-        $this->character->setProperty(NewDay::LastNewDayProperty, 1);
+        $this->character->setProperty(NewDay::LastNewDayProperty, 108000);
         self::assertContains('Buy a dinner ticket (5 money)', $this->labels($this->visit('leader-dinner')));
     }
 
@@ -290,29 +332,97 @@ final class PoliticalInnTemplateTest extends TestCase
         $this->storyRoll = 1;
         $this->health->setTurns($this->character, 9);
         $this->wealth->setGold($this->character, 5);
-        self::assertContains('Ask for an old campaign story', $this->labels($this->visit()));
-        $story = $this->pastime('campaign-story');
+        self::assertContains('Ask for an old campaign story', $this->labels($this->visit('chester')));
+        $storyStage = $this->visit('campaign-story');
+        $story = $storyStage->paragraphs['lots.inn.pastime']->text;
         self::assertStringContainsString('Three exclusives a year', $story);
-        self::assertStringContainsString('gain one turn', $story);
+        self::assertStringContainsString('1 extra Wilderness turn', $story);
         self::assertSame(10, $this->health->getTurns($this->character));
         self::assertSame(5, $this->wealth->getGold($this->character));
-        $next = $this->pastime('campaign-story');
-        self::assertStringNotContainsString('gain one turn', $next);
-        self::assertNotSame($story, $next);
+        self::assertNotContains('Ask for an old campaign story', $this->labels($storyStage));
+        self::assertNotContains('Ask for an old campaign story', $this->labels($this->visit('chester')));
+        self::assertStringContainsString('One story a day', $this->pastime('campaign-story'));
         self::assertSame(10, $this->health->getTurns($this->character));
 
-        $this->character->setProperty(NewDay::LastNewDayProperty, 1);
+        $this->character->setProperty(NewDay::LastNewDayProperty, 21660);
+        self::assertNotContains('Ask for an old campaign story', $this->labels($this->visit('chester')));
+        self::assertStringContainsString('One story a day', $this->pastime('campaign-story'));
+        self::assertSame(10, $this->health->getTurns($this->character));
+
+        $this->character->setProperty(NewDay::LastNewDayProperty, 108000);
         $this->storyRoll = 3;
-        $this->storyIndex = 3;
-        self::assertStringContainsString('goddaughter Annalise', $this->pastime('campaign-story'));
+        $this->storyIndex = 4;
+        self::assertContains('Ask for an old campaign story', $this->labels($this->visit('chester')));
+        $next = $this->pastime('campaign-story');
+        self::assertStringContainsString('goddaughter Annalise', $next);
+        self::assertStringContainsString('credibility is fully restored', $next);
         self::assertSame(10, $this->health->getTurns($this->character));
 
         $this->storyRoll = 1;
-        $this->character->setProperty(NewDay::LastNewDayProperty, 2);
+        $this->character->setProperty(NewDay::LastNewDayProperty, 194400);
         $max = $this->health->getMaxTurns($this->character);
         $this->health->setTurns($this->character, $max);
-        self::assertStringNotContainsString('gain one turn', $this->pastime('campaign-story'));
-        self::assertSame($max, $this->health->getTurns($this->character));
+        self::assertStringContainsString('1 extra Wilderness turn', $this->pastime('campaign-story'));
+        self::assertSame($max + 1, $this->health->getTurns($this->character));
+        $this->pastime('campaign-story');
+        self::assertSame($max + 1, $this->health->getTurns($this->character));
+    }
+
+    public function testDeadCharacterCannotClaimStoryReward(): void
+    {
+        $this->health->setHealth($this->character, 0);
+        $this->health->setTurns($this->character, 4);
+        self::assertNotContains('Ask for an old campaign story', $this->labels($this->visit('chester')));
+        self::assertStringContainsString('out of exile', $this->pastime('campaign-story'));
+        self::assertSame(4, $this->health->getTurns($this->character));
+
+        $this->health->heal($this->character);
+        $this->storyRoll = 1;
+        self::assertContains('Ask for an old campaign story', $this->labels($this->visit('chester')));
+        self::assertStringContainsString('1 extra Wilderness turn', $this->pastime('campaign-story'));
+        self::assertSame(5, $this->health->getTurns($this->character));
+    }
+
+    #[DataProvider('storyRewards')]
+    public function testEveryStoryGrantsItsOwnRewardOnlyOnce(int $index, int $extraTurns, int $health, int $maxHealth, ?string $buff, string $copy): void
+    {
+        $this->storyRoll = $index === 0 ? 1 : 3;
+        $this->storyIndex = $index;
+        $this->health->setTurns($this->character, 0);
+        $this->health->setHealth($this->character, 4);
+        $this->wealth->setGold($this->character, 20);
+        $this->wealth->setGems($this->character, 2);
+        self::assertStringContainsString($copy, $this->pastime('campaign-story'));
+        self::assertStringContainsString('One story a day', $this->pastime('campaign-story'));
+        self::assertSame($extraTurns, $this->health->getTurns($this->character));
+        self::assertSame($health, $this->health->getHealth($this->character));
+        self::assertSame($maxHealth, $this->health->getMaxHealth($this->character));
+        self::assertSame(20, $this->wealth->getGold($this->character));
+        self::assertSame(2, $this->wealth->getGems($this->character));
+        $buffs = $this->buffs->getBuffs($this->character);
+        if ($buff === null) {
+            self::assertSame([], $buffs);
+        } else {
+            self::assertCount(1, $buffs);
+            self::assertSame($buff === 'attack' ? 1.1 : 1.0, $buffs[0]->goodGuyAttackModifier);
+            self::assertSame($buff === 'defence' ? 1.1 : 1.0, $buffs[0]->goodGuyDefenseModifier);
+            self::assertSame(12, $buffs[0]->rounds);
+            self::assertTrue($buffs[0]->expiresOnNewDay);
+        }
+    }
+
+    public static function storyRewards(): iterable
+    {
+        yield 'Zune' => [0, 1, 4, 10, null, '1 extra Wilderness turn'];
+        yield 'pollster' => [1, 0, 4, 10, 'attack', '+10% attack'];
+        yield 'three questions' => [2, 3, 4, 10, null, '3 extra Wilderness turns'];
+        yield 'Flair' => [3, 1, 4, 10, null, '1 extra Wilderness turn'];
+        yield 'Annalise' => [4, 0, 10, 10, null, 'credibility is fully restored'];
+        yield 'six chairs' => [5, 0, 4, 10, 'defence', '+10% defence'];
+        yield 'canvassing' => [6, 2, 4, 10, null, '2 extra Wilderness turns'];
+        yield 'signs' => [7, 0, 4, 11, null, '1 permanent maximum credibility'];
+        yield 'applause' => [8, 2, 4, 10, null, '2 extra Wilderness turns'];
+        yield 'wrong number' => [9, 0, 10, 10, null, 'credibility is fully restored'];
     }
 
     private function pastime(string $operation): string

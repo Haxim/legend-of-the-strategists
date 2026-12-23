@@ -22,6 +22,7 @@ final readonly class InnPastimes
     private const int ELIXIR_COST = 2;
     private const int DINNER_COST = 5;
     private const int DINNER_ROUNDS = 12;
+    private const int STORY_BUFF_ROUNDS = 12;
     private const string ELIXIR_CAMPAIGN = 'lots.chesterElixirCampaign';
     // Keep the original key and buff ID so a switch in theme does not grant a second play.
     private const string DINNER_CYCLE = 'lots.chesterAppleCycle';
@@ -51,6 +52,7 @@ final readonly class InnPastimes
         private StatsHandler $stats,
         private BuffHandler $buffs,
         private DiceBagInterface $dice,
+        private NewDay $newDay,
     ) {
     }
 
@@ -58,7 +60,10 @@ final readonly class InnPastimes
     {
         $this->offer($stage, 'Chester’s special drinks', 'elixirs');
         $this->offer($stage, 'Leader’s fundraising dinner', 'leader-dinner');
-        $this->offer($stage, 'Ask for an old campaign story', 'campaign-story');
+        if ($operation !== 'campaign-story' && $this->health->isAlive($character)
+            && !$this->heardStoryThisCycle($character)) {
+            $this->offer($stage, 'Ask for an old campaign story', 'campaign-story');
+        }
 
         if ($operation === 'elixirs') {
             $unavailable = $this->elixirUnavailable($character);
@@ -96,26 +101,72 @@ final readonly class InnPastimes
             return;
         }
 
-        $cycle = $this->newsCycle($character);
-        $firstStory = $character->getProperty(self::STORY_CYCLE) !== $cycle;
-        $character->setProperty(self::STORY_CYCLE, $cycle);
-        $bonusStory = $firstStory && $this->dice->throw(4) === 1;
+        if ($this->heardStoryThisCycle($character)) {
+            $this->describe($stage, 'Chester shakes his head. “One story a day. Come back tomorrow.”');
+            return;
+        }
+
         $last = $character->getProperty(self::LAST_STORY);
-        if ($bonusStory) {
+        if ($last !== 0 && $this->dice->throw(4) === 1) {
             $index = 0;
         } else {
             $available = array_values(array_filter(array_keys(self::STORIES),
-                static fn (int $index): bool => $index !== $last && (!$firstStory || $index !== 0)));
+                static fn (int $index): bool => $index !== $last && $index !== 0));
             $index = $available[$this->dice->throw(count($available)) - 1];
         }
+        $character->setProperty(self::STORY_CYCLE, $this->newsCycle($character));
         $character->setProperty(self::LAST_STORY, $index);
-        $story = self::STORIES[$index];
-
-        if ($bonusStory && $this->health->getTurns($character) < $this->health->getMaxTurns($character)) {
-            $this->health->addTurns($character, 1);
-            $story .= ' You gain one turn.';
-        }
+        $story = self::STORIES[$index] . ' ' . $this->storyReward($character, $index);
         $this->describe($stage, $story);
+    }
+
+    private function heardStoryThisCycle(Character $character): bool
+    {
+        $heard = $character->getProperty(self::STORY_CYCLE);
+        if ($heard === null) {
+            return false;
+        }
+        // Existing records store a processed-day timestamp. A campaign win may
+        // reprocess the same calendar day; it must not grant another story.
+        return $this->newDay->cycleStart((int) $heard) === $this->newDay->cycleStart($this->newsCycle($character));
+    }
+
+    /** Each story offers a distinct lesson, with no additional roll or repeat reward. */
+    private function storyReward(Character $character, int $index): string
+    {
+        if (in_array($index, [0, 3, 6, 2, 8], true)) {
+            $turns = match ($index) {
+                2 => 3,
+                6, 8 => 2,
+                default => 1,
+            };
+            $this->health->addTurns($character, $turns);
+            return sprintf('You gain %d extra Wilderness %s.', $turns, $turns === 1 ? 'turn' : 'turns');
+        }
+
+        if (in_array($index, [4, 9], true)) {
+            $this->health->heal($character);
+            return 'Your credibility is fully restored.';
+        }
+
+        if ($index === 7) {
+            $this->health->addMaxHealth($character, 1);
+            return 'You gain 1 permanent maximum credibility.';
+        }
+
+        $attack = $index === 1;
+        $this->buffs->addBuff($character, new Buff(
+            id: 'lots.inn.campaignStory',
+            name: $attack ? 'Chester’s Campaign Insight' : 'Chester’s Campaign Perspective',
+            activatesAt: $attack ? Buff::ACTIVATES_ON_OFFENSE_TURN : Buff::ACTIVATES_ON_DEFENSE_TURN,
+            rounds: self::STORY_BUFF_ROUNDS,
+            startMessage: 'You remember Chester’s campaign story.',
+            expiresOnNewDay: true,
+            expiresAfterBattle: false,
+            goodGuyAttackModifier: $attack ? 1.1 : 1.0,
+            goodGuyDefenseModifier: $attack ? 1.0 : 1.1,
+        ));
+        return sprintf('+10%% %s for up to %d combat rounds.', $attack ? 'attack' : 'defence', self::STORY_BUFF_ROUNDS);
     }
 
     private function elixirUnavailable(Character $character): ?string

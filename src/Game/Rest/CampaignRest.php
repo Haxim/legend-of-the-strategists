@@ -71,6 +71,10 @@ class CampaignRest
             return false;
         }
 
+        if ($this->location($stage) === 'inn' && !PoliticalInnTemplate::isChesterMenu($stage)) {
+            return false;
+        }
+
         if ($stage->getProperty('lots.restMenu') === 3) {
             return $this->location($stage) === 'village' && $this->placeFieldSearch($stage);
         }

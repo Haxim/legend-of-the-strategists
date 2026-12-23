@@ -16,6 +16,7 @@ use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveArg;
 use Symfony\Component\Validator\Constraints\Regex;
 use Symfony\Component\Validator\Constraints\Length;
+use Symfony\Component\Validator\Constraints\NotBlank;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
 use Symfony\UX\LiveComponent\ComponentToolsTrait;
 use Symfony\UX\LiveComponent\ComponentWithFormTrait;
@@ -85,7 +86,7 @@ final class SimpleFormAttachment extends AbstractController implements SceneAtta
     {
         // Keep the current amount synchronized without rerendering on blur
         // just as the user taps a transfer button.
-        return ($this->config["bankTransfer"] ?? false) ? "norender|*" : "on(change)|*";
+        return (($this->config["bankTransfer"] ?? false) || ($this->config["healingAmount"] ?? false)) ? "norender|*" : "on(change)|*";
     }
 
     /**
@@ -101,6 +102,13 @@ final class SimpleFormAttachment extends AbstractController implements SceneAtta
                 $config["constraints"] = [
                     new Regex(pattern: '/^[0-9]*[1-9][0-9]*$/D', message: "Enter a positive whole amount, or leave it blank for all."),
                     new Length(max: 18, maxMessage: "Enter a smaller amount."),
+                ];
+            }
+            if (($this->config["healingAmount"] ?? false) && $name === "amount") {
+                $config["constraints"] = [
+                    new NotBlank(message: "Enter a positive whole amount."),
+                    new Regex(pattern: '/^[0-9]*[1-9][0-9]*$/D', message: "Enter a positive whole amount."),
+                    new Length(max: 9, maxMessage: "Enter a smaller amount."),
                 ];
             }
             $form->add($name, $type, $config);

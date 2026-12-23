@@ -46,10 +46,13 @@ class NewDay
             return true;
         }
 
-        $elapsed = $this->now() - self::ALBERTA_MIDNIGHT_EPOCH;
-        $cycleStart = self::ALBERTA_MIDNIGHT_EPOCH + intdiv($elapsed, $this->daySeconds) * $this->daySeconds;
+        return (int) $lastNewDay < $this->cycleStart($this->now());
+    }
 
-        return (int) $lastNewDay < $cycleStart;
+    public function cycleStart(int $timestamp): int
+    {
+        $elapsed = $timestamp - self::ALBERTA_MIDNIGHT_EPOCH;
+        return self::ALBERTA_MIDNIGHT_EPOCH + intdiv($elapsed, $this->daySeconds) * $this->daySeconds;
     }
 
     protected function now(): int

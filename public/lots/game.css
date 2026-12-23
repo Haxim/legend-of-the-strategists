@@ -312,6 +312,9 @@ html[data-lots-theme="dark"]:has(.lots-gamepage) {
 }
 .lots-control-primary { background: var(--lots-accent); color: var(--lots-panel); }
 .lots-control-secondary { background: transparent; color: var(--lots-ink); border-color: var(--lots-muted); }
+.lots-screen-return { margin-block: .9rem .65rem; }
+.lots-screen-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; margin-block: .9rem .65rem; }
+.lots-screen-actions .lots-screen-return { margin: 0; }
 .lots-control:hover:not(:disabled) { text-decoration: underline; text-underline-offset: .18rem; }
 .lots-control:disabled { opacity: .55; cursor: not-allowed; }
 .lots-login-card .lots-control { width: 100%; }

@@ -34,6 +34,9 @@ async function handle(i) {
   const actionMenu = i.isStringSelectMenu() && /^lots:[1-9]\d{0,9}:actions$/.test(i.customId)
     && /^[a-f0-9]{32}$/.test(i.values[0]);
   const action = i.isButton() && /^lots:[1-9]\d{0,9}:([a-f0-9]{32}|p\d{1,5})$/.test(i.customId);
+  const healMatch = /^lots:([1-9]\d{0,9}):([hs])([a-f0-9]{32})$/.exec(i.customId ?? '');
+  const healOpen = i.isButton() && healMatch?.[2] === 'h';
+  const healSubmit = i.isModalSubmit() && i.isFromMessage() && healMatch?.[2] === 's';
   const presence = i.isButton() && /^lots:[1-9]\d{0,9}:who$/.test(i.customId);
   const mailMatch = /^lots:([1-9]\d{0,9}):mail(compose|send|read[1-9]\d{0,9}|older[1-9]\d{0,9})?$/.exec(i.customId ?? '');
   const mailOpen = Boolean(mailMatch && i.isButton() && mailMatch[2] !== 'send');
@@ -42,7 +45,7 @@ async function handle(i) {
   const boardOpen = i.isButton() && boardMatch?.[2] === 'b';
   const boardWrite = i.isButton() && boardMatch?.[2] === 'w';
   const boardPost = i.isModalSubmit() && i.isFromMessage() && boardMatch?.[2] === 'm';
-  if (!start && !select && !pick && !rosterPage && !action && !actionMenu && !boardOpen && !boardWrite && !boardPost && !presence && !mailOpen && !mailSend) return;
+  if (!start && !select && !pick && !rosterPage && !action && !actionMenu && !boardOpen && !boardWrite && !boardPost && !presence && !mailOpen && !mailSend && !healOpen && !healSubmit) return;
 
   const reply = content => i.reply({content,flags:MessageFlags.Ephemeral});
   if (!allowed(i,config)) return reply('This game is available in its configured server.');
@@ -50,6 +53,15 @@ async function handle(i) {
     return reply('That board has closed. Look for a local board when you’re inside a gathering place.');
   }
   const discordId = i.user.id;
+  if (healOpen) {
+    const input = new TextInputBuilder().setCustomId('amount').setLabel('Credibility to restore')
+      .setStyle(TextInputStyle.Short).setMaxLength(9).setRequired(true);
+    const modal = new ModalBuilder().setCustomId('lots:' + healMatch[1] + ':s' + healMatch[3])
+      .setTitle('Custom recovery').addComponents(new ActionRowBuilder().addComponents(input));
+    return i.showModal(modal);
+  }
+  const healAmount = healSubmit ? i.fields.getTextInputValue('amount').trim() : null;
+  if (healSubmit && !/^[0-9]{1,9}$/.test(healAmount)) return reply('Enter a positive whole number.');
   if (mailOpen && mailMatch[2] === 'compose') {
     const input = (key, label, max, style) => new ActionRowBuilder().addComponents(new TextInputBuilder()
       .setCustomId(key).setLabel(label).setMaxLength(max).setStyle(style).setRequired(true));
@@ -73,8 +85,8 @@ async function handle(i) {
     else await i.deferUpdate();
 
     const [, selectedId, buttonKey] = action || actionMenu || presence ? i.customId.split(':') : [];
-    const key = actionMenu ? i.values[0] : buttonKey;
-    const characterId = mailOpen || mailSend ? mailMatch[1] : boardOpen || boardPost ? boardMatch[1]
+    const key = healSubmit ? healMatch[3] : actionMenu ? i.values[0] : buttonKey;
+    const characterId = healSubmit ? healMatch[1] : mailOpen || mailSend ? mailMatch[1] : boardOpen || boardPost ? boardMatch[1]
       : pick ? i.customId.slice(7) : select ? i.values[0] : selectedId;
     const args = ['bin/console','lots:discord','--no-interaction','--no-ansi',discordId];
     if (characterId) args.push(characterId);
@@ -82,6 +94,7 @@ async function handle(i) {
     else if (presence) args.push('--presence');
     else if (key && !key.startsWith('p')) args.push(key);
 
+    if (healSubmit) args.push('--heal-amount=' + healAmount);
     if (boardOpen || boardPost) args.push('--board=' + boardMatch[3]);
     if (boardPost) args.push('--post');
     const command = execute('php',args,{timeout:45000,maxBuffer:2097152});

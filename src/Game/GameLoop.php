@@ -23,6 +23,7 @@ use LotGD2\Game\Scene\ExileNavigation;
 use LotGD2\Game\Scene\SceneRenderer;
 use LotGD2\Game\Scene\SceneTemplate\DragonTemplate;
 use LotGD2\Game\Scene\SceneTemplate\FightTemplate;
+use LotGD2\Game\Scene\SceneTemplate\HealerTemplate;
 use LotGD2\Game\Scene\SceneTemplate\PoliticalInnTemplate;
 use LotGD2\Game\Scene\SceneTemplate\SceneTemplateInterface;
 use LotGD2\Game\Stage\ActionService;
@@ -137,7 +138,10 @@ class GameLoop
 
         if ($this->rollOver($stage) || $this->leaveRevokedPatronRoom($stage)) {
             $this->save($stage);
-        } elseif ($scene !== null && $location === "inn" && $stage->getProperty("lots.innVersion") !== PoliticalInnTemplate::VERSION) {
+        } elseif ($scene !== null && (
+            ($location === "inn" && $stage->getProperty("lots.innVersion") !== PoliticalInnTemplate::VERSION)
+            || ($location === "healer" && $stage->getProperty("lots.healerVersion") !== HealerTemplate::VERSION)
+        )) {
             $this->renderer->render($stage, $scene);
             $this->renderer->renderOnSceneChange($stage, $scene, new Action());
             $stage->setProperty("lots.restMenu", false);

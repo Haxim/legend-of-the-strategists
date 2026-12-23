@@ -130,7 +130,7 @@
                     {% if row is not null %}
                         <div class="lots-meter">
                             <label for="lots-{{ stat }}"><span>{{ row[0] }}</span><span>{{ row[1] }} / {{ row[2] }}</span></label>
-                            <progress class="lots-progress lots-progress-{{ stat }}" id="lots-{{ stat }}" value="{{ max(0, row[1]) }}" max="{{ max(1, row[2]) }}">{{ row[1] }} / {{ row[2] }}</progress>
+                            <progress class="lots-progress lots-progress-{{ stat }}" id="lots-{{ stat }}" value="{{ min(max(1, row[2]), max(0, row[1])) }}" max="{{ max(1, row[2]) }}">{{ row[1] }} / {{ row[2] }}</progress>
                         </div>
                     {% endif %}
                 {% endfor %}

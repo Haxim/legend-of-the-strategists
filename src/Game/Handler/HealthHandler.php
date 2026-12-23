@@ -14,6 +14,7 @@ use LotGD2\Event\StageChangeEvent;
 use LotGD2\Game\GameStateService;
 use LotGD2\Game\GameTime\NewDay;
 use LotGD2\Game\Scene\SceneTemplate\DragonTemplate;
+use LotGD2\Game\Scene\SceneTemplate\PoliticalWorldTemplate;
 use LotGD2\Game\Scene\SceneTemplate\TrainingTemplate;
 use LotGD2\Twig\Component\Admin\GameSettings;
 use Psr\Log\LoggerInterface;
@@ -138,7 +139,7 @@ readonly class HealthHandler
         $character->setProperty(self::ExileTurns, max(0, $this->getExileTurns($character) - 1));
     }
 
-    /** @return array{hp:int, max:int, turns:int, turnMax:int}|null */
+    /** @return array{hp:int, max:int, turns:int, turnMax:int, support:int, supportMax:int}|null */
     public function getExileMeters(Stage $stage): ?array
     {
         $character = $stage->owner;
@@ -147,7 +148,9 @@ readonly class HealthHandler
         }
 
         return ['hp' => $this->getSpirit($character), 'max' => $this->getMaxSpirit($character),
-            'turns' => $this->getExileTurns($character), 'turnMax' => self::ExileTurnLimit];
+            'turns' => $this->getExileTurns($character), 'turnMax' => self::ExileTurnLimit,
+            'support' => (int) $character->getProperty(PoliticalWorldTemplate::FAVOUR, 0),
+            'supportMax' => PoliticalWorldTemplate::COMEBACK_COST];
     }
 
     public function getResurrections(Character $character): int

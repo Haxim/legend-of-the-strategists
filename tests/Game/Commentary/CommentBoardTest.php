@@ -62,6 +62,9 @@ final class CommentBoardTest extends TestCase
         $stage->setProperty(PoliticalInnTemplate::TALK_SHOP, true);
         self::assertNull($board->location($stage));
         $stage->setProperty(PoliticalInnTemplate::TALK_SHOP, false);
+        $stage->setProperty(PoliticalInnTemplate::CHESTER_MENU, true);
+        self::assertNull($board->location($stage));
+        $stage->setProperty(PoliticalInnTemplate::CHESTER_MENU, false);
         self::assertSame('inn', $board->location($stage));
     }
 

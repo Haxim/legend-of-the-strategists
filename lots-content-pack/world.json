@@ -89,7 +89,7 @@
     {
       "upstream_key": "inn",
       "name": "Chester's",
-      "description": "Chester has a Zune charging behind the bar. The cord is taped to the wall so nobody can borrow it. Leah Ward has the booth by the window, with a campaign calendar open on the table.",
+      "description": "Chester’s is the local political watering hole, where campaign crews unwind and trade stories. Chester has a Zune charging behind the bar. The cord is taped to the wall so nobody can borrow it. Leah Ward has the booth by the window, with a campaign calendar open on the table.",
       "proprietor": "Chester",
       "actions": {
         "talk_chester": "Talk to Chester",

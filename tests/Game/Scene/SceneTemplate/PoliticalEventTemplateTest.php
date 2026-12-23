@@ -36,12 +36,17 @@ final class PoliticalEventTemplateTest extends TestCase
         $events = json_decode(file_get_contents($file), true, flags: JSON_THROW_ON_ERROR);
         foreach ($events as $event) {
             foreach ($event['choices'] as $choice) {
-                yield $event['id'] . '/' . $choice['id'] => [$event, $choice, 5];
+                foreach ([1, 3, 10, 15] as $level) {
+                    yield $event['id'] . '/' . $choice['id'] . '/level-' . $level => [$event, $choice, 5 * $level, null, 2000, $level];
+                }
             }
         }
         $reply = array_find($events, static fn (array $row): bool => $row['id'] === 'reply-all');
-        yield 'Reply All as reported' => [$reply, $reply['choices'][0], 10, 'Result: −3 credibility, +15 XP.'];
-        yield 'Reply All at two credibility' => [$reply, $reply['choices'][0], 2, 'Result: −2 credibility, +15 XP. Your credibility ran out.'];
+        yield 'Reply All at level one' => [$reply, $reply['choices'][0], 10, 'Result: −2 credibility, +14 XP.'];
+        yield 'Reply All at two credibility' => [$reply, $reply['choices'][0], 2, 'Result: −1 credibility, +14 XP. You barely kept your credibility intact.'];
+        yield 'Reply All at one credibility' => [$reply, $reply['choices'][0], 1, 'Result: +14 XP. You barely kept your credibility intact.'];
+        yield 'Reply All at level ten' => [$reply, $reply['choices'][0], 100, 'Result: −15 credibility, +114 XP.', 2000, 10];
+        yield 'High-level event cannot kill' => [$reply, $reply['choices'][1], 2, 'Result: −1 credibility. You barely kept your credibility intact.', 2000, 15];
         $panel = array_find($events, static fn (array $row): bool => $row['id'] === 'zain-chair');
         yield 'Healing clamps to room available' => [$panel, $panel['choices'][1], 9, 'Result: +1 credibility.'];
         yield 'No healing at full credibility' => [$panel, $panel['choices'][1], 10, 'Result: No stat changes. Your credibility was already full.'];
@@ -49,8 +54,8 @@ final class PoliticalEventTemplateTest extends TestCase
     }
 
     #[DataProvider('eventChoices')]
-    public function testEventUsesCurrentCopyAndReportsOnlyItsActualStoredEffects(
-        array $event, array $choice, int $startingHealth, ?string $exactResult = null, int $startingMoney = 500,
+    public function testEventScalesStoredEffectsAndReportsOnlyActualChanges(
+        array $event, array $choice, int $startingHealth, ?string $exactResult = null, int $startingMoney = 500, int $level = 1,
     ): void {
         $dice = new DiceBag();
         $actions = new ActionService();
@@ -78,7 +83,7 @@ final class PoliticalEventTemplateTest extends TestCase
         $specials = new SpecialService($repository, $dice, $this->createStub(SceneRenderer::class), $this->createStub(LoggerInterface::class));
         $template = new PoliticalEventTemplate($content, $handlers, $specials, $actions);
 
-        $character = new Character(name: 'Testim');
+        $character = new Character(name: 'Testim', level: $level);
         $health->setTurns($character, 30);
         $stage = new Stage(owner: $character, scene: $scene);
         $stage->setProperty(SpecialService::StageReferrerProperty, 42);
@@ -95,14 +100,21 @@ final class PoliticalEventTemplateTest extends TestCase
         $template->onSceneChange();
 
         $delta = $choice['effects'];
+        $maxHealth = 10 * $level;
+        $xp = $delta['xp'] ?? 0;
+        $money = $delta['money'] ?? 0;
+        $hp = $delta['hp'] ?? 0;
+        if ($xp !== 0) $delta['xp'] = (int) round($content->typicalWildernessXp($character) * min(2, .5 + abs($xp) / 30));
+        if ($money !== 0) $delta['money'] = (int) round($content->typicalWildernessMoney($character) * 1.5 * $money / ($money > 0 ? 50 : 100));
+        if ($hp !== 0) $delta['hp'] = ($hp < 0 ? -1 : 1) * max(1, (int) round($maxHealth * abs($hp) / 20));
         $expectedMoney = $startingMoney + ($delta['money'] ?? 0);
         if ($expectedMoney < 0) {
             self::assertSame($startingMoney, $wealth->getGold($character));
             self::assertArrayNotHasKey($event['id'] . '.changes', $stage->paragraphs);
-            self::assertStringContainsString('90 more money', $stage->paragraphs[$event['id'] . '.unavailable.' . $choice['id']]->text);
+            self::assertStringContainsString(abs($expectedMoney) . ' more money', $stage->paragraphs[$event['id'] . '.unavailable.' . $choice['id']]->text);
             return;
         }
-        $expectedHealth = max(0, min(10, $startingHealth + ($delta['hp'] ?? 0)));
+        $expectedHealth = max(1, min($maxHealth, $startingHealth + ($delta['hp'] ?? 0)));
         self::assertSame(30 + ($delta['turns'] ?? 0), $health->getTurns($character));
         self::assertSame($delta['xp'] ?? 0, $stats->getExperience($character));
         self::assertSame($expectedMoney, $wealth->getGold($character));

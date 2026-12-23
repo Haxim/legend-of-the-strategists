@@ -10,6 +10,10 @@
     <main id="lots-main" class="lots-console" tabindex="-1">
         <p class="lots-kicker">The Public Square</p>
         <h1>Who's Around</h1>
+        <div class="lots-screen-actions">
+            {% include 'game/_return.html.twig' with {url: path('lotgd_game_stage', {character: character.id}), label: 'Back to game'} only %}
+            <a class="lots-control lots-control-secondary" href="{{ path('lots_player_presence', {character: character.id}) }}">Refresh</a>
+        </div>
         <p>Up to 30 characters active in the last 15 minutes or recently asleep. This is not a list of PvP targets.</p>
         <ul>
             {% for player in players %}
@@ -18,6 +22,5 @@
                 <li>Nobody around yet.</li>
             {% endfor %}
         </ul>
-        <a class="lots-control" href="{{ path('lots_player_presence', {character: character.id}) }}">Refresh</a>
     </main>
 {% endblock %}

@@ -100,7 +100,7 @@ final class PoliticalExileTest extends KernelTestCase
 
     public function testLevelOneStartsAtSixtySpiritAndSurvivesARealRoundAfterPersistence(): void
     {
-        self::assertSame(['hp' => 60, 'max' => 60, 'turns' => 10, 'turnMax' => 10], $this->health->getExileMeters($this->stage));
+        self::assertSame(['hp' => 60, 'max' => 60, 'turns' => 10, 'turnMax' => 10, 'support' => 0, 'supportMax' => 100], $this->health->getExileMeters($this->stage));
         $this->useAction('search');
         $attack = $this->actions->getActionById($this->stage, Battle::FightActionAttack);
         self::assertInstanceOf(Action::class, $attack);
@@ -124,7 +124,7 @@ final class PoliticalExileTest extends KernelTestCase
         $this->battle->onBeforeSameSceneChange(new StageChangeEvent($this->stage, $attack, $this->scene));
         self::assertSame(BattleStateStatusEnum::Undecided, $battle->result);
         self::assertSame(58, $battle->goodGuy->health);
-        self::assertSame(['hp' => 58, 'max' => 60, 'turns' => 9, 'turnMax' => 10], $this->health->getExileMeters($this->stage));
+        self::assertSame(['hp' => 58, 'max' => 60, 'turns' => 9, 'turnMax' => 10, 'support' => 0, 'supportMax' => 100], $this->health->getExileMeters($this->stage));
         self::assertSame(0, $this->health->getHealth($this->stage->owner));
         self::assertSame(17, $this->health->getTurns($this->stage->owner));
     }
@@ -134,6 +134,7 @@ final class PoliticalExileTest extends KernelTestCase
         $character = $this->stage->owner;
         $this->health->setSpirit($character, 0);
         $character->setProperty(PoliticalWorldTemplate::FAVOUR, 12);
+        self::assertSame(12, $this->health->getExileMeters($this->stage)['support']);
         $this->useAction();
         self::assertArrayNotHasKey(FightTemplate::ActionGroupSearch, $this->stage->actionGroups);
         $actions = $this->stage->actionGroups[ActionGroup::EMPTY]->getActions();
@@ -144,6 +145,7 @@ final class PoliticalExileTest extends KernelTestCase
         self::assertSame(60, $this->health->getSpirit($character));
         self::assertSame(0, $this->health->getHealth($character));
         self::assertSame(2, $character->getProperty(PoliticalWorldTemplate::FAVOUR));
+        self::assertSame(2, $this->health->getExileMeters($this->stage)['support']);
         self::assertSame(10, $this->health->getExileTurns($character));
         self::assertArrayHasKey(FightTemplate::ActionGroupSearch, $this->stage->actionGroups);
     }

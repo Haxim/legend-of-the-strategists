@@ -7,6 +7,7 @@
 {% block body %}
 <main id="lots-main" class="lots-console lots-board lots-mail-note" tabindex="-1">
     <h1>{{ entry.subject }}</h1>
+    {% include 'game/_return.html.twig' with {url: path('lots_character_mail', {character: character.id}), label: 'Back to inbox'} only %}
     <p>From {{ entry.system_message ? 'System notification' : entry.sender_name }} · {{ entry.posted_at|date('M j H:i', 'UTC') }} UTC</p>
     <p class="lots-comment-text">{{ entry.body }}</p>
     {% if entry.read_at is null %}

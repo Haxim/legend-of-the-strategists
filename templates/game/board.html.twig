@@ -15,6 +15,7 @@
     <main id="lots-main" class="lots-console lots-board" tabindex="-1">
         <p class="lots-kicker">{{ heading }}</p>
         <h1>{{ boardLabel }}</h1>
+        {% include 'game/_return.html.twig' with {url: path('lotgd_game_stage', {character: character.id}), label: 'Back to ' ~ heading, board: true} only %}
         <p>Messages here are visible to other players in this location, on web and Discord.</p>
         {% for message in app.flashes('lots-board-error') %}
             <p class="lots-notice lots-notice-error" role="alert">{{ message }}</p>

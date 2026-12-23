@@ -174,13 +174,24 @@ test('the Public Square keeps the sleep row and puts hunting beside Wilderness',
   assert.deepEqual(rows[2].map(button => button.custom_id), ['lots:42:forest','lots:42:fields']);
 });
 
-test('Chester, Leah, and stories are visible on the first inn page', () => {
+test('the inn landing page keeps only Chester, Leah and the back room', () => {
   const actions = ['The Public Square', 'Talk to Chester', 'Ask Leah about your next move',
-    'Talk shop', 'Rent a room', 'Patreon Back Room', 'Chester’s special drinks',
-    'Leader’s fundraising dinner', 'Ask for an old campaign story'].map((label, i) => ({key:String(i),label}));
+    'Patreon Back Room'].map((label, i) => ({key:String(i),label}));
   const rows = rowsOf(view({...state,scene:'inn',actions},0,42));
-  assert.deepEqual(rows.slice(1,3).flat().map(button => button.label),
-    ['The Public Square','Talk to Chester','Ask Leah for advice','Old campaign story']);
+  assert.deepEqual(rows.slice(1).flat().map(button => button.label),
+    ['The Public Square','Talk to Chester','Ask Leah for advice','Patreon Back Room']);
+});
+
+test('Chester submenu keeps his story, services and return on the first page', () => {
+  const actions = ['Back to the bar', 'Talk shop', 'Rent a room', 'Chester’s special drinks',
+    'Leader’s fundraising dinner', 'Ask for an old campaign story',
+    'Ask Chester for the room keys'].map((label, i) => ({key:String(i),label}));
+  const rows = rowsOf(view({...state,scene:'inn',actions},0,42));
+  const labels = rows.slice(1).flat().map(button => button.label);
+  assert.equal(labels[0], 'Back to the bar');
+  assert.equal(labels.length, 7);
+  assert.ok(labels.includes('Old campaign story'));
+  assert.ok(labels.includes('Ask Chester for the room keys'));
   assert.ok(rows.length <= 5);
 });
 
@@ -320,14 +331,30 @@ test('a new day without a current scene still presents Continue', () => {
   assert.ok(rowsOf(message).flat().some(button => button.label === 'Continue'));
 });
 
+test('healing shows the full, affordable and custom amount buttons', () => {
+  const keys = ['a','b','c'].map(x => x.repeat(32));
+  const message = view({...state, scene:'healer', actions:[
+    {key:keys[0], label:'Restore all (21 money)'},
+    {key:keys[1], label:'As much as I can afford (4 for 10 money)'},
+    {key:keys[2], label:'Custom amount', kind:'heal-custom'},
+  ]}, 0, 42);
+  const buttons = rowsOf(message).flat();
+  assert.ok(buttons.some(b => b.label === 'Restore all (21 money)'));
+  assert.ok(buttons.some(b => b.label === 'As much as I can afford (4 for 10 money)'));
+  assert.equal(buttons.find(b => b.label === 'Custom amount').custom_id, 'lots:42:h' + keys[2]);
+});
+
 test('political exile shows Relevance and remaining Comeback Efforts', () => {
-  const message = view({...state, text:'', exile:true, hp:58, max:60, turns:9, scene:'graveyard',
+  const message = view({...state, text:'', exile:true, hp:58, max:60, turns:9, scene:'graveyard', comebackSupport:{current:12, required:100},
     battle:{name:'Rival', level:1, hp:52, max:55, messages:[]}}, 0, 42);
   const embed = message.embeds[0].toJSON();
   assert.equal(embed.fields[0].name, 'You · Relevance');
   assert.match(embed.fields[0].value, /58\/60/);
   assert.match(embed.fields[1].value, /52\/55/);
   assert.equal(embed.fields.find(field => field.name === '⏳ Comeback Efforts').value, '**9**');
+  assert.equal(embed.fields.find(field => field.name === '📈 Comeback Support').value, '**12/100**');
+  const living = view({...state, exile:false, comebackSupport:{current:12, required:100}}, 0, 42).embeds[0].toJSON();
+  assert.ok(living.fields.every(field => field.name !== '📈 Comeback Support'));
   assert.ok(embed.fields.every(field => !/exile turns/i.test(field.name)));
 });
 

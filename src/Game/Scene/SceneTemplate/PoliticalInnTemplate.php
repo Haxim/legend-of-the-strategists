@@ -19,8 +19,9 @@ final class PoliticalInnTemplate implements SceneTemplateInterface
 {
     use DefaultSceneTemplate;
 
-    public const int VERSION = 8;
+    public const int VERSION = 10;
     public const string TALK_SHOP = 'lots.innTalkShop';
+    public const string CHESTER_MENU = 'lots.chesterMenu';
 
     public function __construct(
         private readonly CampaignContent $content,
@@ -43,17 +44,38 @@ final class PoliticalInnTemplate implements SceneTemplateInterface
             && $stage->getProperty(self::TALK_SHOP) === true;
     }
 
+    public static function isChesterMenu(?Stage $stage): bool
+    {
+        return $stage?->scene?->getProperty('lots.location') === 'inn'
+            && $stage->getProperty(self::CHESTER_MENU) === true;
+    }
+
     public function onSceneChange(): void
     {
         $this->stage->setProperty('lots.innVersion', self::VERSION);
         $world = $this->content->table('world.json');
         $inn = $this->content->location('inn');
-        if ($inn !== null) {
-            $this->stage->addParagraph(new Paragraph(id: Stage::SceneText, text: $inn['description']));
+        $operation = $this->action->getParameter('hospitality');
+        // Rest actions use their own parameter but room challenges and failed
+        // attempts should return to Chester's services, not the entrance.
+        if ($operation === null && in_array($this->action->getParameter('lots.rest'), ['list-room', 'raid-room', 'sleep-room'], true)) {
+            $operation = 'chester';
+        }
+        $chesterMenu = is_string($operation) && !in_array($operation, ['back-to-bar', 'leah', 'annalise', 'patron-room'], true);
+        $this->stage->setProperty(self::CHESTER_MENU, $chesterMenu);
+        $this->stage->setProperty(self::TALK_SHOP, false);
+        if ($operation === null || $operation === 'back-to-bar') {
+            if ($inn !== null) {
+                $this->stage->addParagraph(new Paragraph(id: Stage::SceneText, text: $inn['description']));
+            }
+        } else {
+            // The scene renderer adds the entrance paragraph on every action.
+            // Only keep it when actually entering or returning to the bar.
+            $this->stage->paragraphs = array_filter($this->stage->paragraphs,
+                static fn (Paragraph $paragraph): bool => $paragraph->id !== Stage::SceneText);
         }
         $dialogue = $world['hospitality']['dialogue'];
         $labels = $inn['actions'] ?? $this->scene->templateConfig['lots.actions'];
-        $operation = $this->action->getParameter('hospitality');
         $this->stage->setProperty(PatronRoomAccess::INSIDE, false);
         if ($operation === 'patron-room') {
             if ($this->patronAccess?->allows($this->character)) {
@@ -79,8 +101,13 @@ final class PoliticalInnTemplate implements SceneTemplateInterface
                     $this->offer($copy['label'], $topic);
                 }
             }
-            $this->offer('Back to the bar', 'back-to-bar');
+            $this->offer('Back to Chester', 'chester');
             return;
+        }
+
+        if ($chesterMenu) {
+            $this->actions->resetActionGroups($this->stage);
+            $this->offer('Back to the bar', 'back-to-bar');
         }
 
         if ($operation === 'chester') {
@@ -99,18 +126,22 @@ final class PoliticalInnTemplate implements SceneTemplateInterface
             if ($paid) {
                 $this->describe('room', $dialogue['chester_room_ready']);
             } elseif ($affordable) {
+                $this->describe('room', sprintf('Chester taps the ledger. “%d money for the room.”', $cost));
                 $this->offer('Pay ' . $cost . ' money', 'pay-room');
             } else {
                 $this->describe('room', str_replace('{{ cost }}', (string) $cost, $dialogue['chester_room_short']));
             }
         }
 
-        $this->offer($labels['talk_chester'], 'chester');
-        $this->offer($labels['talk_leah'] ?? 'Ask Leah about your next move', 'leah');
-        $this->offer($labels['socialize'], 'socialize');
-        $this->offer($labels['room'], 'room');
-        $this->offer('Patreon Back Room', 'patron-room');
-        $this->pastimes->render($this->stage, $this->character, is_string($operation) ? $operation : null);
+        if ($chesterMenu) {
+            $this->offer($labels['socialize'], 'socialize');
+            $this->offer($labels['room'], 'room');
+            $this->pastimes->render($this->stage, $this->character, $operation);
+        } else {
+            $this->offer($labels['talk_chester'], 'chester');
+            $this->offer($labels['talk_leah'] ?? 'Ask Leah about your next move', 'leah');
+            $this->offer('Patreon Back Room', 'patron-room');
+        }
     }
 
     private function describe(string $id, string $text): void

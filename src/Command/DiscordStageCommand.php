@@ -17,6 +17,8 @@ use LotGD2\Game\Presence\PlayerPresence;
 use LotGD2\Game\Social\CharacterMail;
 use LotGD2\Game\Scene\SceneAttachment\DiscordShopComparison;
 use LotGD2\Game\Scene\SceneAttachment\SimpleShopAttachment;
+use LotGD2\Game\Scene\SceneAttachment\SimpleFormAttachment;
+use LotGD2\Game\Scene\SceneTemplate\HealerTemplate;
 use LotGD2\Game\Handler\HealthHandler;
 use LotGD2\Game\Handler\WealthHandler;
 use LotGD2\Twig\ParseRuntime;
@@ -53,7 +55,8 @@ final class DiscordStageCommand extends Command
             ->addOption('board', null, InputOption::VALUE_REQUIRED)
             ->addOption('post', null, InputOption::VALUE_NONE)
             ->addOption('presence', null, InputOption::VALUE_NONE)
-            ->addOption('mail', null, InputOption::VALUE_REQUIRED);
+            ->addOption('mail', null, InputOption::VALUE_REQUIRED)
+            ->addOption('heal-amount', null, InputOption::VALUE_REQUIRED);
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
@@ -89,13 +92,17 @@ final class DiscordStageCommand extends Command
         $board = $input->getOption('board');
         $post = $input->getOption('post');
         $presence = $input->getOption('presence');
+        $healAmount = $input->getOption('heal-amount');
+        if ($healAmount !== null && ($choice === null || !preg_match('/^[0-9]{1,9}$/D', $healAmount))) {
+            return Command::INVALID;
+        }
         if (($board !== null && ($choice !== null || !isset(CommentBoard::LOCATIONS[$board]))) || ($post && $board === null)
             || ($presence && ($board !== null || $choice !== null))) {
             return Command::INVALID;
         }
         $body = $post ? (string) stream_get_contents(STDIN, 1601) : null;
         $db = $this->em->getConnection();
-        $json = $db->transactional(function () use ($db, $id, $choice, $user, $board, $body, $presence): string {
+        $json = $db->transactional(function () use ($db, $id, $choice, $user, $board, $body, $presence, $healAmount): string {
             // Serialize Discord requests before Doctrine loads the character or stage.
             if (!$db->fetchOne('SELECT id FROM `character` WHERE id = ? AND account_id = ? FOR UPDATE', [$id, $user->getId()])) {
                 return '{"status":"unavailable"}';
@@ -123,8 +130,16 @@ final class DiscordStageCommand extends Command
             }
             $choices = $this->choices($stage);
             $stale = $board !== null || ($choice !== null && !isset($choices[$choice]));
+            if ($healAmount !== null && !$stale && ($choices[$choice]['action']->reference !== HealerTemplate::CUSTOM
+                || $stage->scene?->getProperty('lots.location') !== 'healer')) {
+                $stale = true;
+            }
             if ($choice !== null && !$stale) {
-                $stage = $this->game->takeAction($character, $choices[$choice]['action']->id);
+                $selected = $choices[$choice]['action'];
+                if ($healAmount !== null) {
+                    $selected->setParameter(SimpleFormAttachment::ActionParameterName, ['amount' => $healAmount]);
+                }
+                $stage = $this->game->takeAction($character, $selected->id);
                 if ($this->game->wentToSleep()) {
                     return json_encode($this->roster($user) + ['slept' => true], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
                 }
@@ -146,7 +161,8 @@ final class DiscordStageCommand extends Command
             foreach ($stage->attachments ?? [] as $attachment) {
                 $state = $attachment['data']['battleState'] ?? null;
                 if (!$state) {
-                    if (($attachment['attachment']->attachmentClass ?? null) !== SimpleShopAttachment::class) {
+                    if (($attachment['attachment']->attachmentClass ?? null) !== SimpleShopAttachment::class
+                        && !($attachment['config']['healingAmount'] ?? false)) {
                         $web = true;
                     }
                     continue;
@@ -176,6 +192,7 @@ final class DiscordStageCommand extends Command
                 $kind = match ($action->reference) {
                     Battle::FightActionAttack => 'attack',
                     Battle::FightActionFlee => 'flee',
+                    HealerTemplate::CUSTOM => 'heal-custom',
                     default => match ($action->getParameter('lots.rest')) {
                         'duel-attack' => 'attack',
                         'duel-flee' => 'flee',
@@ -203,6 +220,7 @@ final class DiscordStageCommand extends Command
                 'status' => 'stage', 'name' => $character->name, 'level' => $character->level,
                 'hp' => $exile['hp'] ?? $this->health->getHealth($character), 'max' => $exile['max'] ?? $this->health->getMaxHealth($character),
                 'exile' => $exile !== null,
+                'comebackSupport' => $exile === null ? null : ['current' => $exile['support'], 'required' => $exile['supportMax']],
                 'career' => $this->campaignContent->careerTitle($character),
                 'wins' => $this->campaignContent->victories($character),
                 'turns' => $exile['turns'] ?? $this->health->getTurns($character), 'gold' => $this->wealth->getGold($character),

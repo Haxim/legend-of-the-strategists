@@ -101,3 +101,28 @@ $after = $run([$discordId, (string) $playerId, $before['key']]);
 $fresh = array_find($after['actions'], static fn (array $row): bool => $row['label'] === 'Practise');
 $check($after['stale'] === true && is_array($fresh) && $fresh['key'] !== $before['key'],
     'a web move invalidates Discord buttons even when the same action stays available');
+
+// A custom Discord healing submission goes through a current, owned action key,
+// just like normal moves; the supplied amount is priced and validated by PHP.
+$em->clear();
+$player = $em->find(Character::class, $playerId);
+$healer = new Scene(title: 'Crisis Management', description: 'Test crisis management',
+    templateClass: \LotGD2\Game\Scene\SceneTemplate\HealerTemplate::class,
+    properties: ['lots.location' => 'healer']);
+$em->persist($healer);
+$player->level = 3;
+$player->setProperty('health', 21);
+$player->setProperty('maxHealth', 30);
+$player->setProperty('gold', 10);
+$stage = $player->stage;
+$stage->scene = $healer;
+$stage->title = $healer->title;
+(new ActionService())->resetActionGroups($stage);
+$em->flush();
+$healing = $run([$discordId, (string) $playerId]);
+$custom = array_find($healing['actions'], static fn (array $row): bool => $row['kind'] === 'heal-custom');
+$check($healing['hp'] === 21 && $healing['gold'] === 10 && is_array($custom), 'healer offers custom recovery');
+$healed = $run([$discordId, (string) $playerId, $custom['key'], '--heal-amount=3']);
+$check($healed['hp'] === 24 && $healed['gold'] === 3 && !$healed['stale'], 'custom recovery costs the exact quoted amount');
+$repeat = $run([$discordId, (string) $playerId, $custom['key'], '--heal-amount=3']);
+$check($repeat['stale'] && $repeat['hp'] === 24 && $repeat['gold'] === 3, 'stale custom modal cannot heal or charge again');

@@ -110,6 +110,10 @@ final class CampaignRestTest extends TestCase
         self::assertSame([], $this->labels($stage));
 
         $stage->setProperty(PoliticalInnTemplate::TALK_SHOP, false);
+        $stage->setProperty(PoliticalInnTemplate::CHESTER_MENU, false);
+        self::assertFalse($rest->addActions($stage));
+        self::assertSame([], $this->labels($stage));
+        $stage->setProperty(PoliticalInnTemplate::CHESTER_MENU, true);
         self::assertTrue($rest->addActions($stage));
         self::assertContains('Sleep in your room', $this->labels($stage));
     }
@@ -384,6 +388,9 @@ final class CampaignRestTest extends TestCase
         $character->account = $user;
         $stage = new Stage(owner: $character, scene: $scene);
         (new ActionService())->resetActionGroups($stage);
+        if ($place === 'inn') {
+            $stage->setProperty(PoliticalInnTemplate::CHESTER_MENU, true);
+        }
         return $stage;
     }
 
