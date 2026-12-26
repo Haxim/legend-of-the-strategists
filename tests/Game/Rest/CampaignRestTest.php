@@ -11,6 +11,8 @@ use LotGD2\Entity\Mapped\Character;
 use LotGD2\Entity\Mapped\Scene;
 use LotGD2\Entity\Mapped\Stage;
 use LotGD2\Entity\Mapped\User;
+use LotGD2\Entity\Paragraph;
+use LotGD2\Game\Presence\PlayerPresence;
 use LotGD2\Game\GameStateService;
 use LotGD2\Game\GameTime\NewDay;
 use LotGD2\Game\Handler\EquipmentHandler;
@@ -138,6 +140,68 @@ final class CampaignRestTest extends TestCase
         self::assertStringContainsString('need a room', $stage->paragraphs['lots.rest.message']->text);
     }
 
+    public function testRivalMenusReplaceIntroAndListEveryEligibleTargetWithReturnLast(): void
+    {
+        foreach (['village' => 'fields', 'inn' => 'room'] as $location => $place) {
+            foreach ([0, 12] as $count) {
+                $targets = [];
+                $expected = [];
+                for ($i = 1; $i <= $count; ++$i) {
+                    $targets[] = ['character_id' => 100 + $i, 'name' => 'Rival ' . $i, 'level' => 4];
+                    $expected[] = 'Challenge Rival ' . $i . ' (Lv 4)';
+                }
+                $db = $this->createMock(Connection::class);
+                $db->expects(self::once())->method('fetchAllAssociative')->with(
+                    self::callback(static fn(string $sql) => !str_contains($sql, 'LIMIT'))
+                )->willReturn($targets);
+                $wealth = new WealthHandler($this->createStub(GameStateService::class), null);
+                $rest = $this->service($db, wealth: $wealth);
+                $stage = $this->stage($location);
+                $wealth->setGold($stage->owner, 1000);
+                $stage->addParagraph(new Paragraph(Stage::SceneText, 'Entrance description'));
+                $stage->addAction(ActionGroup::EMPTY, new Action($stage->scene, 'Unrelated town action'));
+                $rest->present($stage, new Action($stage->scene, parameters: ['lots.rest' => 'list-' . $place]), null);
+                self::assertSame($place === 'room' ? 'Chester’s Room Keys' : 'Sleeping Rivals', $stage->title);
+                self::assertArrayNotHasKey(Stage::SceneText, $stage->paragraphs);
+                $expected[] = $place === 'room' ? 'Return to Chester' : 'Return to the Public Square';
+                self::assertSame($expected, $this->labels($stage));
+                self::assertStringContainsString($count === 0 ? 'No eligible rivals' : 'Choose a rival', $stage->paragraphs['lots.rest.message']->text);
+                self::assertFalse($rest->addActions($stage));
+                self::assertFalse(PlayerPresence::availableAt($stage));
+                self::assertSame($expected, $this->labels($stage));
+                self::assertNull($stage->owner->getProperty('lots.restAttacksUsed'));
+                self::assertSame(1000, $wealth->getGold($stage->owner));
+            }
+        }
+    }
+
+    public function testOfflineDefenderStartsAtLeastFullWithoutChangingPersistentHealth(): void
+    {
+        foreach (['village' => 'fields', 'inn' => 'room'] as $location => $place) {
+            foreach ([3, 45] as $hp) {
+                $db = $this->createMock(Connection::class);
+                $db->expects(self::once())->method('fetchAssociative')->willReturn([
+                    'account_id' => 7, 'level' => 4, 'shelter' => $place, 'started_at' => time(), 'raided' => 0,
+                ]);
+                $rivals = $this->createStub(CharacterRepository::class);
+                $defender = new Character(level: 4, properties: [HealthHandler::HealthPropertyName => $hp]);
+                $rivals->method('find')->willReturn($defender);
+                $stage = $this->stage($location);
+                $stage->owner->setProperty(HealthHandler::HealthPropertyName, 18);
+                $wealth = new WealthHandler($this->createStub(GameStateService::class), null);
+                $wealth->setGold($stage->owner, 1000);
+                $rest = $this->service($db, wealth: $wealth, rivals: $rivals);
+                $this->runAction($rest, $stage, new Action($stage->scene,
+                    parameters: ['lots.rest' => 'raid-' . $place, 'lots.restTarget' => 12]));
+                self::assertTrue($rest->isDueling($stage));
+                self::assertSame(max($hp, 40), $stage->getProperty('lots.restDuel')['hp']);
+                self::assertSame(40, $stage->getProperty('lots.restDuel')['max']);
+                self::assertSame($hp, $defender->getProperty(HealthHandler::HealthPropertyName));
+                self::assertSame(18, $stage->owner->getProperty(HealthHandler::HealthPropertyName));
+            }
+        }
+    }
+
     public function testRoomChallengeCostsFourRoomsAndUsesASeparateFight(): void
     {
         $db = $this->createMock(Connection::class);
@@ -162,6 +226,7 @@ final class CampaignRestTest extends TestCase
         $rest = $this->service($db, $dice, $wealth, $rivals);
         $stage = $this->stage('inn');
         $stage->owner->level = 5;
+        $stage->owner->setProperty(StatsHandler::AttackPropertyName, 100);
         $bribe = 4 * PoliticalInnTemplate::roomPrice(5);
         $wealth->setGold($stage->owner, $bribe + 9);
         $rest->addActions($stage);
@@ -176,6 +241,8 @@ final class CampaignRestTest extends TestCase
         $this->runAction($rest, $stage, $this->action($stage, 'Attack'));
         self::assertFalse($rest->isDueling($stage));
         self::assertStringContainsString('earned 72 experience', $stage->paragraphs['lots.rest.message']->text);
+        self::assertSame('Player Fight Result', $stage->title);
+        self::assertSame(['Return to Chester'], $this->labels($stage));
         self::assertSame(8, $stage->owner->getProperty(HealthHandler::Turns));
         self::assertSame(46, $wealth->getGold($stage->owner));
         self::assertSame(0, $wealth->getGold($defender));
@@ -203,6 +270,8 @@ final class CampaignRestTest extends TestCase
         $this->runAction($rest, $stage, $this->action($stage, 'Attack'));
         self::assertFalse($rest->isDueling($stage));
         self::assertStringContainsString('rival is gone', $stage->paragraphs['lots.rest.message']->text);
+        self::assertSame('Player Fight Result', $stage->title);
+        self::assertSame(['Return to the Public Square'], $this->labels($stage));
         self::assertSame(8, $stage->owner->getProperty(HealthHandler::Turns));
     }
 
@@ -345,6 +414,7 @@ final class CampaignRestTest extends TestCase
         ]);
         $rivals->method('find')->willReturn($defender);
         $stage = $this->stage('village');
+        $stage->owner->setProperty(StatsHandler::AttackPropertyName, 100);
         $rest = $this->service($db, $dice, rivals: $rivals);
         $this->runAction($rest, $stage, new Action($stage->scene,
             parameters: ['lots.rest' => 'raid-fields', 'lots.restTarget' => 12]));

@@ -71,6 +71,25 @@ final class PoliticalHealerTest extends TestCase
         self::assertSame(21, $this->health->getHealth($this->character));
     }
 
+    #[DataProvider('fullHealingAffordable')]
+    public function testAffordableOptionIsOmittedWhenFullHealingIsAffordable(int $level, int $hp, int $gold, int $price): void
+    {
+        $this->character->level = $level;
+        $this->health->setHealth($this->character, $hp);
+        $this->wealth->setGold($this->character, $gold);
+        $stage = $this->visit();
+        $options = array_values($stage->actionGroups[HealerTemplate::ActionGroupPotions]->getActions());
+        self::assertSame(["Restore all ({$price} money)", 'Custom amount'], array_map(static fn(Action $action) => $action->title, $options));
+        self::assertSame(HealerTemplate::VERSION, $stage->getProperty('lots.healerVersion'));
+    }
+
+    public static function fullHealingAffordable(): iterable
+    {
+        yield 'exactly enough' => [3, 21, 21, 21];
+        yield 'more than enough' => [4, 18, 320, 44];
+        yield 'free recovery' => [1, 4, 0, 0];
+    }
+
     #[DataProvider('heals')]
     public function testHealOptionsRecomputeServerSideAndNeverOvercharge(string $op, mixed $amount, int $gold, int $hp, int $remainingGold): void
     {

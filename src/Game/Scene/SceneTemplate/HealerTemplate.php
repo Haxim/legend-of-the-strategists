@@ -48,7 +48,7 @@ class HealerTemplate implements SceneTemplateInterface
     const ActionGroupPotions = "lotgd2.actionGroup.healerTemplate.potions";
     const ActionCompleteHealing = "lotgd2.action.healerTemplate.complete";
     const ActionPartialHealing = "lotgd2.action.healerTemplate.partial";
-    public const int VERSION = 1;
+    public const int VERSION = 2;
     public const string CUSTOM = "lots.healer.custom";
 
     public function __construct(
@@ -165,8 +165,10 @@ class HealerTemplate implements SceneTemplateInterface
 
         $group = new ActionGroup(self::ActionGroupPotions, 'Credibility');
         $group->addAction(new Action($this->scene, "Restore all ({$fullPrice} money)", ['op' => 'heal-all'], reference: self::ActionCompleteHealing));
-        $affordablePrice = self::amountPrice($affordable, $missing, $fullPrice);
-        $group->addAction(new Action($this->scene, "As much as I can afford ({$affordable} for {$affordablePrice} money)", ['op' => 'heal-affordable']));
+        if ($affordable < $missing) {
+            $affordablePrice = self::amountPrice($affordable, $missing, $fullPrice);
+            $group->addAction(new Action($this->scene, "As much as I can afford ({$affordable} for {$affordablePrice} money)", ['op' => 'heal-affordable']));
+        }
         $group->addAction(new Action($this->scene, 'Custom amount', ['op' => 'heal-custom'], reference: self::CUSTOM));
         $this->stage->addActionGroup($group);
     }

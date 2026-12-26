@@ -60,7 +60,7 @@ final readonly class IdleFieldSleep
                 LEFT JOIN campaign_sleep s ON s.character_id = p.character_id
                 WHERE {$idle}
             ) t JOIN `character` c ON c.id = t.character_id
-            ORDER BY t.started_at DESC, t.character_id LIMIT 8
+            ORDER BY t.started_at DESC, t.character_id
             SQL, [
                 $actor->account->getId(), CampaignRest::minimumTargetLevel($actor->level), $now - self::HUNT_WINDOW, $now,
                 ...$this->idleParameters($actor, $now),

@@ -114,22 +114,27 @@ game, not once for each day they missed. For a test server, set
 `LOTS_NEWS_CYCLE_SECONDS=1800` in its Compose `.env` to use shared 30-minute
 cycles on both web and Discord.
 
-Look for field sleepers in the Public Square or ask Chester for the keys (level 2+).
+Look for field sleepers in the Public Square or ask Chester for the keys (level 4+).
 The fields are free; using the keys costs four times what a room would cost
-the challenger. Only sleepers from another account within one level who went
-to sleep in the last 24 hours are eligible. Players have three separate PvP
+the challenger. Eligible sleepers are on another account, level 4 or above,
+no more than one level below the challenger, and have gone to sleep within
+the last 24 hours. Players have three separate PvP
 attempts per news cycle. These do not consume Wilderness turns. The fight plays out in
-rounds using equipment and stats. A challenger facing a higher-level rival
+rounds using equipment and stats. Defenders start at least at full credibility
+for the encounter without changing their stored credibility. The challenger
+starts with their current credibility. A challenger facing a higher-level rival
 can use one specialty manoeuvre if they have a specialty. If the defender
 wakes before the challenge starts, there is no fight. Once it starts, that
 character’s game actions are paused for up to five minutes from the start.
 They can check the challenge or play another character; an expired or
 withdrawn challenge releases the defender without a result.
 A winning challenger takes only the defender’s cash on hand and earns the base
-XP of three ordinary same-level Wilderness fights. The defender keeps their
-War Chest, credibility, XP and turns; a loss is reported in Character Mail and
-protects them from another successful raid in that news cycle. Losing a fight
-you started sends you to Political Purgatory.
+XP equal to 10% of the defender’s pre-fight XP, adjusted for level difference.
+The defender loses 5% of their XP but keeps their War Chest, credibility and
+turns; a loss is reported in Character Mail and protects them from another
+successful raid in that news cycle. Losing a fight you started costs 15% of
+your XP and sends you to Political Purgatory. Winners at level 15 or above
+do not gain PvP XP.
 Run the Doctrine migrations before using these features. No content re-import
 is required.
 

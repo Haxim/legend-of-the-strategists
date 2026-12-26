@@ -27,6 +27,7 @@ class CampaignRest
     private const string OP = 'lots.rest';
     private const string QUICK_SLEEP = 'lots.rest.quick';
     private const string FIELD_SEARCH = 'lots.rest.list-fields';
+    public const string RIVAL_MENU = 'lots.rest.rivalMenu';
     public const int FIRST_PVP_LEVEL = 4;
     public const string DAY_RAIDED = 'lots.restDayRaided';
     private const string DAY_ATTACK = 'lots.restDayAttack';
@@ -63,7 +64,7 @@ class CampaignRest
     // Called after normal scene rendering, or once for a saved pre-feature stage.
     public function addActions(Stage $stage): bool
     {
-        if (PatronRoomAccess::isInside($stage) || PoliticalInnTemplate::isTalkingShop($stage) || $this->isDueling($stage) || $stage->attachments || !isset($stage->actionGroups[ActionGroup::EMPTY])
+        if (isset($stage->actionGroups[self::RIVAL_MENU]) || PatronRoomAccess::isInside($stage) || PoliticalInnTemplate::isTalkingShop($stage) || $this->isDueling($stage) || $stage->attachments || !isset($stage->actionGroups[ActionGroup::EMPTY])
             || !in_array($this->location($stage), ['village', 'inn'], true)
             || $stage->owner?->id === null || $stage->owner->account?->getId() === null
             || $this->health->getHealth($stage->owner) <= 0
@@ -242,6 +243,7 @@ class CampaignRest
         }
 
         if ($kind === 'list') {
+            $this->beginRivalView($stage, $place === 'room' ? 'Chester’s Room Keys' : 'Sleeping Rivals');
             if ($character->level < self::FIRST_PVP_LEVEL) {
                 $this->say($stage, 'Player fights unlock at level 4. Characters below level 4 cannot be challenged.');
             } elseif (!$this->canRaid($character)) {
@@ -253,24 +255,51 @@ class CampaignRest
                     'SELECT r.character_id, r.level, c.name FROM campaign_sleep r JOIN ' . chr(96) . 'character' . chr(96) . ' c ON c.id = r.character_id
                     WHERE r.account_id <> ? AND r.shelter = ? AND r.level >= ?
                     AND r.started_at >= ? AND r.raided = 0 AND (r.challenge_until IS NULL OR r.challenge_until <= ?)
-                    ORDER BY r.started_at DESC, r.character_id LIMIT 8',
+                    ORDER BY r.started_at DESC, r.character_id',
                     [$character->account->getId(), $place, self::minimumTargetLevel($character->level), time() - self::RAID_WINDOW, time()],
                 );
-                $this->say($stage, $targets === [] ? 'No eligible rivals are asleep here.'
+                $this->say($stage, $targets === [] ? 'No eligible rivals are asleep here. You can return and check again later.'
                     : ($place === 'room'
                         ? 'Chester sets down the keys. “' . $this->bribe($character) . ' money if you use them. I didn’t see you.”'
                         : 'It costs nothing to challenge a rival in the fields.')
+                    . ' Choose a rival from the menu.'
                     . sprintf(' PvP attempts left this news cycle: %d.', self::ATTEMPTS_PER_CYCLE - $this->attacksUsed($character))
                     . ' Win to take their cash on hand and earn experience. Lose and you lose experience and go into political exile.');
                 foreach ($targets as $target) {
                     $name = $this->displayName($target['name']);
-                    $this->offer($stage, sprintf('Challenge %s (Lv %d)', $name, $target['level']),
-                        'raid-' . $place, (int) $target['character_id']);
+                    $stage->addAction(self::RIVAL_MENU, new Action($stage->scene,
+                        sprintf('Challenge %s (Lv %d)', $name, $target['level']),
+                        [self::OP => 'raid-' . $place, 'lots.restTarget' => (int) $target['character_id']]));
                 }
             }
+            $this->returnFromRivalView($stage);
+            return;
+        }
+
+        if ($kind === 'duel' || $kind === 'raid') {
+            $this->beginRivalView($stage, 'Player Fight Result');
+            $this->say($stage, $notice ?? 'The challenge has ended.');
+            $this->returnFromRivalView($stage);
+            return;
         }
 
         $this->addActions($stage);
+    }
+
+    private function beginRivalView(Stage $stage, string $title): void
+    {
+        $stage->clear();
+        $this->actions->resetActionGroups($stage);
+        $stage->title = $title;
+        $stage->addActionGroup(new ActionGroup(self::RIVAL_MENU, $title === 'Player Fight Result' ? 'Navigation' : 'Eligible rivals'));
+    }
+
+    private function returnFromRivalView(Stage $stage): void
+    {
+        $room = $this->location($stage) === 'inn';
+        $stage->addAction(self::RIVAL_MENU, new Action($stage->scene,
+            $room ? 'Return to Chester' : 'Return to the Public Square',
+            $room ? [self::OP => 'return-room', 'hospitality' => 'chester'] : [self::OP => 'return-fields']));
     }
 
     private function startDuel(Stage $stage, string $place, int $target): string
@@ -318,7 +347,10 @@ class CampaignRest
         $stage->setProperty(self::DUEL, [
             'id' => $target, 'sleepSince' => (int) $row['started_at'], 'shelter' => $place,
             'began' => $began, 'name' => $this->displayName($rival->name), 'level' => $rival->level,
-            'hp' => $this->health->getHealth($rival), 'max' => $this->health->getMaxHealth($rival),
+            // LORD-style offline defence: recover to at least full health for this fight only.
+            'hp' => max($this->health->getHealth($rival), $this->health->getMaxHealth($rival)),
+            'max' => $this->health->getMaxHealth($rival),
+            'round' => 0, 'exchanges' => [],
             'attack' => $this->stats->getTotalAttack($rival), 'defense' => $this->stats->getTotalDefense($rival),
             'skill' => $rival->level > $character->level && $character->getProperty(SpecialtyHandler::MainSpecialtyProperty) !== null,
         ]);
@@ -387,8 +419,11 @@ class CampaignRest
             $this->briefing?->duel($character, $duel['name'], false, $duel['shelter'] === 'room');
             return sprintf('Your rival wins. You lose %d experience. Your credibility runs out, and you are sent into political exile.', $loss);
         }
+        $duel['round'] = (int) ($duel['round'] ?? 0) + 1;
+        $message = "Your argument lands for {$hit}; their reply costs you {$counter} credibility.";
+        $duel['exchanges'][] = ['round' => $duel['round'], 'message' => $message];
         $stage->setProperty(self::DUEL, $duel);
-        return "Your argument lands for {$hit}; their reply costs you {$counter} credibility.";
+        return $message;
     }
 
     private function damage(int $attack, int $defense): int

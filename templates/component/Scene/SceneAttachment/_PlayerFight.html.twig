@@ -1,0 +1,28 @@
+<div class="card lots-battle">
+    <div class="card-header">Fight!</div>
+    <div class="card-body">
+        {{ include('component/Scene/SceneAttachment/_BattleFighters.html.twig', {
+            playerName: 'You', playerHealth: stats.health[1], playerMax: stats.health[2],
+            opponentName: duel.name, opponentLevel: duel.level,
+            opponentHealth: duel.hp, opponentMax: duel.max, measure: 'credibility'
+        }, with_context = false) }}
+        <div class="lots-battle-log" role="region" aria-label="Encounter log" tabindex="0">
+            {% set exchanges = duel.exchanges ?? [] %}
+            {% if exchanges|length > 3 %}
+                <details><summary>Earlier rounds</summary><dl class="m-0">
+                    {% for exchange in exchanges[:-3] %}
+                        <dt data-lots-round>Round {{ exchange.round }}</dt><dd>{{ exchange.message }}</dd>
+                    {% endfor %}
+                </dl></details>
+            {% endif %}
+            <dl class="m-0">
+                {% for exchange in exchanges[-3:] %}
+                    <dt data-lots-round>Round {{ exchange.round }}</dt><dd>{{ exchange.message }}</dd>
+                {% endfor %}
+            </dl>
+            {% if latest and (exchanges is empty or not (latest starts with (exchanges|last).message)) %}
+                <p>{{ latest }}</p>
+            {% endif %}
+        </div>
+    </div>
+</div>

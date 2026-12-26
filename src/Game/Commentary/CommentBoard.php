@@ -8,6 +8,7 @@ use LotGD2\Entity\Battle\BattleState;
 use LotGD2\Entity\Mapped\Character;
 use LotGD2\Entity\Mapped\Stage;
 use LotGD2\Game\Handler\HealthHandler;
+use LotGD2\Game\Rest\CampaignRest;
 use LotGD2\Game\Scene\SceneTemplate\PoliticalInnTemplate;
 use LotGD2\Security\PatronRoomAccess;
 
@@ -45,7 +46,7 @@ final readonly class CommentBoard
 
     public function location(?Stage $stage): ?string
     {
-        if ($stage?->getProperty('lots.sleeping') || $stage?->getProperty('lots.restDuel') || PoliticalInnTemplate::isTalkingShop($stage) || PoliticalInnTemplate::isChesterMenu($stage)) {
+        if (isset($stage?->actionGroups[CampaignRest::RIVAL_MENU]) || $stage?->getProperty('lots.sleeping') || $stage?->getProperty('lots.restDuel') || PoliticalInnTemplate::isTalkingShop($stage) || PoliticalInnTemplate::isChesterMenu($stage)) {
             return null;
         }
         foreach ($stage?->attachments ?? [] as $attachment) {

@@ -7,6 +7,7 @@ use LotGD2\Entity\Action;
 use LotGD2\Entity\ActionGroup;
 use LotGD2\Entity\Mapped\Character;
 use LotGD2\Entity\Mapped\Stage;
+use LotGD2\Game\Rest\CampaignRest;
 use LotGD2\Entity\Paragraph;
 use LotGD2\Game\GameTime\NewDay;
 use LotGD2\Game\Handler\DragonCounterHandler;
@@ -53,6 +54,7 @@ final readonly class CampaignBus
     private function atDistrict(Stage $stage): bool
     {
         return $stage->scene?->getProperty('lots.location') === 'village'
+            && !isset($stage->actionGroups[CampaignRest::RIVAL_MENU])
             && !isset($stage->paragraphs[self::DQ_VISIT])
             && !$stage->getProperty('lots.sleeping') && !$stage->getProperty('lots.restDuel')
             && $stage->owner !== null && $this->health->isAlive($stage->owner);

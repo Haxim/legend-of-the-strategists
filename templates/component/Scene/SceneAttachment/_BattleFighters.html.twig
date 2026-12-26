@@ -1,0 +1,19 @@
+<div class="lots-mobile-opponent">
+    <strong>{{ opponentName }}</strong>
+    <span class="lots-fighter-level">Level {{ opponentLevel }}</span>
+</div>
+<div class="lots-battle-fighters">
+    <div>
+        <strong>{{ playerName }}</strong>
+        <twig:Ui:Progress :max="playerMax" :current="playerHealth" :accessibleLabel="'Your ' ~ measure" colored="true" displayCurrent="true" />
+    </div>
+    <div>
+        <div class="lots-desktop-opponent">
+            <strong>{{ opponentName }}</strong>
+            <span class="lots-fighter-level">Level {{ opponentLevel }}</span>
+        </div>
+        <strong class="lots-mobile-opponent-label" aria-hidden="true">Opponent</strong>
+        <twig:Ui:Progress :max="opponentMax" :current="opponentHealth" :accessibleLabel="opponentName ~ ': ' ~ measure" colored="true" displayCurrent="true" />
+    </div>
+</div>
+

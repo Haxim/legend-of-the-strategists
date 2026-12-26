@@ -15,10 +15,6 @@
             </header>
             {% if fightActions is not empty %}
                 <nav class="lots-mobile-fight" aria-label="Combat actions" data-lots-shortcut-scope>
-                    {% if duel %}
-                        <p class="lots-mobile-duel-meters">Credibility: <strong>{{ stats.health[1] }}/{{ stats.health[2] }}</strong>
-                            <span>{{ duel.name }}: <strong>{{ duel.hp }}/{{ duel.max }}</strong></span></p>
-                    {% endif %}
                     <ul>
                         {% for action in fightActions %}
                             <twig:Action :action="action" :character="character" />
@@ -30,8 +26,13 @@
                 {% if this.actionNotice %}
                     <p class="lots-notice">{{ this.actionNotice }}</p>
                 {% endif %}
+                {% if duel %}
+                    {{ include('component/Scene/SceneAttachment/_PlayerFight.html.twig', {
+                        duel: duel, stats: stats, latest: stage.paragraphs['lots.rest.message'].text ?? ''
+                    }, with_context = false) }}
+                {% endif %}
                 {% set idleWake = stage.paragraphs['lots.rest.idleWake'] ?? null %}
-                {% for paragraph in stage.paragraphs|filter(p => not (
+                {% for paragraph in stage.paragraphs|filter(p => not (duel and p.id == 'lots.rest.message') and not (
                     p.id == 'lots.rest.message' and p.text == 'You wake up undisturbed.'
                     and idleWake and 'You wake up undisturbed.' in idleWake.text
                 )) %}
